@@ -151,9 +151,10 @@ const WHITE: RGB = [0.84, 0.84, 0.81], IVORY: RGB = [0.87, 0.84, 0.76], YOLK: RG
 /** Clover leaves: three hearts with a pale arrow on them, on a stalk, each folded along its rib and its rim bent down. The arrow is the shader's. `soon`: the plainest net is drawn from near by already, and needs a broad end to each of them: of a heart without its middle a star was left. */
 function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: number, tilt = 0.12, soon = false): void {
   for (let i = 0; i < 3; i++) {
-    const f = outward({ turn: turn + (i / 3) * TAU, from, fold: 0.3, along: (v) => [r * v * (1 - 0.06 * v), r * (tilt * v + 0.16 * v - 0.3 * v * v)], wide: near === 2 || (near && !soon) ? (v) => r * (v < 0.3 ? 0.12 : v < 0.8 ? 0.56 : 0.4) : (v) => r * 0.6 * Math.sin(Math.PI * Math.min(0.5, 0.06 + v * 0.7)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.62) / 0.385) ** 2)) })
+    // (Each is a small cup of its own and tipped another way than the next one, twelve to twenty-five degrees: flat and all three in one plane it was a star of green paper, two art directors, 2027-01-02.)
+    const own = tilt + [0.34, -0.1, 0.14][(i + Math.round(turn * 2)) % 3]!, f = outward({ turn: turn + (i / 3) * TAU + 0.16 * Math.sin(turn * 7 + i * 2.1), from, fold: 0.52, along: (v) => [r * v * (1 - 0.1 * v), r * (own * v + 0.24 * v - 0.46 * v * v)], wide: near === 2 || (near && !soon) ? (v) => r * (v < 0.3 ? 0.12 : v < 0.8 ? 0.56 : 0.4) : (v) => r * 0.6 * Math.sin(Math.PI * Math.min(0.5, 0.06 + v * 0.7)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.62) / 0.385) ** 2)) })
     p.sheet(near ? f : (u, v) => f(u, endwards(v, 1.4) * (1 - 0.13 * (1 - Math.abs(u)) ** 1.5 * step(0.55, 1, v))), {
-      part: 'leaf', net: [near ? 2 : 4, near ? 2 : 5], colour: (u, v) => blend(blend([0.34, 0.49, 0.16], [0.42, 0.56, 0.2], v), [0.52, 0.64, 0.4], near === 2 ? 0.15 : 0.55 * Math.max(0, 1 - Math.abs(v - 0.62 + Math.abs(u) * 0.22) * 9)), at, /* (It glows as the turf round it does: darker than that it had been dark scraps over the grass against the sun.) */ thin: 1 })
+      part: 'leaf', net: [near ? 2 : 4, [5, 2, 1][near]!], colour: (u, v) => blend(blend([0.34, 0.49, 0.16], [0.42, 0.56, 0.2], v), [0.52, 0.64, 0.4], near === 2 ? 0.15 : Math.max(0.55 * Math.max(0, 1 - Math.abs(v - 0.62 + Math.abs(u) * 0.22) * 9), 0.4 * Math.max(0, 1 - 3 * Math.abs(u)))), at, /* (It glows as the turf round it does: darker than that it had been dark scraps over the grass against the sun.) */ thin: 1 })
   }
 }
 

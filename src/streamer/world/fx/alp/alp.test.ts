@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest'
+import { floraOf } from '../../alp/flora/grows'
 import { buildNow } from '../../land/build'
 import { MAPS } from '../../maps'
 import { create, step } from '../../ride'
-import type { State } from '../../types'
+import { say } from '../../ride/moments'
+import { heightAt } from '../../solid'
+import type { State, V3 } from '../../types'
 import { thrownOf, throwsOn, type Thrown } from '.'
 import { BIT } from './thrown'
 
@@ -45,4 +48,27 @@ it('leaves shavings of its wax where he falls and nowhere else', () => {
   goes(70)
   expect(s.fall).toBeTruthy()
   expect(curls()).toBeGreaterThan(3)
+})
+
+// Yellow wool had got up out of the turf beside the path, because the floor under that is called earth (two art directors, 2027-01-02).
+it('throws no dust where grass stands, whatever the floor is called, but blades', () => {
+  const on = (at: V3): Thrown => {
+    const s: State = create(w, { seed: 1, ride: 'wheel', at: { at, yaw: 0 } })
+    throwsOn(w, s)
+    step(w, s, { drive: 1 })
+    say(s, 'land', 4, s.ride.at, 1)
+    throwsOn(w, s)
+    return thrownOf(s)!
+  }
+  const { half, cell, side } = w.land, { layers } = floraOf(w), found: Partial<Record<'grown' | 'bare', V3>> = {}
+  for (let j = 60; j < side - 60; j += 3) for (let i = 60; i < side - 60; i += 3) {
+    const k = (j * side + i) * 4, x = i * cell - half, z = j * cell - half, y = heightAt(w.land, x, z), thick = layers[k + 1]! / 255, high = (layers[k]! / 255) * 12
+    if (!Number.isFinite(y) || w.solid.under(x, y + 1, z)?.floor !== 'dirt') continue
+    if (thick > 0.7 && high > 0.5 && high < 1.5) found.grown ??= [x, y, z]
+    if (thick < 0.05) found.bare ??= [x, y, z]
+  }
+  const kinds = ({ bits: { data, each, n } }: Thrown): number[] => Array.from({ length: n }, (_, i) => data[i * each + 9]!)
+  const grown = on(found.grown!), bare = on(found.bare!)
+  expect([grown.softs.n, kinds(grown).includes(BIT.blade)]).toEqual([0, true])
+  expect([bare.softs.n > 4, kinds(bare).includes(BIT.blade)]).toEqual([true, false])
 })

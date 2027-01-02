@@ -136,6 +136,15 @@ void main(){
   // What is thin stays low: against the sky stand the broad ones, and a third fewer of them.
   tall*=mix(.7,1.,smoothstep(.1,.5,k.z));
   bends=.25+.75*k.x*k.x+.25*over;
+  // It stands in fans, two to four metres across: in the middle of one they stand close and up, and the farther out the more they lean away from it, all of them one way, and bend over the last third. Each blade for itself it had been a wall of crossing strokes
+  // (two art directors, 2027-01-02). Where two fans meet it is open and dark down to the root. A third of those in the middle, the straight ones, are not there.
+  vec2 fan_=mat2(.83,.56,-.56,.83)*at/2.9+.35*vec2(sin(at.y*.71),sin(at.x*.63)), cell_=floor(fan_);
+  vec4 f_=roll(cell_*3.7+19.);
+  vec2 from_mid=transpose(mat2(.83,.56,-.56,.83))*(fan_-cell_-.5-.3*(f_.xy-.5))*2.;
+  float rim_=clamp(length(from_mid),0.,1.3), pocket_=smoothstep(.62,1.05,rim_);
+  if(k.y*k.y+rim_<.26) { none(); return; }
+  tall*=mix(1.08,.84,rim_*rim_)*mix(.9,1.12,f_.z);
+  bends*=mix(.35,1.5,smoothstep(.2,.9,rim_));
 #else
   // Under a stand there is none of it but at its edge. And towards the path it thins out in bays.
   float hem_=g.w+2.1*smoothstep(.42,.7,small.r*.6+textureLod(marks,vec3(at/17.,${BLOTS}.),0.).g*.4)+(small.g-.5)*2.4+(small.b-.5)*1.2, worn=smoothstep(-.9,.9,hem_);
@@ -157,6 +166,8 @@ void main(){
   vec4 st=stirred(at);
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
   float up_=sqrt(max(1.-dot(b2,b2),0.));
+  // (Right before an edge it is still level: land.ts.)
+  if(up_<.86){ vec2 rise_=vec2(ground(at+vec2(.3,0.))-ground(at-vec2(.3,0.)),ground(at+vec2(0.,.3))-ground(at-vec2(0.,.3)))/.6; up_=max(up_,1./sqrt(1.+dot(rise_,rise_))); }
   // Where the ground is so steep that it is rock (land.ts, bare_ there: the same sum) none of it stands but along the hem: it had gone on there for five degrees more, as cut slivers on what looked like concrete (an art director, 2027-01-01).
   if(up_<.86&&.775-up_+.22*(textureLod(marks,vec3(at/17.,${BLOTS}.),0.).r-.5)+.12*(textureLod(marks,vec3(at/71.,${BLOTS}.),0.).b-.5)>.012) { none(); return; }
   tall*=mix(.55,1.,smoothstep(.62,.74,up_));
@@ -172,6 +183,10 @@ void main(){
   // A tuft bends one way, and the tuft beside it nearly so; one in eight goes its own.
   float own_way=step(.87,fract(k.y*7.7+r.w*3.3)), turn=small.b*12.57+big.g*6.28+(k.y-.5)*mix(1.5,6.28,own_way), up=blade.y, side=blade.x;
   vec2 way=vec2(cos(turn),sin(turn));
+#ifdef HIGH
+  // (A few seed stems stand through it as they like.)
+  way=normalize(mix(from_mid*1.6+.7*(f_.zw-.5),way,mix(.18,.9,step(.9,k.w)))+1e-4);
+#endif
   vec2 wind=blown(at,k.w)+rung_(at);
   float flat_=clamp(st.z,0.,1.)*.93;
 #ifdef HIGH
@@ -186,7 +201,7 @@ void main(){
   float beside_, quiet_=quiet(vec3(at.x,y+.6*tall,at.y),beside_);
   vec2 parts_=quiet_>0.?parted(vec3(at.x,y+.6*tall,at.y),beside_):vec2(0.);
   bends*=1.-.5*length(parts_);
-  vec2 lean=mix(way*(.07+.2*k.z)*(1.-.7*length(parts_))+wind*.62+push+parts_*.42,vec2(cos(k.w*41.),sin(k.w*41.)),down_);
+  vec2 lean=mix(way*(.05+.12*k.z+.4*smoothstep(.1,1.,rim_))*(1.-.7*length(parts_))+wind*.62+push+parts_*.42,vec2(cos(k.w*41.),sin(k.w*41.)),down_);
 #else
   // (That lies every way, and more of it down the slope.)
   vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
@@ -259,6 +274,9 @@ void main(){
   float free=max(flat_,seen.z), over_=max(g.x*.9-high,0.)*(1.-.7*free);
 #ifdef HIGH
   float through=mix(through_(P.xz,high,b2),1.,.3*free), past_=sunbeam(P,vec3(0.,1.,0.)), sun=through*mix(.5,1.,stemmy(P+key*.5,.7))*past_, open_=under_(over_,1.);
+  // Dark at the root between two fans, and as light as before higher up.
+  float root_=pocket_*(1.-smoothstep(.12,.62,up))*(1.-.7*free);
+  open_*=1.-.62*root_; sun*=1.-.7*root_;
 #else
   // Each throws a shadow on the next one: near by that is the picture of them from the sun, and everywhere the tufts on each other, and its own foot stands in the dark.
   float deep_=mix(.46,1.,smoothstep(0.,.8,high/max(min(g.x,1.05),.2))), through=min(stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))),between_(P.xz,high,min(g.x,1.05)))*mix(deep_,1.,.25), past_=sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), sun=through*past_, open_=deep_*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));

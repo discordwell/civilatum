@@ -142,7 +142,8 @@ export function* axes(d: Float32Array, n: number): Generator<void, Lays, void> {
       return sum / round
     })
     const high = steps.reduce((a, b) => a + b, 0), closed = round > 4 && far(quad(0, 0), quad(0, round - 1) + next) <= girth[0]! * 0.06 && far(quad(rows - 1, 0) + up, quad(rows - 1, round - 1) + 2) <= girth[rows]! * 0.06
-    const wide = [...girth].sort((a, b) => a - b)[Math.floor(girth.length / 2)]! || Math.max(...girth), own = number(i), laid = LAID_DOWN.includes(stuff(i))
+    // (Rock that is wider than thirty metres is no stone but a cliff, drawn in stretches: with dice of its own each of them had another grain and another lichen than the next, and one saw where it ended.)
+    const wide = [...girth].sort((a, b) => a - b)[Math.floor(girth.length / 2)]! || Math.max(...girth), own = stuff(i) === ALP.rock && wide > 30 ? 0 : number(i), laid = LAID_DOWN.includes(stuff(i))
     // What is laid in courses has them level: they lie one below the other in the way that goes down more, up a wall, or up it and over and down again as in a vault.
     let [falls, sinks] = [0, 0], [down, below] = [0, 0]
     if (laid) for (let r = 0; r < rows; r++) for (let k = 0; k < round; k++) {

@@ -1,6 +1,7 @@
 // What the things of the alp look like (alp/stuff.ts): a hundred years of sun and rain. One function for the fragment shader (surface.ts), and only under AS_ALP. Three sizes of detail: weather over all of it, the tile of its
 // stuff (tiles.ts), and a finer one near by. How a thing lies, which way its grain runs and where its ends are says `on` (axes.ts); how high over the ground it is, and whether something is over it, the picture from above.
 import { ALP, type AlpStuff } from '../../alp/stuff'
+import { DOOR, FLOOR, ROOM } from '../../alp/places/yard/stone'
 import { TILES, tileNo, YEARS, type Tile } from './tiles'
 
 const n1 = (v: number): string => (Number.isInteger(v) ? `${v}.` : `${v}`)
@@ -30,7 +31,7 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   skin: ['patina', 1.4, 'grit', 0.7, 'round', 0.3, 0.16, [0.5, 42, 0.14, 0.42]],
   brass: ['patina', 1, 'grit', 0.6, 'round', 1, 0.14, [1.1, 60, 0.04, 0]],
   iron: ['patina', 1, 'grit', 0.7, 'round', 1.2, 0.8, [0.5, 22, 0.05, 0]],
-  tin: ['patina', 1.6, 'grit', 0.6, 'round', 1, 0.08, [0.8, 30, 0.05, 0]],
+  tin: ['patina', 1.6, 'grit', 0.6, 'round', 0.3, 0.08, [0.8, 30, 0.05, 0]],
   rope: ['hair', 0.7, 'fibre', 0.5, 'along', 0.7, 0.8, [0.05, 8, 0.6, 0.2]],
   wool: ['straw', 0.16, 'moss', 0.5, 'round', 0.7, 0.35, [0.02, 6, 1, 0.5]],
   feather: ['hair', 0.3, 'hair', 0.12, 'along', 0.3, 0.3, [0.16, 14, 0.7, 0.5]],
@@ -187,7 +188,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     else if(am.x>am.z){ q=aside; q2=am.y>am.z?above_:ahead_; next_=max(am.y,am.z); }
     else { q=ahead_; q2=am.y>am.x?above_:aside; next_=max(am.y,am.x); }
     two=.5*smoothstep(.62,1.,next_/max(most,1e-3));
-    if(MAY_STONE&&k==A_ROCK&&own!=0.){
+    if(MAY_STONE&&(k==A_ROCK||k==A_LIME)&&own!=0.){
       // Each stone is turned in its own way, and every other one is a mirror image: nothing on one is seen again on the next.
       float a=own*57., c_=cos(a), s_=sin(a), m_=fract(own*29.+.5)>.5?1.:-1.;
       q=vec2(c_*q.x-s_*q.y,(s_*q.x+c_*q.y)*m_); q2=vec2(c_*q2.x-s_*q2.y,(s_*q2.x+c_*q2.y)*m_);
@@ -197,8 +198,12 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // A pole is a whole tree, and its heart lies a little beside its middle. What was sawn or squared has it where its sides say, and of three boards in four that is outside of them. What is thicker than the tile gets narrower years.
     vec2 o=on.xy-(vec2(fract(own*7.31+.5),fract(own*3.17+.5))-.5)*size*.26;
     if(abs(size.x-size.y)>.02){
-      vec3 h_=heartOf(cross(gx_,gy_),id,min(size.x,size.y)<.8&&max(size.x,size.y)>1.6*min(size.x,size.y));
-      o=on.xy-vec2(dot(h_,normalize(ga_+1e-6)),dot(h_,normalize(gb_+1e-6)));
+      // (Every triangle of it has to say the same. Each works out from its own corners which way the end lies, and those are rounded: in a small one that is two parts in a hundred, and with a heart nearly three metres off each had years of its own, like the slices of a cake, an art director, 2027-01-02. So the face says which way it looks, and the other way is
+      // taken in steps.)
+      vec3 h_=heartOf(m3,id,min(size.x,size.y)<.8&&max(size.x,size.y)>1.6*min(size.x,size.y)), a_=floor(ga_*12.+.5)+1e-4;
+      a_=normalize(a_-m3*dot(a_,m3)+1e-5);
+      vec3 b_=cross(m3,a_);
+      o=on.xy-vec2(dot(h_,a_),dot(h_,b_)*(dot(b_,gb_)<0.?-1.:1.));
     }
     float l=length(o), extra=max(l-2.7,0.), a=own*31.;
     o*=min(1.,(2.7+extra/(1.+extra*1.23))/max(l,.01));
@@ -242,7 +247,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     to-=branch_.y*round2/(dot(branch_*branch_,vec2(.16,1.))+round2+1e-5)*(1.-smoothstep(1.3,2.7,abs(branch_.x)));
     eye_=length(branch_*vec2(.72,1.))/max(thick_,1e-3);
     q.y+=to-v;
-    if(far<46.){
+    if(far<17.){
       float hy=(id.x-.5)*w_*1.6, hz=.3+1.5*id.y;
       if(side_&&!many_){
         bool thin_=k!=A_BEAM;
@@ -261,6 +266,14 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   vec2 qx=dFdx(q), qy=dFdy(q), rx=dFdx(q2), ry=dFdy(q2);
   if(length(qx)+length(qy)>3.*(length(px)+length(py))+1e-6){ qx=vec2(length(px),0.); qy=vec2(0.,length(py)); }
   vec2 sunq=runs(key-n*dot(key,n),n,qx,qy,px,py)/max(dot(n,key),.1), dq=runs(vec3(0.,-1.,0.),n,qx,qy,px,py);
+  // Wood has a near and a far: its lines are a third as black as they were, for the light from the side shows how deep they are; every fourth piece is a quiet one; and from six wheels on only its tone is left. Several hundred black
+  // lines, as strong at the ridge as before the lens, had been louder than he (two art directors, 2027-01-02).
+  // (Not in the cellar: there nobody is lost among them, and in its half light a board without them was painted iron; nor does the rain get in there, so nothing of it is silver.)
+  float told_=1.-smoothstep(7.,17.,far), loud_=(id.z>.74?.45:1.)*mix(k==A_SHINGLE?.14:.48,1.,told_), cellar_=0.;
+  if(MAY_TIMBER&&k<=A_SHINGLE){
+    cellar_=step(${n1(ROOM.x0 - 1)},p.x)*step(p.x,${n1(ROOM.x1 + 1)})*step(${n1(ROOM.z0 - 1)},p.z)*(1.-smoothstep(${n1(DOOR.out)},${n1(DOOR.out + 12)},p.z))*step(${n1(FLOOR - 1)},p.y)*step(p.y,${n1(ROOM.crown + 1)});
+    loud_=mix(loud_,1.,.9*cellar_);
+  }
   float near_=1.-smoothstep(9.,22.,far), sunny=smoothstep(-.1,.7,dot(N0,normalize(vec3(key.x,.35,key.z))));
   // How high it stands over what lies beside it.
   float foot_=9.;
@@ -322,13 +335,22 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
 
   // ---- the relief
   vec4 t=alps(ta,q+stretch,qx,qy,A.y), t2=vec4(.5);
+  // (What is lighter than the board keeps most of its strength: those are the fibres the sun has bleached, and without them silver was beige.)
+  if(MAY_TIMBER&&k<=A_SHINGLE&&!end_) t=.5+(t-.5)*vec4(vec2(mix(k==A_SHINGLE?.5:.8,1.,told_)),(t.b>.5?.85:mix(mix(.7,k==A_SHINGLE?.42:.6,smoothstep(3.5,9.,far)),1.,cellar_))*loud_,mix(.35,1.,told_));
   float deep=DEEPS[ta]*A.y*B.y;
   vec2 slope=leans(t,ta)*B.y;
   vec4 f=vec4(.5);
   if(near_>0.||tb==T_MOSS) f=mix(vec4(.5),alps(tb,q*1.03+stretch.yx,qx,qy,A.w),near_);
   slope+=leans(f,tb)*B.z*.8;
+  if(MAY_TIMBER&&k<=A_SHINGLE&&!end_&&film.y>1.5&&far<11.){
+    // From near one sees what a tile as long as he is high ten times cannot hold: the same wood once more, three times as fine, soft in its tone and with all of its relief. (The side of the trough had been a smear as large as a third of the picture.)
+    vec4 g=alps(T_BEAM,q*1.03+stretch.yx+5.3,qx,qy,A.y*.3);
+    float w=1.-smoothstep(5.,11.,far);
+    t.b+=.3*w*(.5+.5*loud_)*(g.b-.5);
+    slope+=leans(g,T_BEAM)*.55*w;
+  }
   // The dark wood of each year is hard: the rain leaves it standing, high on its outer side. No two years are as wide, or as dark; and where one lies flat under the face, a hand wide, it is no more than a cloud.
-  float year_=fract(years_), seen_=years_>0.?(1.-smoothstep(.3,.8,fwidth(years_)))*(1.-smoothstep(28.,46.,far))*smoothstep(.95,1.15,eye_)*(.62+.38*sin(floor(years_)*2.4+id.y*6.3))*(.55+.9*t.a)*mix(.35,1.,smoothstep(.02,.4,abs(sides_))):0.;
+  float year_=fract(years_), seen_=years_>0.?(1.-smoothstep(.3,.8,fwidth(years_)))*loud_*smoothstep(.95,1.15,eye_)*(.62+.38*sin(floor(years_)*2.4+id.y*6.3))*(.55+.9*t.a)*mix(.35,1.,smoothstep(.02,.4,abs(sides_))):0.;
   slope.y+=sides_*seen_*(.1*smoothstep(.2,.4,year_)*(1.-smoothstep(.75,.88,year_))-.42*smoothstep(.87,.95,year_));
   bool stone_=MAY_STONE&&(k==A_ROCK||k==A_WALL||k==A_FLAG);
   if(two>0.&&!(k==A_WOOL)){
@@ -348,10 +370,12 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // Timber. What the rain gets at is silver, in streaks along the grain; what it does not is still brown, and under a roof the colour of honey.
     bool fresh=k==A_CUT;
     vec3 air_=blots(q/39.+own*3.);
-    float weight=(1.-dry_)*(fresh?.35:1.), rain=weight*smoothstep(.17,.95,t.a+.66*(air_.r-.5)+.2*sunny+.21*up_+.23*(id.y-.5)+.25*(f.a-.5)+(k==A_BEAM?.06:-.04));
+    float weight=(1.-dry_)*(fresh?.35:1.)*(1.-.8*cellar_), rain=weight*smoothstep(.17,.95,t.a+.66*(air_.r-.5)+.2*sunny+.21*up_+.23*(id.y-.5)+.25*(f.a-.5)+(k==A_BEAM?.1:k==A_SHINGLE?.12-.55*(1.-smoothstep(.06,.24,id.y)):0.));
     // (Silver, and a shade warm: the sky makes it blue by itself. Blue of its own it was navy in every shadow, and the boards of the mill were streaks of ink: an art director, 2027-01-01.)
     vec3 dry=mix(vec3(.965,.95,.915)*(.06+bright_),vec3(.535,.525,.505),.35), warm_=c*mix(vec3(.79,.82,.91),vec3(.94,.96,1.),max(dry_,fresh?.7:0.));
-    vec3 col=mix(warm_,dry,rain*.96)*(.8+.27*id.x+.24*(air_.g-.5));
+    // (Its lines had thrown the sky back to all sides; with a third of them left a roof in the sun was as brown as a new one.)
+    if(k<=A_SHINGLE&&!end_) dry*=mix(vec3(1.),vec3(.975,1.,1.03),sunny);
+    vec3 col=mix(warm_,dry,rain*.96)*(k==A_SHINGLE?.86+.05*id.x+.16*(air_.g-.5):.8+.27*id.x+.24*(air_.g-.5));
     if(end_){
       // Cut across: rings round a heart that does not lie in the middle, rays, and checks from it outwards.
       vec3 light_=mix(c,vec3(1.1,.97,.84)*bright_,fresh?.4:.7);
@@ -363,7 +387,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
       open_*=mix(.45,1.,smoothstep(.1,.36,t.b));
     }else{
       if(k==A_SHINGLE){
-        col*=max(.1,1.+1.7*(t.b-.5)+1.4*fine)*(.84+.3*id.x);
+        col*=max(.1,1.+1.7*(t.b-.5)+1.4*fine)*(.95+.1*id.x);
         open_*=mix(.35,1.,smoothstep(.12,.42,t.b));
         // Its lower end is as thick as a finger: one looks at cut wood there, dark and wet.
         col=mix(col,col*vec3(.6,.52,.46),butt_);
@@ -391,7 +415,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
         // (A check goes from its heart to one side and no further: right across it was the slot of a screw.)
         float cut_=branch_.x*cos(turn_)+branch_.y*sin(turn_);
         knot_*=1.-.55*(1.-smoothstep(.004,.02+dot_*.4,abs(branch_.y*cos(turn_)-branch_.x*sin(turn_))))*step(0.,cut_)*step(.45,id.y);
-        col=mix(col,knot_,in_*.9)*(1.-(.16+.3*smoothstep(-.4,.6,sin(id.x*40.+2.*branch_.y/max(abs(branch_.x),.03))))*(1.-smoothstep(.03,.16,abs(e_-.96))));
+        // (As loud as the years that go round it: on wood with quiet lines each of them was a button.)
+        col=mix(col,knot_,in_*mix(.28,.7,told_))*(1.-mix(.4,.75,told_)*(.16+.3*smoothstep(-.4,.6,sin(id.x*40.+2.*branch_.y/max(abs(branch_.x),.03))))*(1.-smoothstep(.03,.16,abs(e_-.96))));
       }
       // Hands, feet and ropes go over the edges.
       col*=1.+.2*(1.-smoothstep(.0,.16,edge))*(k==A_SHINGLE?0.:1.);
@@ -405,9 +430,11 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // On a shingle it sits where the wet stays: out from the joints, along the grain, in flecks. By soft noise alone it had been a stain on the roof, pale and green (two art directors, 2027-01-01).
     if(k==A_SHINGLE) algae=max(algae*.6,.75*smoothstep(.5,1.,.5*north+.5*(big.b-.5)+.45*(mid.r-.5)+.5*(1.-smoothstep(0.,.9,min(edge,butt)))+.9*(.5-t.b)+.6*fine));
     float tuft=fresh?0.:algae*smoothstep(.2,.6,algae+.3*(f.b-.5));
-    vec4 l=near_>0.||k==A_SHINGLE||k==A_BEAM?alps(T_LICHEN,q*.93+stretch*1.7,qx,qy,.8):vec4(0.);
+    // (Nobody sees a disc of it on a board that is no more than a tone.)
+    float spots_=1.-smoothstep(16.,30.,far);
+    vec4 l=!fresh&&!end_&&dry_<.5&&spots_>0.?alps(T_LICHEN,q*.93+stretch*1.7,qx,qy,.8):vec4(0.);
     float r_=0.;
-    if(!fresh&&!end_) col=lichened(col,l,(.36*rain*smoothstep(.45,.75,big.b*.6+mid.b*.4)+(k==A_SHINGLE?.16:0.))*step(dry_,.5),sunny*step(.6,id.y),r_);
+    if(!fresh&&!end_) col=lichened(col,l,(.36*rain*smoothstep(.45,.75,big.b*.6+mid.b*.4)+(k==A_SHINGLE?.16:0.))*step(dry_,.5)*spots_,sunny*step(.6,id.y),r_);
     col=mix(col,mix(vec3(.2,.25,.09),vec3(.42,.47,.16),clamp(f.b*1.2-.1,0.,1.))*(.7+.5*t.b),tuft*.68);
     // (It lies flat on the wood, a stain more than a fur: with a nap as of moss it held the sky, and seen along a roof in the shade each patch was teal: two art directors, 2027-01-02.)
     how.z=mix(how.z,.05,max(tuft,.6*algae)); how.w=mix(how.w,.12,tuft);
@@ -433,11 +460,15 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     vec4 b=alps(T_FIBRE,q.yx,qx.yx,qy.yx,2.6);
     float lift=.62*t.b+.5*(mid.r-.5)+.42*(big.g-.5)+.16*fine, old_=smoothstep(.48,.515,lift), off_=smoothstep(.545,.585,lift), rim=(old_*(1.-old_)+off_*(1.-off_))*4.;
     // (The stone under it is a shade darker and no more: with the relief of a boulder in it each patch was a black blot in the half light, and the brush had combed the whole wall: an art director, 2027-01-01.)
+// Where no lime has held (whoever builds says it by the colour: it is a fifth less blue than red, and lime a tenth) it is a stone that somebody has struck: broken faces, grit, a vein, and nothing of the brush.
+    float bare_=smoothstep(.12,.18,(c.r-c.b)/max(c.r,.02)+.03*(lift-.5));
+    vec3 stone=c*(1.+1.1*(t.b-.5)+.75*fine+.2*(mid.g-.5));
     vec3 col=c*(.97+.1*(b.b-.5)+.34*fine+.2*(mid.g-.5)+.22*(t.b-.5));
     col=mix(col,c*vec3(.95,.9,.79)*(.96+.24*fine+.08*(b.b-.5)),old_);
     col=mix(col,c*vec3(.87,.82,.74)*mix(.88,1.12,t.b)*(1.+.45*fine),off_);
-    n=tilted(n,leans(b,T_FIBRE).yx*.12*(1.-off_)+leans(t,ta)*mix(.26,.4,off_),qx,qy,px,py);
-    open_*=mix(.78,1.,smoothstep(.1,.5,t.a))*(1.-.22*rim*near_);
+    col=mix(col,stone,bare_);
+    n=tilted(n,leans(b,T_FIBRE).yx*.12*(1.-max(off_,bare_))+leans(t,ta)*mix(mix(.26,.4,off_),.75,bare_),qx,qy,px,py);
+    open_*=mix(mix(.78,.6,bare_),1.,smoothstep(.1,.5,t.a))*(1.-.22*rim*near_*(1.-bare_));
     c=col;
   }else if(MAY_STONE&&k==A_CRUST){
     vec4 l=alps(T_LICHEN,q*1.9+stretch,qx*1.9,qy*1.9,1.);
@@ -487,7 +518,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     float r_=0., much=k==A_FLAG?.2:.52;
     vec4 l=mix(alps(T_LICHEN,q+stretch*.7,qx,qy,1.),vec4(.5,.5,0.,0.),chip);
     // It likes the stones that lie open, and grows for a hundred years where nobody treads.
-    col=lichened(col,l,much*smoothstep(.36,.66,big.g*.35+mid.b*.4+.25*who.y+.12*up_)*(1.-damp*.7)*(1.-dry_*.6)*(k==A_FLAG?smoothstep(.1,.7,edge<8.?1.-edge*.6:.0):1.),sunny,r_);
+    // (From across the pasture a great stone is a stone, and no confetti.)
+    col=lichened(col,l,much*(own==0.?.5:1.)*mix(1.,.45,smoothstep(26.,90.,far))*smoothstep(.36,.66,big.g*.35+mid.b*.4+.25*who.y+.12*up_)*(1.-damp*.7)*(1.-dry_*.6)*(k==A_FLAG?smoothstep(.1,.7,edge<8.?1.-edge*.6:.0):1.),sunny,r_);
     col=mix(col,col*vec3(.52,.5,.46),smoothstep(.2,.9,damp+.4*(mid.r-.5))*.75);
     float moss_=smoothstep(.5,.78,.75*damp+.3*north+.42*hollow+.28*up_*(1.-sunny*.4)+.62*(big.b-.5)+.5*(mid.g-.5)-(k==A_FLAG?.2:.06));
     vec3 green_=mix(vec3(.13,.19,.055),vec3(.43,.5,.15),clamp(f.b*1.1+.25*(t.b-.5),0.,1.));
@@ -545,11 +577,12 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
       gleam=vec3(.72,.7,.68)*(1.-.9*rust);
       how.xy=mix(vec2(.62,26.),vec2(.06,8.),rust)*(.7+.6*worn);
     }else{
-      float run_=blots(vec2(p.x*.9+p.z*.7,p.y*.13+own*3.)/1.7).g;
-      worn=clamp(worn*.75+.5*(run_-.35),0.,1.);
-      c*=mix(.62,.94,worn)*(1.+.22*(t.b-.5));
-      gleam=vec3(.86,.89,.92)*mix(.5,1.1,worn);
-      how.xy=mix(vec2(.5,14.),vec2(.95,40.),worn);
+      // Zinc is one grey, rubbed brighter where it bends and where rain has run down it, and it goes from the one to the other over a hand's breadth. (As the tile has it, dark here and bright there, a milk can had been of camouflage cloth: an art director, 2027-01-02.)
+      float run_=blots(vec2(p.x*.9+p.z*.7,p.y*.13+own*3.)/3.1).g;
+      worn=smoothstep(.05,1.,.46+.16*(t.b-.5)+.42*round_+.16*up_+.14*(mid.r-.5)+.34*(run_-.5));
+      c*=mix(.72,.9,worn)*(1.+.1*(t.b-.5));
+      gleam=vec3(.86,.89,.92)*mix(.68,.98,worn);
+      how.xy=mix(vec2(.62,18.),vec2(.9,34.),worn);
       c=mix(c,c*vec3(.8,.72,.62),.6*smoothstep(.6,.9,1.-t.b+.3*damp));
     }
   }else if(MAY_EARTH&&k==A_STRAW){

@@ -2,6 +2,7 @@ import { along, ball, mix3, tube, unit, WORLD, type RGB, type Sink, type V3 } fr
 import { clamp, hash, hills, mix, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
+import { drawn } from '../../drawn'
 import { BACK, DRIFT, ENDS, onPath, PATH, ROOF, RUNS, underRoof, type Ground } from './plan'
 import { lump, pieces, skin } from './skin'
 import { STANDING } from './stone'
@@ -160,7 +161,7 @@ function crumbs(s: Sink, seed: number, size: number, [x, y, z]: V3): void {
   skin(s, Array.from({ length: LAYERS + 1 }, (_, j) => Array.from({ length: AROUND + 1 }, (_, k) => at(k % AROUND, j))).flat(), AROUND + 1, (_p, _n, _i, j) => tinted(0, 1 - (0.14 * j) / LAYERS), ALP.snow, { round: true })
 }
 export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[]> {
-  const ground: Ground = site.land, lay: Ground = (x, z) => Math.max(top(x, z) - melted(x, z), ground(x, z) - 0.14)
+  const ground: Ground = site.land, seen = drawn(site.land).land, lay: Ground = (x, z) => Math.max(top(x, z) - melted(x, z), ground(x, z) - 0.14)
   // The drift and the tongue, in pieces of twelve metres; each knows one row of its neighbours.
   const D = 0.7, N = 18, W = N + 3
   for (let z0 = -366; z0 < -258; z0 += D * N) for (let x0 = 60; x0 < 274; x0 += D * N) {
@@ -177,7 +178,8 @@ export function* snow(site: Site, top: Ground): Generator<void, readonly Icicle[
     }
     if (!some) continue
     site.draw((s) => drift(s, 'top', points, lies, there, W, ground), { seen: 900 })
-    site.draw((s) => drift(s, 'lip', points, lies, there, W, ground), { seen: 90, flat: true })
+    // (Its lip lies on the land one sees: on the one of the formula it had stood off its bed, a dark gap under it all along. An art director, 2027-01-02.)
+    site.draw((s) => drift(s, 'lip', points, lies, there, W, seen), { seen: 130, flat: true })
     // What one stands on is as coarse as a wheel is wide, and has no lip: it goes down to the ground before that, as a ramp, or he would hang in the air where no snow is drawn.
     const coarse: number[] = []
     for (let j = 1; j <= N + 1; j += 2) for (let i = 1; i <= N + 1; i += 2) coarse.push(j * W + i)

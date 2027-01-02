@@ -260,10 +260,12 @@ export const COAT_STUFFS = `
     float plate=marks_.y<8.?fract(W.y/marks_.y+.12*sin(atan(W.z,W.x+1e-5)*2.)):0.;
     float ring_=marks_.y<8.?plate:.5+.5*sin(W.y*23.+3.*tuft.r+1.5*sin(W.y*7.));
     c=mix(c,lb_,sat(worn+.25*(fibre.r-.5)));
-    c*=(.8+.34*fibre.r)*(.93+.12*ring_*fine);
+    // (How deep they are its seam says too, from 9 on: a hoof has them deeper than a horn.)
+    float deep_=clamp(marks_.y-8.,1.,4.);
+    c*=(.8+.34*fibre.r)*(1.-.07*deep_+.12*deep_*ring_*(deep_>1.?1.-smoothstep(.04,.14,px):fine));
     glint=.45+.55*fibre.b; rough_=.1; wavy=.05;
     if(marks_.y<8.){ float seen=1.-smoothstep(.15,.5,px/marks_.y); c*=mix(1.,.62+.5*smoothstep(0.,.3,plate)-.12*plate,seen); n=normalize(n+along_*(plate-.4)*.5*seen); }
-    else relief=.006*size_*ring_;
+    else relief=.006*deep_*size_*ring_;
   }else if(K==Eyeball){
     // Under a drop of water lies the iris, a hollow with folds in it, amber below, where the light comes to rest that falls in above; round it a dark ring. One sees into it, and the farther in the more it moves against its rim.
     soft=.2; shine=.9; tight=420.; mirror_=0.; napped=0.;

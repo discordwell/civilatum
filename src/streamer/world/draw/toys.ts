@@ -102,11 +102,12 @@ void main(){
   // A highlight must turn with the neck, smoothly across the triangles that bend there.
   napWay_=turnedBy(mat3(x,y,z)*wrap_);
   if(K==${STUFFS.indexOf('hide')}&&lines.w<-.5&&lines.z>=16.){
-    // Greg's leather turns with his first neck bone. The withers underneath hardly turn at all.
     vec4 u=vec4(0.),v=u,w=u;
     bone(row,lines.z-16.,1.,u,v,w);
-    vec3 q=mat3(u.xyz,v.xyz,w.xyz)*(P-vec3(u.w,v.w,w.w))-vec3(8.6,14.6,0.);
     vec2 axis=normalize(vec2(.62,.78));
+    // Held as the skin under it is, and only below his throat by his neck alone (\`bound\`, ox.ts).
+    vec3 q=point-vec3(8.6,14.6,0.);
+    q=mix(q,mat3(u.xyz,v.xyz,w.xyz)*(P-vec3(u.w,v.w,w.w))-vec3(8.6,14.6,0.),smoothstep(.45,.9,dot(q.xy,vec2(axis.y,-axis.x))/max(length(q),.01)));
     float off=abs(dot(q.xy,axis))-1.15;
     vec2 radial=vec2(dot(q.xy,vec2(axis.y,-axis.x)),q.z);
     float radius=length(radial), down=radial.x/max(radius,.01);

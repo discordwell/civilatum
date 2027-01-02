@@ -41,34 +41,55 @@ const straw = (n: number): Prop => {
   return { id: `garden.straw ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 14, seen: 90 }
 }
 const STRAW = [0, 1, 2].map(straw)
-/** What has come down from above: a yellow leaf, red petals. Seen from as near as he rolls past them a petal is a little bowl with a round rim, paler where it sat, and each of another red. */
-const fallen = (n: number): Prop => {
-  const draw = (s: Sink, far: boolean): void => {
-    for (let i = 0; i < 6; i++) {
-      const own = n * 9 + i, a = i * 2.4 + n, q = 0.4 + 1.1 * dice(own), red = mix3([0.74, 0.1, 0.045], [0.5, 0.035, 0.05], dice(own + 3))
-      leaf(s, {
-        kind: 'blossom', at: [Math.cos(a) * q, 0.03, Math.sin(a) * q], turn: a * 1.7, long: 0.34 + 0.12 * dice(own + 4), wide: 0.2 + 0.05 * dice(own + 5), up: 24 * dice(own + 1) - 4, over: 46 * (dice(own + 2) - 0.25),
-        // All of its outline is an arc, widest past its middle: a fan with its corners cut off had still been a red triangle as he rode by (an art director, 2027-01-01).
-        shape: (v) => 1.06 * Math.sqrt(Math.max(0, Math.sin(Math.PI * (0.11 + 0.89 * v)))), tip: 0.1, cup: 0.15 + 0.35 * dice(own + 6), frill: 0.04, many: 4, net: far ? [2, 5] : [6, 10], seed: own,
-        c: (u, v) => mix3(mix3(red, [0.86, 0.5, 0.36], 0.55 * (1 - v) ** 3), [0.3, 0.03, 0.03], 0.35 * u ** 4 * v),
-      })
-    }
-    // And a leaf of the beans that has gone yellow: dry, so its rim has rolled in and its tip curled up, one side more than the other.
-    if (n % 2) {
-      const own = n * 31, long = 1.5 + 0.2 * dice(own), side = n > 1 ? 1 : -1, [c, q] = [Math.cos(n * 1.9), Math.sin(n * 1.9)]
-      sheet(s, (u, v) => {
-        // A heart with a drawn-out tip, all of its outline one bent line.
-        const a = Math.abs(u), w = 0.64 * long * 0.62 * (Math.sin(Math.PI * Math.min(1, 0.04 + 0.96 * v ** 0.62)) ** 0.78) * (1 + 0.05 * Math.sin(v * 9 + own + u)), rolled = rise(0.55, 1, a) ** 1.5 * (u * side > 0 ? 0.3 : 0.14) + 0.03 * Math.sin(v * 9 + u * 4 + own) * a
-        const x = long * (v - 0.5) * (1 - 0.1 * v * v) - 0.1 * a * a * (1 - v) * long, y = 0.05 + 0.1 * Math.sin(Math.PI * v) + 0.34 * rise(0.66, 1, v) ** 1.7 + a * w * 0.34 + rolled, z = u * w * (1 - 0.5 * rolled) + side * 0.12 * v * v
-        return [0.2 + x * c - z * q, y, -0.5 + x * q + z * c]
-      }, { kind: 'bean', net: far ? [6, 11] : [14, 30], c: (u, v) => mix3(mix3([0.66, 0.52, 0.14], [0.52, 0.47, 0.16], rise(0.3, 0.7, dice(own + 3) + 0.5 * Math.sin(v * 4 + u * 2))), [0.4, 0.25, 0.1], clamp(0.75 * rise(0.7, 1, Math.abs(u)) * (0.5 + 0.5 * Math.sin(v * 11 + own)) + 0.7 * rise(0.86, 1, v))) })
-      // The stalk it hung on.
-      stalk(s, [[0.2 - 0.52 * long * c, 0.06, -0.5 - 0.52 * long * q], [0.2 - 0.75 * long * c, 0.1, -0.5 - 0.75 * long * q], [0.2 - 0.95 * long * c + 0.1, 0.05, -0.5 - 0.95 * long * q]], (u) => 0.03 + 0.012 * u, [0.5, 0.42, 0.18], { round: far ? 3 : 6, bits: far ? 1 : 3 })
-    }
-  }
-  return { id: `garden.fallen ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 26, seen: 60 }
+/** What the beans have let fall: petals, each by itself and flat on whatever is there. Four shapes, from a tenth to a third of his wheel, and one in three has lain there for a week and is brown.
+ * (Some forty, all of one cut and as red as his wheel, had taken the red from it, and six to a handful, each tilted by itself, stood in the air over their own shadow: two art directors, 2027-01-02.) */
+const SHAPES: readonly { wide: number; tip: number; shape: (v: number) => number }[] = [
+  // All of the outline is an arc, widest past its middle: a fan with its corners cut off had still been a red triangle as he rode by (an art director, 2027-01-01).
+  { wide: 0.38, tip: 0.1, shape: (v) => 1.06 * Math.sqrt(Math.max(0, Math.sin(Math.PI * (0.1 + 0.9 * v)))) },
+  // Long, as the keel of the flower is.
+  { wide: 0.22, tip: 0.05, shape: (v) => 1.02 * Math.sqrt(Math.max(0, Math.sin(Math.PI * (0.05 + 0.95 * v ** 0.86)))) },
+  // Broader than long, with a notch at its end.
+  { wide: 0.48, tip: -0.13, shape: (v) => 1.04 * Math.sqrt(Math.max(0, Math.sin(Math.PI * (0.06 + 0.94 * v ** 1.25)))) },
+  // One side of it has been eaten.
+  { wide: 0.34, tip: 0.16, shape: (v) => Math.sqrt(Math.max(0, Math.sin(Math.PI * (0.08 + 0.92 * v)))) * (1 - 0.34 * Math.exp(-(((v - 0.66) / 0.13) ** 2))) },
+]
+const petal = (n: number): Prop => {
+  const { wide, tip, shape } = SHAPES[n % 4]!, old = n % 3 === 0, red: RGB = old ? [0.54, 0.35, 0.28] : mix3([0.8, 0.24, 0.13], [0.9, 0.43, 0.26], dice(n * 7 + 3))
+  const draw = (s: Sink, far: boolean): void => leaf(s, {
+    kind: 'blossom', at: [-0.5, 0.01, 0], turn: 0, long: 1, wide, up: old ? 7 : 4, over: old ? 12 : -5, shape, tip, cup: old ? 0.3 : 0.2, frill: old ? 0.05 : 0.022, many: 3 + (n % 3), net: far ? [2, 5] : [6, 10], seed: n * 9,
+    c: (u, v) => mix3(mix3(red, [0.9, 0.62, 0.48], (old ? 0.2 : 0.5) * (1 - v) ** 3), [red[0] * 0.5, red[1] * 0.4, red[2] * 0.4], 0.4 * u ** 4 * v),
+  })
+  return { id: `garden.petal ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 26, seen: 60 }
 }
-const FALLEN = [0, 1, 2, 3].map(fallen)
+const PETALS = Array.from({ length: 8 }, (_, n) => petal(n))
+/** Fewer than ten of them lie within three wheels of him, wherever he is (that is asked for from place to place, and between two of those there may be one more); and so many there are of them at the most. */
+const PETAL = { near: 7.8, most: 7, all: 40 } as const
+/** Where they lie, in the garden's own two ways, and how large: along the path, where he comes by. */
+export function petals(next: () => number): { s: number; t: number; yaw: number; size: number }[] {
+  const down: { s: number; t: number; yaw: number; size: number }[] = [], round = [-3, -2, -1, 0, 1, 2, 3].flatMap((i) => [-3, -2, -1, 0, 1, 2, 3].map((j) => [i * 2.4, j * 2.4] as const)).filter((o) => Math.hypot(...o) < PETAL.near)
+  for (let i = 0; down.length < PETAL.all && i < 400; i++) {
+    const s = -30 + 35 * next(), one = { s, t: path(s) + (next() - 0.5) * 12, yaw: next() * 6.28, size: 0.4 + 0.5 * next() ** 1.4 }
+    // Wherever he might be from whom this one is not too far: has he as many already?
+    if (round.every(([a, b]) => down.filter((o) => Math.hypot(o.s - one.s - a, o.t - one.t - b) < PETAL.near).length < PETAL.most)) down.push(one)
+  }
+  return down
+}
+/** A leaf of the beans that has gone yellow: dry, so its rim has rolled in and its tip curled up, one side more than the other. */
+const yellow = (n: number): Prop => {
+  const draw = (s: Sink, far: boolean): void => {
+    const own = n * 31, long = 1.5 + 0.2 * dice(own), side = n > 1 ? 1 : -1, [c, q] = [Math.cos(n * 1.9), Math.sin(n * 1.9)]
+    sheet(s, (u, v) => {
+      // A heart with a drawn-out tip, all of its outline one bent line.
+      const a = Math.abs(u), w = 0.64 * long * 0.62 * (Math.sin(Math.PI * Math.min(1, 0.04 + 0.96 * v ** 0.62)) ** 0.78) * (1 + 0.05 * Math.sin(v * 9 + own + u)), rolled = rise(0.55, 1, a) ** 1.5 * (u * side > 0 ? 0.3 : 0.14) + 0.03 * Math.sin(v * 9 + u * 4 + own) * a
+      const x = long * (v - 0.5) * (1 - 0.1 * v * v) - 0.1 * a * a * (1 - v) * long, y = 0.05 + 0.1 * Math.sin(Math.PI * v) + 0.34 * rise(0.66, 1, v) ** 1.7 + a * w * 0.34 + rolled, z = u * w * (1 - 0.5 * rolled) + side * 0.12 * v * v
+      return [0.2 + x * c - z * q, y, -0.5 + x * q + z * c]
+    }, { kind: 'bean', net: far ? [6, 11] : [14, 30], c: (u, v) => mix3(mix3([0.66, 0.52, 0.14], [0.52, 0.47, 0.16], rise(0.3, 0.7, dice(own + 3) + 0.5 * Math.sin(v * 4 + u * 2))), [0.4, 0.25, 0.1], clamp(0.75 * rise(0.7, 1, Math.abs(u)) * (0.5 + 0.5 * Math.sin(v * 11 + own)) + 0.7 * rise(0.86, 1, v))) })
+    // The stalk it hung on.
+    stalk(s, [[0.2 - 0.52 * long * c, 0.06, -0.5 - 0.52 * long * q], [0.2 - 0.75 * long * c, 0.1, -0.5 - 0.75 * long * q], [0.2 - 0.95 * long * c + 0.1, 0.05, -0.5 - 0.95 * long * q]], (u) => 0.03 + 0.012 * u, [0.5, 0.42, 0.18], { round: far ? 3 : 6, bits: far ? 1 : 3 })
+  }
+  return { id: `garden.yellow ${n}`, draw: (s) => draw(s, false), far: (s) => draw(s, true), plain: 26, seen: 60 }
+}
+const YELLOW = [1, 3].map(yellow)
 const PEBBLE = [0, 1, 2].map((n): Prop => {
   // (Of nine corners and six breaks it had been a slab of paper: ../alp/lying.ts.)
   const draw = (fine: number) => (s: Sink): void => stone(s, turned([0, 0.09, 0], n), [0.42, 0.24, 0.32], mix3([0.5, 0.49, 0.47], [0.56, 0.5, 0.42], n / 2), n + 60, { stuff: ALP.cobble, fine, flat: 3 })
@@ -91,6 +112,9 @@ export function* litter(site: Site): Generator<void, void, void> {
   yield
   const { berries } = BEDS
   for (let s = berries.s[0] + 1; s < berries.s[1]; s += 2.5) for (let t = berries.t[0] + 1; t < berries.t[1] + 1; t += 2.6) lie(STRAW[Math.floor(site.dice() * 3)]!, s + site.dice(), t + site.dice(), 0.95 + 0.35 * site.dice(), 0.02)
-  for (let i = 0; i < 58; i++) { const s = -29 + 33 * site.dice(), t = (site.dice() - 0.5) * 21; lie(FALLEN[i % 4]!, s, t, 0.9 + 0.4 * site.dice(), 0.02, Math.abs(t - path(s)) < PATH ? site.land(...on(s, t)) : ground(s, t)) }
+  /** On the path that is the land, beside it what has been dug up. */
+  const over = (s: number, t: number): number => (Math.abs(t - path(s)) < PATH ? site.land(...on(s, t)) : ground(s, t))
+  for (let i = 0; i < 29; i++) { const s = -29 + 33 * site.dice(), t = (site.dice() - 0.5) * 21; lie(YELLOW[i % 2]!, s, t, 0.9 + 0.4 * site.dice(), 0.02, over(s, t)) }
+  for (const [i, { s, t, yaw, size }] of petals(site.dice).entries()) { const [x, z] = on(s, t); site.put(PETALS[i % PETALS.length]!, x, z, { y: over(s, t) + 0.03, abs: true, yaw, size, tilt: leans((a, b) => over(...from(a, b)), x, z, yaw, 0.4) }) }
   for (let i = 0; i < 40; i++) { const s = -G.s + G.s * 2 * site.dice(), t = path(s) + (site.dice() < 0.5 ? 1 : -1) * (PATH - 0.4 + 1.6 * site.dice()); lie(PEBBLE[i % 3]!, s, t, 0.5 + 0.9 * site.dice(), -0.05, Math.max(site.land(...on(s, t)), Math.abs(t - path(s)) > PATH + 0.6 ? ground(s, t) : -99)) }
 }

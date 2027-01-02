@@ -94,14 +94,17 @@ export function between(a: V3, b: V3, up: V3 = [0, 1, 0]): { f: Frame; half: num
 
 /** What is cut with an axe or a saw: half of its length, height and width; `e` how much its edges are worn, `rough` how uneven the axe has left it, `bow` how far it has bent. */
 export interface Hewn { half: V3; c: RGB; seed: number; stuff?: number; e?: number; rough?: number; bow?: number; every?: number; end?: RGB; endStuff?: number; /** Its ends are not cut off square. */ ragged?: number; /** Hollowed or bent up across it. */ cup?: number }
-export function hewn(s: Sink, f: Frame, { half: [l, h, w], c, seed, stuff = ALP.beam, e = 0.16, rough = 0.05, bow = 0, every = 3.4, end = mix3(c, CUT, 0.6), endStuff = ALP.cut, ragged = 0, cup = 0 }: Hewn): void {
+export function hewn(s: Sink, f: Frame, { half: [l, h, w], c, seed, stuff = ALP.beam, e = 0.08, rough = 0.05, bow = 0, every = 3.4, end = mix3(c, CUT, 0.6), endStuff = ALP.cut, ragged = 0, cup = 0 }: Hewn): void {
   const n = Math.max(1, Math.round((l * 2) / every)), rows: V3[][] = []
-  const ey = Math.min(e, h * 0.45), ez = Math.min(e, w * 0.45)
   for (let i = 0; i <= n; i++) {
     const u = (i / n) * 2 - 1, x = u * l, q = (k: number): number => rough * hills(x / 2.1 + k * 17, seed * 3.1 + k, 5)
+    // The axe has left an edge and the years have worn it, here more and there less: taken off everywhere alike, its end had eight corners (two art directors, 2027-01-02).
+    // (What is only there to be bumped into is not rough, and not worn.)
+    const wear = (k: number): readonly [number, number] => { const own = rough ? e * (0.45 + 1.1 * dice(seed * 1.7 + i * 3.1 + k * 5.3)) : e; return [Math.min(own, h * 0.45), Math.min(rough ? own * (0.7 + 0.6 * dice(seed + i * 2.3 + k)) : e, w * 0.45)] }
+    const [[ya, za], [yb, zb], [yc, zc], [yd, zd]] = [wear(0), wear(1), wear(2), wear(3)] as const
     const [top, low, right, left] = [h + q(1), -h + q(2), w + q(3), -w + q(4)], y = bow * (1 - u * u) + rough * 0.6 * hills(x / 9, seed, 6), z = rough * hills(x / 11, seed + 3, 7)
     const at = (yy: number, zz: number, k: number): V3 => [x + (i === 0 || i === n ? ragged * (dice(seed * 7 + i + k) - 0.5) : 0), yy + y + cup * (zz / w) ** 2, zz + z]
-    rows.push([at(top, right - ez, 1), at(top - ey, right, 2), at(low + ey, right, 3), at(low, right - ez, 4), at(low, left + ez, 5), at(low + ey, left, 6), at(top - ey, left, 7), at(top, left + ez, 8)])
+    rows.push([at(top, right - za, 1), at(top - ya, right, 2), at(low + yb, right, 3), at(low, right - zb, 4), at(low, left + zc, 5), at(low + yc, left, 6), at(top - yd, left, 7), at(top, left + zd, 8)])
   }
   const world = all(f, rows)
   skin(s, world, c, stuff)

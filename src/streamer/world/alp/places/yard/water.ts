@@ -4,6 +4,7 @@ import { soft } from '../../../fx/memory'
 import { say } from '../../../ride/moments'
 import { lineOf, onLine } from '../../../ride/rails'
 import type { Actor, Rail, Site, State } from '../../../types'
+import { cushion } from '../../moss'
 import { ALP } from '../../stuff'
 import { cord, lid, plain, skin, stone } from './form'
 import { piece, thing } from './lay'
@@ -25,10 +26,11 @@ function across(x: number, v: number, fine: boolean): V3 {
   const { rim, foot, half, inner, z } = TROUGH, b = bed(x), n = 18, i = v * n
   const side = i < n / 2 ? -1 : 1, k = Math.min(i, n - i), axe = fine ? 0.24 * hills(x * 0.17, side * 3 + k * 0.6, 30) + 0.13 * hills(x * 0.6, side * 3 + k * 1.1, 31) + 0.05 * hills(x * 1.5, side * 5 + k, 32) : 0
   // 0 to 4 outside, 4 to 6 the rim, 6 to 9 inside.
-  const O = [[0, foot], [half * 0.56, foot + 0.4], [half * 0.9, foot + 2.1], [half + 0.12, foot + 4.7], [half - 0.12, rim - 0.12]] as const
+  // (What one bumps into is as broad as the laths that hold its planks; what one sees of the log stands behind the planks and is what is dark between them.)
+  const O = fine ? [[0, foot + 0.3], [half * 0.56, foot + 0.3], [half - 0.5, foot + 0.5], [half - 0.5, foot + 4.7], [half - 0.5, rim - 0.12]] as const : [[0, foot], [half * 0.56, foot], [half + 0.16, foot + 0.1], [half + 0.16, rim - 0.9], [half, rim - 0.12]] as const
   let [w, y] = [0, 0]
   if (k <= 4) { const a = Math.min(3, Math.floor(k)), u = k - a; [w, y] = [O[a]![0] + (O[a + 1]![0] - O[a]![0]) * u, O[a]![1] + (O[a + 1]![1] - O[a]![1]) * u] }
-  else if (k <= 6) { const u = (k - 4) / 2; [w, y] = [half - 0.08 - (half - inner - 0.1) * u, rim + (u > 0.1 && u < 0.9 ? 0.03 : -0.04)] }
+  else if (k <= 6) { const u = (k - 4) / 2; [w, y] = [half - (fine ? 0.44 : 0.08) - (half - inner - (fine ? 0.46 : 0.1)) * u, rim + (u > 0.1 && u < 0.9 ? 0.03 : -0.04)] }
   else { const u = (k - 6) / 3; [w, y] = [inner * (1 - u ** 1.7), b + (rim - 0.14 - b) * (1 - u) ** 1.6] }
   return [x, y + axe * (k > 4 && k < 6 ? 0.35 : 1) * 0.5, z + side * (w + axe)]
 }
@@ -37,12 +39,14 @@ function trough(site: Site): void {
   const along = (u: number): number => x0 + (x1 - x0) * u
   thing(site, 'trough', [0, 0, 0], 0, {
     draw(s) {
-      skin(s, 58, 18, (u, v) => across(along(u), v, true), { c: (_u, v, p, d) => {
+      skin(s, 58, 18, (u, v) => across(x0 + 0.95 + (x1 - x0 - 2.2) * u, v, true), { c: (_u, v, p, d) => {
         const wet = Math.abs(p[2] - z) < TROUGH.inner + 0.05 && p[1] < rim - 0.06 ? 1 : rise(rim - 2.6, rim - 0.3, p[1] + 1.6 * hills(p[0] * 0.5, 3, 33)) * 0.35
         const moss = clamp(rise(0.05, 0.5, hills(p[0] * 0.24, v * 5, 34)) * rise(foot + 5, foot + 0.6, p[1]) + (d[1] > 0.7 ? 0.35 * rise(0.2, 0.6, hills(p[0] * 0.5, p[2], 35)) : 0))
-        return mul(mix3(mix3(GREY, WET, wet), MOSS, moss * 0.8), 1 + 0.12 * hills(p[0] * 0.3, v * 19, 36))
+        // Behind the planks it is never dry, and no light gets there.
+        const behind = Math.abs(p[2] - z) > TROUGH.half - 0.62 && p[1] < rim - 0.05 ? 0.22 : 1
+        return mul(mix3(mix3(GREY, WET, wet), MOSS, moss * 0.8), (1 + 0.12 * hills(p[0] * 0.3, v * 19, 36)) * behind)
       }, stuff: ALP.beam, flip: true })
-      for (const [x, k] of [[x0, -1], [x1, 1]] as const) lid(s, Array.from({ length: 19 }, (_, i) => across(x, i / 18, true)).filter((_, i) => i <= 5 || i >= 13), [k, 0, 0], RINGS, ALP.board)
+      for (const [x, k] of [[x0 + 0.95, -1], [x1 - 1.25, 1]] as const) lid(s, Array.from({ length: 19 }, (_, i) => across(x, i / 18, true)).filter((_, i) => i <= 5 || i >= 13), [k, 0, 0], WET, ALP.beam)
     },
     solid(s) {
       skin(s, 14, 18, (u, v) => across(along(u), v, false), { c: GREY, stuff: 0, flip: true })
@@ -50,9 +54,36 @@ function trough(site: Site): void {
     },
     floor: 'wood', seen: 500,
   })
+  planks(site)
   // It lies on stones, or it would rot.
   site.draw((s) => { for (const [x, n] of [[-35, 1], [-22, 2], [-9, 3]] as const) for (const k of [-1, 1]) stone(s, [x + dice(n + k), foot - 0.1, z + k * 2.6], [2, 0.95, 1.3], [0.42, 0.41, 0.38], ALP.rock, n * 5 + k, 14) }, { solid: true, floor: 'stone', seen: 200 })
   site.water({ id: 'yard.trough', y: TROUGH.water, box: [HOLLOW.x0, z - 3.4, HOLLOW.x1, z + 3.4], inside: (x, pz) => x > HOLLOW.x0 + 1.2 && x < HOLLOW.x1 - 0.15 && Math.abs(pz - z) < TROUGH.inner - 0.12, flow: () => [-1.5, 0] })
+}
+/**
+ * It leaks, as they all do, so somebody has boarded it up: four planks to a side, one on the other with a finger of dark between them, the long ones past the short ones at its corners; and laths, driven into the ground, hold them. Hewn out of one trunk and nothing else its side had been eight metres by forty of one grain, and
+ * nobody saw how large it was (two art directors, 2027-01-02). Mended once: one plank is new.
+ */
+function planks(site: Site): void {
+  const { x0, x1, rim, foot, half, z } = TROUGH, lies = [0, 0.235, 0.515, 0.745, 1].map((u) => foot + (rim - foot) * u), WOOD: RGB = [0.47, 0.45, 0.41], NEW: RGB = [0.56, 0.49, 0.38]
+  // The lower one lies the nearer it is to black with the wet that gets out at the joints.
+  const tone = (i: number, n: number): RGB => mul(i === 2 && n === 1 ? NEW : mix3(WET, WOOD, [0.4, 0.68, 0.94, 0.88][i]!), 1 + (i % 2 ? 0.08 : -0.08))
+  const plank = (a: V3, b: V3, i: number, n: number): void => piece(site, a, b, { c: tone(i, n), end: RINGS, stuff: ALP.board, cut: ALP.cut, high: (lies[i + 1]! - lies[i]!) / 2 - 0.005 - 0.025 * dice(i * 3 + n), wide: 0.2, square: 9, rough: i < 3 ? 0.75 : 0.45, bow: i < 3 ? 0.05 : 0.02, along: n > 1 ? 4 : 22, n: 41 + i + n * 5, solid: false, seen: 500 })
+  for (let i = 0; i < 4; i++) {
+    const y = (lies[i]! + lies[i + 1]!) / 2
+    for (const k of [-1, 1]) { const w = z + k * (half - 0.18 + 0.05 * (dice(i * 7 + k) - 0.5)), from = x0 + 0.3 * dice(i + k + 3), to = x1 - 0.35 * dice(i + k + 8); plank([from, y, w], [to, y + 0.05 * (dice(i + k) - 0.5), w], i, k) }
+    // (As far in as the way along the rim goes over them.)
+    for (const [x, n] of [[x0 + 0.7, 2], [x1 - 1, 3]] as const) plank([x, y, z - half + 0.42], [x, y, z + half - 0.42], i, n)
+  }
+  for (const k of [-1, 1]) for (const [n, x] of [-34.6, -27.2, -19.4, -12.2].entries()) piece(site, [x, foot - 1.4, z + k * (half + 0.14)], [x + 0.06 + 0.16 * dice(n + k + 5), rim - 0.85 - 0.5 * dice(n * 3 + k), z + k * (half + 0.14)], { c: [0.36, 0.33, 0.285], end: RINGS, stuff: ALP.beam, cut: ALP.cut, high: 0.36 + 0.12 * dice(n * 5 + k), wide: 0.15, square: 5, rough: 1.1, bow: 0.12, thin: 0.84, n: 61 + n + k * 4, solid: false, seen: 320 })
+  // Two nails to a plank, and not one of them where the other is.
+  site.draw((s) => { for (const k of [-1, 1]) for (const [n, x] of [-34.6, -27.2, -19.4, -12.2].entries()) for (let i = 0; i < 6; i++) { const d = dice(n * 7 + i * 3 + k); stone(s, [x + 0.2 + 0.26 * (d - 0.5), lies[i >> 1]! + (lies[(i >> 1) + 1]! - lies[i >> 1]!) * (0.28 + 0.44 * (i % 2) + 0.1 * (d - 0.5)), z + k * (half + 0.27)], [0.1, 0.1, 0.06], [0.16, 0.13, 0.11], ALP.iron, n + i, 6) } }, { seen: 90 })
+  // Where it gets out it is green: flat in the joints, along them, most of it in the lowest.
+  site.draw((s) => {
+    for (let n = 0; n < 30; n++) {
+      const k = n % 2 ? 1 : -1, row = dice(n * 3) < 0.66 ? 1 : 2, x = x0 + 1.5 + (x1 - x0 - 3) * ((n + 1.6 * dice(n + 20)) / 31), up = unit([0, 0.5, 0.87 * k])
+      cushion(s, { o: [x, lies[row]! - 0.03, z + k * (half - 0.06)], x: [1, 0, 0], y: up, z: cross([1, 0, 0], up) }, { along: 0.3 + 1.5 * dice(n + 40) ** 2.4, across: 0.09 + 0.2 * dice(n + 50) ** 2, high: 0.1 + 0.05 * dice(n + 70), seed: n + 400, c: mul([0.34, 0.41, 0.14], 0.85 + 0.3 * dice(n + 60)) })
+    }
+  }, { seen: 120 })
 }
 
 // ---- the logs it comes in

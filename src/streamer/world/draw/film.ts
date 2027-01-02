@@ -2,7 +2,8 @@
 // very bright, a lens that is sharp where he is, rain, and at the end the film: a curve that never burns out, and the colours somebody chose.
 import { AIR, RAYS } from './light'
 import { DARKENS, TOUCHES } from './alp/contact'
-import { ALP_FILM } from './alp/film'
+import { ALP } from './alp/block'
+import { ALP_FILM, MOONLEAF } from './alp/film'
 import { HALOS } from './alp/lamps'
 import { SHAFT, SHAFT_SEEN } from './alp/shaft'
 import { HEAVEN, LIGHT } from './shade'
@@ -165,6 +166,9 @@ ${LIGHT}
 #ifdef TOUCH
 uniform sampler2D corners;
 ${DARKENS}
+${AIR}
+${ALP}
+${MOONLEAF}
 #endif
 ${DEEP}
 ${SOFTLY}
@@ -179,6 +183,8 @@ void main(){
 #ifdef TOUCH
     // But the sun is no dot: cut down to six it was a flat disc, and had no glow.
     c=darkened(min(c,vec3(far>8e3?40.:6.)),texture(corners,q).r);
+    // (A leaf is made grey by the moon here, before the sky runs into it: with a twentieth of that in it it is no longer green to the film, kept all its colour, and round every soft crown ran a thin green ring, an art director, 2027-01-02.)
+    if(moonlight>0.) c=moonleaf(c*film.x,bright(c)*film.x)/film.x;
 #else
     c=min(c,vec3(6.));
 #endif

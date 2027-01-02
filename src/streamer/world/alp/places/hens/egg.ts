@@ -60,17 +60,17 @@ export const eggs: Actor<EggsMe> = {
   draw(me, sink, s) {
     for (const [i, e] of me.eggs.entries()) {
       const f: Frame = { o: e.at, x: e.x, y: e.y, z: cross(e.x, e.y) }
-      if (!e.broken) { stamp(sink, whole(e.brown, i + 3), f); continue }
+      if (!e.broken) { stamp(sink, whole(e.brown), f); continue }
       splat(sink, e, i, (s.tick - e.broken) * DT)
     }
   },
   where: (me) => me.eggs.find((e) => e.out)?.at ?? eggAt(1, 0),
 }
-/** Each is turned once and then only set down. */
+/** One of each colour is turned, and then only set down. */
 const shells = new Map<number, Sink>()
-function whole(brown: number, seed: number): Sink {
-  let s = shells.get(seed)
-  if (!s) { shells.set(seed, (s = new Sink())); egg(s, WORLD, brown, seed, 18) }
+function whole(brown: number): Sink {
+  let s = shells.get(brown)
+  if (!s) { shells.set(brown, (s = new Sink())); egg(s, WORLD, brown, 18) }
   return s
 }
 const spun = (p: V3, n: V3, a: number): V3 => { const [c, q] = [Math.cos(a), Math.sin(a)]; return add(add(mul(p, c), cross(n, p), q), n, dot(n, p) * (1 - c)) }
