@@ -5,7 +5,7 @@ import { DROP as KIND, drop, G } from '../../fx/alp/thrown'
 import { softNow } from '../../fx/memory'
 import type { State, V3 } from '../../types'
 import type { View } from '../eye'
-import { bindTexture, pass, target, type GL, type Pass, type Target } from '../gpu'
+import { bindTexture, laidOver, pass, target, type GL, type Pass, type Target } from '../gpu'
 import { rays } from '../lens'
 import type { Counted } from '../still'
 import { styled } from '../surface'
@@ -79,7 +79,7 @@ export function spray(gl: GL) {
     const s = styled('alp')
     return { skin: pass(gl, SKIN_VERTEX, SKIN, s), drop: pass(gl, DROP_VERTEX, DROP, s), soft: pass(gl, SOFT_VERTEX, SOFT, s), bit: pass(gl, BIT_VERTEX, BIT, s), mark: pass(gl, MARK_VERTEX, MARK, s) }
   })())
-  const behind = target(gl, 'packed'), frame = gl.createFramebuffer(), corners = gl.createBuffer()!
+  const behind = target(gl, 'packed'), frame = laidOver(gl), corners = gl.createBuffer()!
   gl.bindBuffer(gl.ARRAY_BUFFER, corners)
   gl.bufferData(gl.ARRAY_BUFFER, Float32Array.from({ length: 2 * (ROWS + 1) }, (_, i) => i), gl.STATIC_DRAW)
   let now: Thrown | null = null, last: { at: V3; tick: number; goes: V3 } | null = null

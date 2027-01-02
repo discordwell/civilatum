@@ -45,6 +45,13 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
   const run = (draw: () => void): [number, number] => {
     const from = mesh.n, first = from / FLOATS
     draw()
+    // (On next to nothing anything is written: then all of it stays where it lies.)
+    let any = false
+    for (let i = from + FLOATS - 1; i < mesh.n && !any; i += FLOATS * 3) any = isWritten(mesh.data[i]!)
+    if (!any) {
+      solids.set(first, (mesh.n - from) / FLOATS)
+      return [first, (mesh.n - from) / FLOATS]
+    }
     const all = mesh.data.slice(from, mesh.n), written = (i: number): boolean => isWritten(all[i + FLOATS - 1]!)
     let to = from
     for (const last of [false, true]) {
@@ -65,12 +72,15 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
     lay(plain.data.subarray(0, plain.n))
   })
   let [reach, low, high] = [0, Infinity, -Infinity], [x0, x1, z0, z1] = [Infinity, -Infinity, Infinity, -Infinity]
-  for (let i = near[0] * FLOATS; i < mesh.n; i += FLOATS) {
-    const [x, y, z] = [mesh.data[i]!, mesh.data[i + 1]!, mesh.data[i + 2]!]
-    low = Math.min(low, y)
-    high = Math.max(high, y)
-    reach = Math.max(reach, x * x + z * z)
-    ;[x0, x1, z0, z1] = [Math.min(x0, x), Math.max(x1, x), Math.min(z0, z), Math.max(z1, z)]
+  for (let i = near[0] * FLOATS, d = mesh.data; i < mesh.n; i += FLOATS) {
+    const x = d[i]!, y = d[i + 1]!, z = d[i + 2]!, r = x * x + z * z
+    if (y < low) low = y
+    if (y > high) high = y
+    if (r > reach) reach = r
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (z < z0) z0 = z
+    if (z > z1) z1 = z
   }
   const middle = near[1] ? (low + high) / 2 : 0
   const r = near[1] ? Math.sqrt(reach + ((high - low) / 2) ** 2) : 0
@@ -92,7 +102,12 @@ export function* shaped(mesh: Sink, prop: Pick<Prop, 'draw' | 'far' | 'between' 
   const shape = ([first, n]: readonly [number, number], upto = Infinity, and?: Shape['and']): Shape => ({ first, n, upto, and, solid: solids.get(first) ?? n })
   const wood = boughs(mesh.data, ...near)
   if (middling) return { r, middle, box, says, shapes: [shape(near, prop.plain && r ? prop.plain / r : PLAIN), shape(middling, r ? between.upto / r : 0), shape(far)] }
-  if (!grows(wood)) return { r, middle, box, says, shapes: near[1] - far[1] > near[1] * 0.15 ? [shape(near, prop.plain && r ? prop.plain / r : PLAIN), shape(far)] : [shape(near)] }
+  if (!grows(wood)) {
+    if (near[1] - far[1] > near[1] * 0.15) return { r, middle, box, says, shapes: [shape(near, prop.plain && r ? prop.plain / r : PLAIN), shape(far)] }
+    // From afar it is as good as the same, and nobody will ask for that one: a tenth of all corners had been packed and lain on the card for nobody (2027-01-02).
+    mesh.n = far[0] * FLOATS
+    return { r, middle, box, says, shapes: [shape(near)] }
+  }
   yield
   const { needles } = prop
   const body = run(() => lay(under(mesh.data, ...near, 0.07 + r * 0.012)))

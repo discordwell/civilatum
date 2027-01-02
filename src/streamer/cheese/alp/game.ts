@@ -11,6 +11,8 @@ import type { Game, Input, State, World } from '../../world/types'
 export const rulesOf = (s: State): Rules => s.game as Rules
 /** What the painter has of what is outside (world/view.tsx `opened`): he begins in the cellar, and that comes while he wakes. */
 export const outside = { there: true }
+/** He sleeps, or stands before a door that is heavy still: the sooner all of it is there the better. */
+export const indoorsStill = (s: State): boolean => sleeps(s) || !outside.there
 /** So many metres before the door he stands then, and so many ticks at the most: a slow machine is no reason to keep anybody in. */
 const STOPS = 5.5, MOST = 60 * 10
 const pushed = new WeakMap<State, number>()
@@ -28,8 +30,6 @@ function heavy(r: Rules, s: State, w: World, i: Input): Input {
  */
 const NAP = { from: EYES - 44, eyes: EYES - 2, late: 120, most: 6000, gives: 0.05 } as const
 const naps = new WeakMap<State, { last: number; late: boolean; until: number; pace: number }>()
-/** He does, and next to nothing moves: then whatever has still to be built and made ready gets nearly all of each picture's time, and not what is left over. */
-export const sleepsOnNow = (s: State): boolean => sleeps(s) && (naps.get(s)?.pace ?? 1) < 0.5
 function sleepsOn(r: Rules, s: State, w: World): void {
   const f = r.first
   if (f?.is !== 'sleeps') return

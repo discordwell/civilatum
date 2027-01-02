@@ -271,10 +271,16 @@ ${NAMES.map((n, i) => `  if(layer==${i}) return ${n}_(p,size);`).join('\n')}
   return vec3(0.,.5,.5);
 }
 uniform float dot_; // one point of the tile
+uniform int five; // this point and the four beside it, in a loop that no compiler writes out (alp/tiles.ts)
 void main(){
-  vec3 me=stuff(uv);
-  float k=1./(2.*dot_*KIND[layer].x*KIND[layer].y);
-  vec2 slope=vec2(stuff(uv+vec2(dot_,0.)).x-stuff(uv-vec2(dot_,0.)).x,stuff(uv+vec2(0.,dot_)).x-stuff(uv-vec2(0.,dot_)).x)*k;
+  vec3 me=vec3(0.);
+  float k=1./(2.*dot_*KIND[layer].x*KIND[layer].y), high[5];
+  for(int i=0;i<five;i++){
+    vec3 s=stuff(uv+dot_*vec2(i==1?1.:i==2?-1.:0.,i==3?1.:i==4?-1.:0.));
+    if(i==0) me=s;
+    high[i]=s.x;
+  }
+  vec2 slope=vec2(high[1]-high[2],high[3]-high[4])*k;
   color=clamp(vec4(slope*.5+.5,me.yz),0.,1.);
 }`
 
@@ -300,6 +306,7 @@ export function reliefs(gl: GL, side = 1024) {
       whole(gl)
       program.use()
       program.int('layer', i)
+      program.int('five', 5)
       gl.uniform1f(program.at('dot_'), 1 / side)
       gl.drawArrays(gl.TRIANGLES, 0, 3)
       yield

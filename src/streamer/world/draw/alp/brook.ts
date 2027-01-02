@@ -3,7 +3,7 @@
 import type { State, Stream, Style, V3, World } from '../../types'
 import { planes, seesBox, type View } from '../eye'
 import { foams } from '../foam'
-import { bindTexture, compiled, FULL, grid, openTexture, pass, target, whole, type GL, type Pass, type Target } from '../gpu'
+import { bindTexture, compiled, FULL, grid, inTurn, laidOver, openTexture, pass, target, whole, type GL, type Pass, type Target } from '../gpu'
 import type { Hides } from '../hidden'
 import { rays } from '../lens'
 import type { Counted } from '../still'
@@ -23,6 +23,7 @@ export function* drawn(gl: GL): Generator<unknown, WebGLTexture, void> {
   const tex = gl.createTexture()!, fb = gl.createFramebuffer(), p = pass(gl, FULL, TILE), t = gl.TEXTURE_2D
   yield
   yield* compiled(gl)
+  yield* inTurn(gl)
   openTexture(gl, tex)
   gl.texStorage2D(t, Math.log2(SIDE) + 1, gl.RGBA8, SIDE, SIDE)
   gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
@@ -56,7 +57,7 @@ export function brooks(gl: GL, w: World) {
     }
     return p
   }
-  const behind = target(gl, 'picture'), buffers: WebGLBuffer[] = [], arrays: WebGLVertexArrayObject[] = [], loose = gl.createFramebuffer()
+  const behind = target(gl, 'picture'), buffers: WebGLBuffer[] = [], arrays: WebGLVertexArrayObject[] = [], loose = laidOver(gl)
   let made: { stream: Stream; runs: WebGLTexture; lies: WebGLTexture; wets: WebGLTexture; tile: WebGLTexture; nets: { vao: WebGLVertexArrayObject; near: number; far: number }[]; races: { vao: WebGLVertexArrayObject; n: number }; leaps: { vao: WebGLVertexArrayObject; n: number }; drops: Many; mists: Many } | null = null
   interface Many { vao: WebGLVertexArrayObject; n: number; vbo: WebGLBuffer }
 
