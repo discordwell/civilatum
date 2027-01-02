@@ -69,13 +69,15 @@ export function shapeOf({ seed, r, root = 0, planes = broken(seed), round = 13, 
 /** The stone, its middle in the origin, each of the six sides of a cube blown up in `n` by `n` pieces. */
 export function stone(s: Sink, it: Stone, n: number, tint: RGB | Tint, stuff: number, o: V3 = [0, 0, 0]): void {
   const at = shapeOf(it)
+  // Where two of the sides meet each had asked its own neighbours which way it looks there, and the two did not agree: a straight seam of light ran over the boulder (an art director, 2027-01-02). There both ask the same ones.
+  const looks = (d: V3): V3 => { const a = unit(cross(d, Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])), b = cross(d, a), e = 1.6 / n, off = (way: V3, k: number): V3 => at(unit(add(d, way, k))); return unit(cross(sub(off(a, e), off(a, -e)), sub(off(b, e), off(b, -e)))) }
   for (const [x, y, z] of [[[1, 0, 0], [0, 1, 0], [0, 0, 1]], [[-1, 0, 0], [0, 1, 0], [0, 0, -1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1], [1, 0, 0]], [[0, -1, 0], [0, 0, 1], [-1, 0, 0]]] as const) {
     // One row more on each side, so that it goes on round the edge as it does here.
     const points: V3[] = [], normals: V3[] = [], m = n + 3, grid: V3[] = []
     const dir = (u: number, v: number): V3 => unit([0, 1, 2].map((k) => x[k]! * 1 + y[k]! * Math.tan(u * 0.7854) + z[k]! * Math.tan(v * 0.7854)) as unknown as V3)
     for (let j = -1; j <= n + 1; j++) for (let i = -1; i <= n + 1; i++) grid.push(at(dir((2 * i) / n - 1, (2 * j) / n - 1)))
     for (let j = 1; j <= n + 1; j++) for (let i = 1; i <= n + 1; i++) {
-      const k = j * m + i, p = grid[k]!, out = unit(cross(sub(grid[k + 1]!, grid[k - 1]!), sub(grid[k + m]!, grid[k - m]!)))
+      const k = j * m + i, p = grid[k]!, rim = i === 1 || j === 1 || i === n + 1 || j === n + 1, out = rim ? looks(dir((2 * (i - 1)) / n - 1, (2 * (j - 1)) / n - 1)) : unit(cross(sub(grid[k + 1]!, grid[k - 1]!), sub(grid[k + m]!, grid[k - m]!)))
       points.push(add(o, p))
       normals.push(dot(out, p) < 0 ? mul(out, -1) : out)
     }

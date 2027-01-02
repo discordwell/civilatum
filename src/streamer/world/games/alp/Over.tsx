@@ -14,9 +14,9 @@ import { asks, dark, TITLE } from './wake'
 const shown = (t: number, long: number, comes: number, goes: number): number => Math.max(0, Math.min(1, t / comes, (long - t) / goes))
 const soft = (u: number): number => u * u * (3 - 2 * u)
 
-/** The title: two words, for as long as one needs to read them. */
+/** The title: two words, for as long as one needs to read them. It comes and goes quickly, for half of it is glass. */
 const Title: FC<{ t: number }> = ({ t }) => {
-  const u = soft(shown(t, TITLE, 70, 80)), drift = t / TITLE
+  const u = soft(shown(t, TITLE, 45, 40)), drift = t / TITLE
   return <Name style={{ opacity: u, letterSpacing: `${0.2 + 0.05 * drift}em` }} />
 }
 

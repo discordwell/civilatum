@@ -60,8 +60,9 @@ function* house(s: Sink): Generator<void, void, void> {
   for (const k of [1, -1] as const) {
     const g = slopeOf(k), n = g.y
     s.quad(add(add(g.o, g.x, -wide), n, 0.05), add(add(g.o, g.x, wide), n, 0.05), add(add(add(g.o, g.x, wide), g.z, length), n, 0.05), add(add(add(g.o, g.x, -wide), g.z, length), n, 0.05), n, BLACK, ALP.board)
-    s.quad(add(add(g.o, g.x, -wide), n, -0.2), add(add(g.o, g.x, wide), n, -0.2), add(add(add(g.o, g.x, wide), g.z, length), n, -0.2), add(add(add(g.o, g.x, -wide), g.z, length), n, -0.2), mul(n, -1) as V3, aged(k, 0.7, 0.6), ALP.board)
-    for (let i = -6; i <= 6; i++) { const o = add(add(g.o, g.x, i * 2.4), n, -0.75); beam(s, { a: add(o, g.z, -0.5), b: add(o, g.z, length * 0.55), w: 0.32, h: 0.42, c: aged(i + k, 0.6, 0.8), seed: i * 2 + k, cracks: 0 }) }
+    s.quad(add(add(g.o, g.x, -wide), n, -0.2), add(add(g.o, g.x, wide), n, -0.2), add(add(add(g.o, g.x, wide), g.z, length), n, -0.2), add(add(add(g.o, g.x, -wide), g.z, length), n, -0.2), mul(n, -1) as V3, aged(k, 0.2, 1.6), ALP.board)
+    // (Seen from below, its corner was the black end of a gutter in the sky, an art director, 2027-01-02: under the eaves too the wood is old and grey.)
+    for (let i = -6; i <= 6; i++) { const o = add(add(g.o, g.x, i * 2.4), n, -0.75); beam(s, { a: add(o, g.z, -0.5), b: add(o, g.z, length * 0.55), w: 0.32, h: 0.42, c: aged(i + k, 0.2, 1.6), seed: i * 2 + k, cracks: 0 }) }
     // Towards the wheel they leave a gap that goes up to the bell: there somebody has always come up to see to it, and whoever the wheel throws off comes there too.
     for (const [i, v] of [0.22, 0.68].entries()) for (const [from, to] of k > 0 ? [[-wide - 0.4, -4.6], [i ? 11.4 : 8, wide + 0.4]] as const : [[-wide - 0.4, wide + 0.4]] as const) {
       const o = add(add(g.o, g.z, length * v), n, 0.72), long = to - from
@@ -69,7 +70,7 @@ function* house(s: Sink): Generator<void, void, void> {
       for (let q = 0.6; q < long / 6.4; q++) rockOn(s, add(add(add(o, g.x, from + q * 6.4 + dice(q + i * 5 + k) * 1.6 - 0.8), g.z, 0.95), n, -0.05), n, 0.95 + 0.4 * dice(q * 3 + i + k), q + i * 7 + k * 3)
     }
     // Boards along the gable's edge.
-    for (const e of [-1, 1]) beam(s, { a: add(add(add(g.o, g.x, e * wide), g.z, -0.3), n, 0.1), b: add(add(add(g.o, g.x, e * wide), g.z, length + 0.2), n, 0.1), w: 0.14, h: 0.6, c: aged(e + k * 2, 0.1), seed: e + k * 3, cracks: 3, up: n })
+    for (const e of [-1, 1]) beam(s, { a: add(add(add(g.o, g.x, e * wide), g.z, -0.3), n, 0.1), b: add(add(add(g.o, g.x, e * wide), g.z, length + 0.2), n, 0.1), w: 0.14, h: 0.6, c: aged(e + k * 2, 0.1, 1.5), seed: e + k * 3, cracks: 3, up: n })
   }
   yield
   // The ridge: two boards that lean on each other as the roof does, and a narrow one on top, on which one can go.

@@ -90,10 +90,11 @@ function bale(site: Site): void {
 }
 
 /** An egg, its blunt end at -x: brown or white. */
-export function egg(s: Sink, f: Frame, brown: number, seed: number, fine = 16): void {
+export function egg(s: Sink, f: Frame, brown: number, fine = 16): void {
   const n = Math.round(fine * 0.8), rows = Array.from({ length: n + 1 }, (_, i) => { const t = (i / n) * Math.PI, x = -Math.cos(t), r = Math.sin(t) * (1 - 0.13 * x); return Array.from({ length: fine }, (_, k): V3 => { const a = (k / fine) * Math.PI * 2; return place(f, [x * EGG.long, Math.cos(a) * r * EGG.r, Math.sin(a) * r * EGG.r]) }) })
+  // Browner towards its blunt end, and there only by a breath. (Here and there a corner of its net had been darker, as a speckle: from near those were square patches, two art directors, 2027-01-02.)
   const c = mix3([0.78, 0.74, 0.66], [0.6, 0.36, 0.22], brown)
-  skin(s, rows, (i, k) => (dice(seed * 7 + i * 13 + k) > 0.94 ? paler(c, 0.84) : c), ALP.shell)
+  skin(s, rows, (i) => paler(c, 1.03 - 0.1 * (1 - i / n) ** 2), ALP.shell)
 }
 export const EGG = { r: 0.6, long: 0.8 } as const
 

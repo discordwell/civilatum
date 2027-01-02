@@ -162,6 +162,13 @@ export function* wall(site: Site, holes: readonly (readonly [along: number, up: 
     }
     yield
   }
+  // At its western end, where it begins in the open, a stone lies across it in each course. (There one had looked at the dark between its two sides, and it was a wall of glass: an art director, 2027-01-02.)
+  for (let c = 0; c < courses(1); c++) {
+    const size = COURSES[c]! / COURSE, k = c * 977 + 5, y = foot(site, 0) + (UP[c]! + UP[c + 1]!) / 2, corner = wallAt(0), beside = wallAt(1.6), out = 0.35 + 0.3 * dice(k)
+    site.put(BLOCKS[(c < 2 ? 3 : 4) * 2 + (c & 1)]!, corner.x - Math.cos(corner.yaw) * out, corner.z + Math.sin(corner.yaw) * out, { abs: true, y, size: size * 1.06, yaw: corner.yaw - Math.PI / 2 + 0.06 * (dice(k + 3) - 0.5), tint: tint(k) })
+    // And behind the first stone of each side another one, for no two courses begin at the same place.
+    for (const side of [1, -1]) { const thick = lerp(FOOT, HEAD, c / MANY) - 1.7 * size - 0.2; site.put(BLOCKS[side > 0 ? 1 : 0]!, beside.x + Math.sin(beside.yaw) * side * thick, beside.z + Math.cos(beside.yaw) * side * thick, { abs: true, y, size: size * 1.06, yaw: beside.yaw + (side < 0 ? Math.PI : 0), tint: tint(k + side) }) }
+  }
   // What is behind the stones is more stones and dark; and that is what one bumps into.
   for (let d = 0; d < LONG; d += 6) {
     const high = UP[Math.min(courses(d + 0.5), courses(d + 5.5))]!

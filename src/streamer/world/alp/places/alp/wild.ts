@@ -158,30 +158,31 @@ function antler(s: Sink, fine: boolean): void {
 }
 export const ANTLER: Prop = { id: 'alp.antler', floor: 'stone', draw: (s) => antler(s, true), far: (s) => antler(s, false), solid: (s) => antler(s, false), plain: 90 }
 
-/** What a cow has left, last summer's: a disc as wide as a room, grey, cracked, light as cardboard; and one that is not a day old. Each fell as batter does: one thick round fold on the last, a little beside it, and over all of it a skin
- * has dried. Nearly black, with a knob in its middle and a straight edge, it had been a felt hat that somebody has lost (two art directors, 2027-01-01). */
+/** What a cow has left, last summer's: a disc as wide as a room, grey, cracked, light as cardboard; and one that is a few days old: a crust has dried over it, and straw sticks in it. Each is flat, a hand high and no more, ran out to one side where the ground falls, and has a low rim and two or three waves where more came on top.
+ * (Nearly black, with a knob in its middle and a straight edge, it had been a felt hat that somebody has lost; and laid in thick round folds the well-known smiling heap: two art directors, 2027-01-01 and 02.) */
 function pat(s: Sink, fresh: boolean, fine: boolean): void {
-  const r = fresh ? 1.9 : 2.2, seed = fresh ? 4 : 9, rings = fresh ? 3.6 : 2.8, high = fresh ? 0.5 : 0.34
-  /** Where in its folds a point lies, 0 in the crease between two of them; `v` from its middle to its edge. */
-  const fold = (a: number, v: number): number => Math.abs(Math.sin(Math.PI * (v * rings + 0.16 * Math.sin(a + seed) + 0.07 * Math.sin(a * 3 + seed * 2)))) ** 0.7
+  const r = fresh ? 1.9 : 2.2, seed = fresh ? 4 : 9, high = fresh ? 0.24 : 0.2
+  /** How far out its edge lies there, and how high one of its waves stands at a point: bows round places beside its middle, each with an end. */
+  const rim = (a: number): number => 1 + 0.13 * Math.sin(a + seed) + 0.09 * Math.sin(a * 2 + seed * 3) + 0.05 * Math.sin(a * 5 + 1) + 0.025 * Math.sin(a * 9 + seed)
+  const waves = (x: number, z: number): number => [[0.3, 0.2, 0.95, 0.6], [-0.35, 0.3, 0.72, 2.9], [0.1, -0.45, 0.62, 4.6]].reduce((n, [ox, oz, k, way]) => { const [dx, dz] = [x / r - ox! * 0.5, z / r - oz! * 0.5], d = Math.hypot(dx, dz), turn = Math.cos(Math.atan2(dz, dx) - way!); return n + Math.exp(-(((d - k! * 0.72) / 0.085) ** 2)) * rise(-0.1, 0.7, turn) }, 0)
   net(s, fine ? 48 : 12, fine ? 30 : 6, (u, v) => {
-    const a = -u * TAU, k = r * v * (1 + 0.06 * Math.sin(a * 2 + seed) + 0.045 * Math.sin(a * 5 + 1) + 0.02 * Math.sin(a * 9 + seed)), p: V3 = [Math.cos(a) * k, 0, Math.sin(a) * k]
-    // It slopes from the middle out, and goes down into the grass as round as a drop.
-    const h = high * (1 - 0.3 * v * v) * Math.sqrt(Math.max(0, 1 - v ** 5)) + (fresh ? 0.13 : 0.08) * (fold(a, v) - 0.6) * (1 - v ** 6), crack = !fine ? 0 : (fresh ? 0.035 : 0.1) * rise(0.06, 0, Math.abs(hills(p[0] * 0.9 + 3, p[2] * 0.9, 81)))
-    return [p[0], h - 0.1 + (fine ? 0.02 * lumps(p, 0.4, seed) : 0) - crack, p[2]]
-  }, { round: true, stuff: fresh ? ALP.crust : ALP.soil, colour: (u, v, p) => {
-    const in_ = fold(-u * TAU, v), skin = 0.5 + 0.5 * lumps(p, 0.6, 3)
-    // Pale where the skin is dry, on top of each fold; wet and dark in the creases.
-    return fresh ? mix3([0.22, 0.165, 0.09], mix3([0.39, 0.315, 0.19], [0.48, 0.405, 0.275], skin), rise(0.1, 0.75, in_)) : mix3([0.34, 0.27, 0.18], mix3([0.5, 0.42, 0.31], [0.6, 0.53, 0.42], skin), rise(0.05, 0.7, in_))
+    const a = -u * TAU, k = r * v * rim(a), p: V3 = [Math.cos(a) * k, 0, Math.sin(a) * k]
+    // Its edge goes down into the grass as round as a drop, and lies a little higher than its middle.
+    const h = high * (0.72 + 0.28 * v * v) * Math.sqrt(Math.max(0, 1 - v ** 7)) + 0.055 * waves(p[0], p[2]) * (1 - v ** 6), crack = !fine ? 0 : (fresh ? 0.05 : 0.07) * rise(0.06, 0, Math.abs(hills(p[0] * 0.9 + 3, p[2] * 0.9, 81)))
+    return [p[0], h - 0.05 + (fine ? 0.035 * lumps(p, 0.4, seed) * (1 - v ** 8) : 0) - crack, p[2]]
+  }, { round: true, stuff: fresh ? ALP.crust : ALP.soil, colour: (_u, _v, p) => {
+    const skin = 0.5 + 0.5 * lumps(p, 0.6, 3), up = Math.min(1, waves(p[0], p[2])), deep = rise(0.1, 0.02, Math.abs(hills(p[0] * 0.9 + 3, p[2] * 0.9, 81)))
+    // Dry on top, and pale; darker in the cracks.
+    return fresh ? mix3(mix3([0.5, 0.42, 0.28], [0.64, 0.56, 0.41], Math.min(1, 0.7 * skin + 0.4 * up)), [0.27, 0.21, 0.13], 0.7 * deep) : mix3(mix3([0.5, 0.42, 0.31], [0.6, 0.53, 0.42], skin), [0.34, 0.27, 0.18], 0.8 * deep)
   } })
-  if (fine && !fresh) for (let i = 0; i < 30; i++) { const a = dice(i * 3) * TAU, d = r * 0.9 * Math.sqrt(dice(i * 5)), o: V3 = [Math.cos(a) * d, 0.36, Math.sin(a) * d], w = dice(i * 7) * TAU; strip(s, [o, add(o, [Math.cos(w) * 0.4, 0.05, Math.sin(w) * 0.4])], () => 0.025, () => [0.66, 0.6, 0.44], ALP.straw, [0, 1, 0]) }
+  if (fine) for (let i = 0; i < 34; i++) { const a = dice(i * 3) * TAU, d = r * 0.84 * Math.sqrt(dice(i * 5)) * rim(a), o: V3 = [Math.cos(a) * d, high * 0.78, Math.sin(a) * d], w = dice(i * 7) * TAU, l = 0.16 + 0.34 * dice(i * 11), up = i % 5 ? 0.02 : 0.1; strip(s, [o, add(o, [Math.cos(w) * l, 0.03 + up, Math.sin(w) * l])], () => 0.012, () => (i % 3 ? [0.74, 0.65, 0.43] : [0.62, 0.53, 0.32]), ALP.straw, [0, 1, 0]) }
 }
 export const OLD_PAT: Prop = { id: 'alp.pat.old', floor: 'card', draw: (s) => pat(s, false, true), far: (s) => pat(s, false, false), solid: (s) => pat(s, false, false) }
 export const NEW_PAT: Prop = { id: 'alp.pat.new', floor: 'mud', draw: (s) => pat(s, true, true), far: (s) => pat(s, true, false), solid: (s) => pat(s, true, false) }
 /** Flies have found the fresh one: they sit on it, walk a step, change places; and when he comes by they go up, hang about it, and are back. They are the bee's sisters (folk/insects.ts), small and as grey as iron. */
 function flies(site: Site, o: V3): void {
   const MANY = 5, black: RGB = [0.13, 0.14, 0.16], pen = new Pen(BEE as unknown as Figure, { gold: black, brown: [0.05, 0.05, 0.06], tips: [0.2, 0.2, 0.21], load: black, iris: [0.3, 0.07, 0.04], glass: [0.34, 0.36, 0.37] })
-  const seat = (k: number, n: number): V3 => { const a = TAU * dice(k * 7.1 + n * 3.3), d = 1.35 * Math.sqrt(dice(k * 3.7 + n * 5.9)); return [o[0] + Math.cos(a) * d, o[1] + 0.47 - 0.1 * d, o[2] + Math.sin(a) * d] }
+  const seat = (k: number, n: number): V3 => { const a = TAU * dice(k * 7.1 + n * 3.3), d = 1.35 * Math.sqrt(dice(k * 3.7 + n * 5.9)); return [o[0] + Math.cos(a) * d, o[1] + 0.22, o[2] + Math.sin(a) * d] }
   site.actor<{ up: number; tick: number }>({
     id: 'alp.flies', at: o, wakes: 50, seen: 42, begin: () => ({ up: 0, tick: 0 }),
     step(me, s) { me.tick = s.tick; me.up = Math.min(1, Math.max(0, me.up + (Math.hypot(s.ride.at[0] - o[0], s.ride.at[2] - o[2]) < 5.5 ? 0.07 : -0.007))) },
@@ -246,7 +247,8 @@ export function wild(site: Site): { seats: V3[] } {
   put(HAY[0]!, 916, 4.6, { yaw: 0.2 })
   put(OLD_PAT, 712, 3.6, { yaw: 0.8 })
   put(OLD_PAT, 1512, -6.4, { yaw: 2.8, size: 0.9 })
-  flies(site, put(NEW_PAT, 862, -3.6, { yaw: 0.3 }))
+  // (At the side of the way: in the middle of it, it came before him in the picture, an art director, 2027-01-02.)
+  flies(site, put(NEW_PAT, 862, -5, { yaw: 0.3 }))
   // Somebody has found it in the path and leant it on the stone beside it, its open end up, as one hangs it over a door: lying half in the earth it had been an arch with thorns, and nobody knew what it was.
   put(SHOE, 349.7, -5.85, { yaw: -Math.PI / 2 + 0.3, tilt: [0, -1.05], up: 0.78 })
   // A mole goes about under the turf, and its hills follow it.
