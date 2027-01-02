@@ -21,10 +21,10 @@ export const SHADED = `
 vec3 shaded(vec3 n,float sun){
   // So much of it, whatever the hour and the shade and however much light the film gets, that his white is white: lit by the sky alone it had been brown, and nobody saw him laugh in the shade (an art director, 2027-01-01).
   // And where everything is red and gold it has to be whiter than white to look it.
-  vec3 hue=vec3(1.,.93,.82)*mix(1.,bright(glow)/max(glow.b,.05),.3)*vec3(.86,.97,1.14)*mix(1.,.68,discNight.w)/film.x;
+  vec3 hue=vec3(1.,.93,.82)*mix(1.,bright(glow)/max(glow.b,.05),.3)*vec3(.86,.97,1.14)/film.x;
   vec3 card=hue*(.3+.7*smoothstep(-.4,.95,dot(n,lantern.xyz)))*(1.-.88*sun*smoothstep(-.15,.4,dot(n,key)));
-  vec3 open_=vec3(.11,.145,.2)*(.25+.75*smoothstep(-.6,1.,dot(n,key)+n.y*.6));
-  return mix(card,open_,smoothstep(.12,.55,discNight.w));
+  // From the last of the sun on it is no white card any more but a light with a side (own.ts).
+  return mix(card,ownLight(n),alpOwn[0].w);
 }
 /** How much of that his cheese and what sticks to it get: as much as there is sky. In the cellar there is next to none, in the hen house little, and there he alone is seen in the dark. */
 float lent(vec4 r){ return mix(.12,1.,smoothstep(.06,.15,bright(shade)*film.x))*mix(.25,1.,smoothstep(.4,.8,r.a)); }
