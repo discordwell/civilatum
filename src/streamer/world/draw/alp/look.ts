@@ -317,7 +317,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     // It begins in the joints and at the edges, and goes down from there as the water does; high up on the sunny side there is none.
     float drip_=blots(vec2((p.x+p.z*.8)/3.1,p.y/21.)).g, joint_=1.-smoothstep(0.,.55,min(edge,seam_));
     float algae=smoothstep(.5,.95,wetness+.45*joint_+.9*(drip_-.55)+.4*(.5-t.b)+.35*fine)*clamp(damp*2.+north*.8,0.,1.)*(.35+.65*max(joint_,damp));
-    if(k==A_SHINGLE) algae=max(algae*.6,smoothstep(.55,.85,.62*north+.75*(big.b-.5)+.8*(mid.r-.5)+.5*(1.-smoothstep(0.,.5,min(edge,butt)))+.3*hollow));
+    // On a shingle it sits where the wet stays: out from the joints, along the grain, in flecks. By soft noise alone it had been a stain on the roof, pale and green (two art directors, 2027-01-01).
+    if(k==A_SHINGLE) algae=max(algae*.6,.75*smoothstep(.5,1.,.5*north+.5*(big.b-.5)+.45*(mid.r-.5)+.5*(1.-smoothstep(0.,.9,min(edge,butt)))+.9*(.5-t.b)+.6*fine));
     float tuft=fresh?0.:algae*smoothstep(.2,.6,algae+.3*(f.b-.5));
     vec4 l=near_>0.||k==A_SHINGLE||k==A_BEAM?alps(T_LICHEN,q*.93+stretch*1.7,qx,qy,.8):vec4(0.);
     float r_=0.;

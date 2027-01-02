@@ -22,7 +22,7 @@ function paint(x: number, z: number, _y: number, steep: number): Paint {
   return { floor: 'grass', tint: TURF[n] }
 }
 export const alp: MapDef = {
-  id: 'alp', half: 384, sea: null, edge, land, paint, roads: ROADS, waters: WATERS, places: PLACES, flora, lays: axes, level: { grass: tallAt }, wears: 2,
+  id: 'alp', half: 384, sea: null, edge, land, paint, roads: ROADS, waters: WATERS, places: PLACES, flora, lays: axes, level: { grass: tallAt }, round: true, wears: 2,
   // The sun has just come up. The game says which hour it is (hours.ts).
   weather: { ...lightAt(0).light as Weather, rain: 0 },
   start: { at: [8, 22.4, -31], yaw: -Math.PI / 2 },

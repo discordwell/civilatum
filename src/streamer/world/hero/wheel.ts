@@ -26,6 +26,7 @@ import { bored, hums, recovers, shakesEars, type Idles } from './bored'
 import { FACES } from './faces'
 import { bearing, ground, part, relative, scale, size } from './frame'
 import { age, lands, leaps } from './leaps'
+import { inward } from './ledge'
 import { levels } from './level'
 import { eases, thinks, tips } from './mind'
 import { mouse } from './mouse'
@@ -211,6 +212,10 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   // With snow on it he stands on that and it rolls on that, as thick as it is there (and pressed in by a fiftieth under his weight); and where it has packed the gap shut there is none to sink into or to hop over.
   const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0), leanOf(r))
   if (on) r = { ...r, radius: on.soles, whole: r.whole || on.shut }
+  if (w.map.level) {
+    const aside = slowly(m, s, 'ledge', s.rail || r.wet ? 0 : inward(w, r), 0.03)
+    if (aside) r = { ...r, at: [r.at[0] + Math.sin(r.yaw) * aside, r.at[1], r.at[2] + Math.cos(r.yaw) * aside] }
+  }
   const road = ground(r.at, r.yaw, r.up)
   // Out of trouble it snaps upright (ride/body.ts).
   const tilt = leanOf(r)
@@ -278,8 +283,8 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   }
   const begins = m.n
   const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : cap ?? slipped(s, r, eye), level && !planted ? (foot) => onRind(p, foot, r.air || r.ring ? null : { at: hub, radius: r.radius }) : undefined)
-  glint(m, lid, cocked(s), shot.at)
-  if (star && !acts) glint(m, { ...his, o: add(atIn(his, star.at), his.y, -0.1) }, star.since, shot.at, 0)
+  glint(m, lid, cocked(s), shot.at, undefined, s.map === 'alp')
+  if (star && !acts) glint(m, { ...his, o: add(atIn(his, star.at), his.y, -0.1) }, star.since, shot.at, 0, s.map === 'alp')
   if (!has('mouseGiant')) return lid
   giant(m, begins, foot.o, GIANT)
   const larger = (f: Frame): Frame => ({ ...scale(f, GIANT), o: add(foot.o, sub(f.o, foot.o), GIANT) })

@@ -160,6 +160,8 @@ void kith(vec3 by_){
     lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
     // What of the sky lies in it.
     vec3 up_=reflect(way,n), sky_=airAt(vec3(up_.x,max(up_.y,0.),up_.z));
+    // Brass that mirrors a blue sky is green and grey, and a bell by day had been one of glass (a stranger, 2027-01-02): of the sky it keeps how bright it is, and little of the blue.
+    if(${is(ALP.brass)}) sky_=mix(vec3(bright(sky_))*vec3(1.1,1.,.82),sky_,.2);
     // In the cellar the morning stands in it, as narrow as the gap of the door: that is what makes it metal.
     if(metal){ float gap_=out_(P,up_); r=mix(r,vec4(glow*.3+shade*.3,1.),gap_); }
     if(how.x>0.){
@@ -260,7 +262,7 @@ void his(vec3 by_){
   }
   // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
   lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.7;
-  if(!plain&&!glows) lit=turnedAway(lit,n,to,r,.8)+edgeOfLight(lies,to,sun,7.);
+  if(!plain&&!glows) lit=turnedAway(lit,n,to,r,.8)+edgeOfLight(lies,to,sun,7.)+skyOver(e,lies,to,sun);
   if(said) lit=mix(lit,byTheLight(c),.58);
   else if(plain||glows) lit=c/film.x*(glows?1.9:1.);
   // What of him is in the water looks like it, with a white line round him where it begins.

@@ -15,6 +15,7 @@ import { say } from './moments'
 import { stepRail } from './rails'
 import { regards } from './regard'
 import { keepSafe, stepPlace } from './safe'
+import { rounded } from './state'
 import { edgeOf, stepWheel } from './wheel'
 
 // The rules of the open world: a pure step at 60 ticks a second. The state is plain JSON; the same world, seed and keys give
@@ -37,6 +38,7 @@ export function step(w: World, s: State, input: Input = {}): void {
   // What the arrow has cut out of the world is not there for anybody.
   w.solid.heed?.(s.cuts)
   s.tick++
+  rounded(w, s)
   // A puddle dries wherever he is by then: whoever spilled it may be asleep.
   if (s.slick?.some((p) => s.tick >= p.till)) s.slick = s.slick.filter((p) => s.tick < p.till)
   const was = s.input
