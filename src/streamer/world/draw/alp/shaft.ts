@@ -53,7 +53,8 @@ vec3 shaft_(vec3 way, float far, float dither){
     float thread=.72+.28*sin(q.x*9.+1.4*sin(q.y*1.3)+.6)*sin(q.y*2.9+1.8*sin(q.x*2.1));
     float dust=.8+.2*sin(dot(p,vec3(.37,.21,.29))+time*.23+1.6*sin(dot(p,vec3(-.13,.33,.17))-time*.11));
     // It hangs behind him and not before him: he stands out against it.
-    sum+=let_(q,o,b)*thread*dust*exp(-max(b,0.)*.016)*mix(.22,1.,smoothstep(-1.,1.5,s*l-him_));
+    // And it is thin where it comes in: thickest right beside the jamb it had been a grey slab that ended with the wall (an art director, 2027-01-01).
+    sum+=let_(q,o,b)*thread*dust*exp(-max(b,0.)*.016)*smoothstep(-.5,11.,b)*mix(.22,1.,smoothstep(-1.,1.5,s*l-him_));
   }
   float much=1.-exp(-sum/12.*(s1-s0)*l*.045), facing=max(dot(way,key)/l,0.);
   return glow*much*(.1+.55*pow(facing,7.));
