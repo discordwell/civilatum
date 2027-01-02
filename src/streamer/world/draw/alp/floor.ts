@@ -120,7 +120,8 @@ ${FLAGS ? `  }else if(id==5.){
     float level_=smoothstep(.95,.992,N0.y);
     float low_=clamp(.5*hollow_+.5*(big.r-.5)+.42*(mid.g-.5)+.3*(mid.b-.5)-.3*(min(t.b,.7)-.4)+.05*furrow-.17+(id==4.?.6:0.)-.3*(1.-level_),-.6,1.);
     float damp_=smoothstep(.04,.34,low_);
-    water_=smoothstep(.34,.56,low_+.05*(small_.g-.5))*(1.-step(.8,t.b))*level_;
+    // (It runs out over a hand's breadth: with less it was a blue scrap that ended along a crack.)
+    water_=smoothstep(.27,.64,low_+.05*(small_.g-.5))*(1.-step(.8,t.b))*level_;
     // The crust, and the same again a finger nearer to the sun: what stands between the two is its edge, in the light or in the shade.
     vec3 sunward_=blots((q+normalize(sunq+1e-4)*max(.05,2.*length(qx)))/2.7);
     float same_=.3*(mid.b-.5)+.6*(mid.r-.5)+.3*(big.b-.5)-.34*(min(t.b,.8)-.42)+.1*side-.2*ridge+.1*furrow;
