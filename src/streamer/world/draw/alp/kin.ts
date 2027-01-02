@@ -11,8 +11,19 @@ import { STUFF } from '../../types'
 import { HATCH } from '../marks'
 import { IS } from '../said'
 import { FLOOR, THINS } from '../strip'
+import { EARTH_SHADE } from './floor'
+
+/** Stones stand on earth, and when the sun has gone they are lit as that is: beside a brown way they had been lumps of tar (two art directors, 2027-01-02). By day, and by the moon, they are as they were. */
+const EVENING = `
+${EARTH_SHADE}
+vec4 evening_(int k, vec3 even, vec3 n, vec4 r){
+  float much=MAY_STONE&&(k==${ALP.rock}||k==${ALP.cobble}||k==${ALP.wall}||k==${ALP.flag})?smoothstep(.02,.1,discNight.w)*(1.-moonlight):0.;
+  return much<=0.?r:vec4(mix(dome(n)*r.a+r.rgb,earthLight(even,n,r,.7,.8),much),0.);
+}
+`
 
 export const KIN = `
+${EVENING}
 void kin(vec3 by_){
   int k=int(S+.5);
   vec3 n=by_, c=C, way=P-eye, gleam=vec3(1.);
@@ -33,7 +44,7 @@ void kin(vec3 by_){
   r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
   r*=openA;
   float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
-  vec3 lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n)+lamped(c,P,n);
+  vec3 lit=painted(c,n,sun,evening_(k,by_,n,r),how.w)+lamplight(c,P,n)+lamped(c,P,n);
   if(lamps_>0.&&how.x>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*.3;
   c=moonseen(c,MOON_TAKES);
   // Light that comes through.
@@ -65,6 +76,7 @@ export const KNOWS = {
 const is = (...of: number[]): string => of.map((n) => `k==${n}`).join('||')
 
 export const KITH = `
+${EVENING}
 void kith(vec3 by_){
   int k=int(S+.5);
   vec3 n=by_, c=C, way=P-eye, lit, gleam=vec3(1.);
@@ -135,7 +147,7 @@ void kith(vec3 by_){
     r.rgb=mix(vec3(bright(r.rgb)),r.rgb,mix(.55,.68,alpBack.x));
     r*=openA;
     float e=clamp(dot(n,-way),0.,1.), l=dot(n,key);
-    lit=painted(c,n,sun,r,how.w)+lamplight(c,P,n);
+    lit=painted(c,n,sun,evening_(k,by_,n,r),how.w)+lamplight(c,P,n);
     if(lamps_>0.&&how.x>0.) lit+=lampshine(n,way,max(how.y*.5,8.))*gleam*how.x*(metal?.55:.3);
     if(!glows&&!plain) c=moonseen(c,MOON_TAKES);
     // Light that comes through.

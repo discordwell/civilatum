@@ -19,7 +19,7 @@ vec3 earthLight(vec3 even, vec3 n, vec4 r, float brown, float open_){
   // Most of what gets down there has come off other earth, in the colour of the hour, and a third of it at the most is blue.
   sky=mix(sky,b*mix(vec3(1.),glow/max(bright(glow),1e-4),.85),.48*brown*day);
   // An eye that looks into a shade gets used to it: below this it is no longer as dark as it is.
-  sky*=mix(1.,max(1.,mix(1.,(.4+.1*bright(glow))*max(open_,1.)/(film.x*b),.8)),day*min(open_,1.));
+  sky*=mix(1.,max(1.,mix(1.,(.38+.12*bright(glow))*max(open_,1.)/(film.x*b),.8)),day*min(open_,1.));
   // And the sky is brightest round the sun: so each crumb and the lip of each crack has a light side and a dark one there too.
   return sky*(1.+1.5*clamp(dot(n-even,normalize(vec3(key.x,.3,key.z))),-.5,.7));
 }
@@ -61,13 +61,15 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
   float near_=1.-smoothstep(10.,26.,far), warm=(c.r-c.b)/max(c.r,.01);
   vec3 small_=blots(q/2.7);
   bool gravel_=id==3.||id==15.||(id==6.&&warm>.13), rock_=id==6.&&!gravel_;
-  vec4 f=alps(T_GRIT,q,qx,qy,1.);
+  // Rock from its side where it is steep, its grain too: laid on from above that was drawn out down every drop, in threads.
+  bool upright_=rock_&&N0.y<.68;
+  vec2 w=!rock_?q:abs(N0.x)>abs(N0.z)?vec2(q.y,-p.y):vec2(q.x+31.7,-p.y), wx=dFdx(w), wy=dFdy(w);
+  vec4 f=alps(T_GRIT,upright_?w:q,upright_?wx:qx,upright_?wy:qy,1.);
   // What throws a shadow on itself: which tile, how large it is drawn and how deep it is, how much of that shows and from how far.
   int rough_tile=T_SOIL; vec4 rough_at; float large_=1., deep_=.2, shadowy, seen_=30.;
   float fine=(f.b-.5)*near_;
   if(rock_){
     // From above, and on its sides from the side: whichever stands out further there.
-    vec2 w=abs(N0.x)>abs(N0.z)?vec2(q.y,-p.y):vec2(q.x+31.7,-p.y), wx=dFdx(w), wy=dFdy(w);
     vec4 t=alps(T_ROCK,q,qx,qy,1.3), v=alps(T_ROCK,w,wx,wy,1.3);
     float k_=smoothstep(-.1,.1,(1.-smoothstep(.5,.86,N0.y))-.5+(v.a-t.a)*.8);
     n=normalize(mix(tilted(n,leans(t,T_ROCK)+leans(f,T_GRIT)*.8*near_,qx,qy,px,py),tilted(n,leans(v,T_ROCK),wx,wy,px,py),k_));
@@ -85,7 +87,7 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     float r_=0.;
     c=lichened(c,l,.56*smoothstep(.44,.7,big.g*.5+mid.g*.5),.1,r_);
     float moss_=smoothstep(.45,.75,((1.-t.a)*.4+(1.-g.a)*.35)*(1.-.4*k_)+.7*(mid.g-.5)+.5*max(1.-max(edge,0.)*1.5,0.)+.5*(big.b-.5));
-    vec4 m=alps(T_MOSS,q,qx,qy,1.);
+    vec4 m=alps(T_MOSS,w,wx,wy,1.);
     c=mix(c,mix(vec3(.1,.15,.04),vec3(.45,.52,.15),smoothstep(.12,.8,m.b)),moss_*.92);
     open_*=mix(.45,1.,smoothstep(.1,.5,t.a));
     how=vec4(.09*(1.-moss_),11.,.1+.5*moss_,.4*moss_);
@@ -93,7 +95,6 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
   }else if(gravel_){
     // Pebbles the brook has brought: grey, white, rust, green. What lies in the water's reach is dark and shines.
     // On a bank it comes from the side: laid on from above each was drawn out down the slope, and all of them were scales (an art director, 2027-01-01).
-    vec2 w=q, wx=qx, wy=qy;
     if(N0.y<.84+.12*(small_.r-.5)){
       bool along=abs(N0.x)>abs(N0.z);
       w=along?vec2(q.y,-p.y*1.25):vec2(q.x+31.7,-p.y*1.25); wx=along?vec2(qx.y,-px.y*1.25):vec2(qx.x,-px.y*1.25); wy=along?vec2(qy.y,-py.y*1.25):vec2(qy.x,-py.y*1.25);

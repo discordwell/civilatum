@@ -207,7 +207,7 @@ void main(){
   // The sky that gets down to the floor of a stand has been through its blades, and is not blue any more (as in leafed, blades.ts).
   c*=mix(vec3(1.),vec3(1.5,1.24,.86),stand_*(1.-sun)*(1.-turf_));
   // (In the shade it is lit as earth is: floor.ts. What is dark itself, as the way along the wood, gets more of it.)
-  vec3 lit=painted(c,n,sun,ground_?vec4(earthLight(even_,n,r,id==${ROCK}?.4:1.-.8*stand_,thin_?.2:clamp(.16/max(bright(lin(paint_)),.01),1.,2.4)),0.):r,turf?.35:how.w);
+  vec3 lit=painted(c,n,sun,ground_?vec4(earthLight(even_,n,r,id==${ROCK}?.4:1.-.8*stand_,thin_?.2:clamp(.125/max(.5*(bright(lin(paint_))+bright(c)),.01),.8,2.)),0.):r,turf?.35:how.w);
   if(ground_) lit+=c*lastLight(P.xz,sun);
   // What of the world lies in it: in the ground itself, and in the water on it, which is smoother. In a loop, or the sky stood here twice.
   vec3 wet_=reflect(way,normalize(vec3((mid.g-.5)*.12,1.,(mid.b-.5)*.12))), shows[2]=vec3[2](vec3(0.),vec3(0.));
