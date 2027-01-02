@@ -87,8 +87,8 @@ const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him:
   { him: [1, 89.6, -47], yaw: 2.3, near: 2.6, at: [-7.5, 92.1, -57.5], wide: 0.98, left: 0.2, low: 0.66, long: 200, takes: 0, soft: 0.4, daw: MISSES },
   // He has come down from there, and rolls out along the trough into the morning.
   { him: [-12, 22, 87], yaw: -2.9, near: 5, at: [-32.7, 26, 89.5], wide: 0.94, left: 0.16, low: 0.64, long: 190, takes: 0, soft: 0.4 },
-  // Among the hens, who are as large as what ate his forefathers.
-  { him: [-126.5, 22, 100], yaw: 2.2, near: 4, at: [-136.9, 26.2, 97.8], wide: 1, left: 0.1, low: 0.66, long: 215, takes: 0, soft: 0.4 },
+  // Among the hens, who are as large as what ate his forefathers. From when he comes out beside one of them, for from behind him she is his hat (an art director, 2027-01-01), until they close in on him, for then one sees hens.
+  { him: [-124.4, 22, 102.8], yaw: 2.2, near: 4.2, at: [-136.9, 26.2, 97.8], wide: 1, left: 0.16, low: 0.66, long: 132, takes: 0, soft: 0.4 },
 ]
 /** No wall is nearer to the lens than that, in metres; and so high over its foot it is over every blade. */
 const ROOM = 1.6, OVER = 0.35
