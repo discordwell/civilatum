@@ -281,7 +281,7 @@ export const FLOORS: Record<Floor, FloorSound> = {
 export const FLOOR_IDS = Object.keys(FLOORS) as Floor[]
 /** What is under him, for an ear: on the alp one hears more kinds of ground than the ride has to know (alp/floors.ts). */
 export type Under = Floor | AlpFloor
-const UNDER_IDS: readonly Under[] = [...FLOOR_IDS, ...(Object.keys(ALP_FLOORS) as AlpFloor[])]
+export const UNDER_IDS: readonly Under[] = [...FLOOR_IDS, ...(Object.keys(ALP_FLOORS) as AlpFloor[])]
 const ALL: Record<Under, FloorSound> = { ...FLOORS, ...ALP_FLOORS }
 export const groundOf = (floor: Under): FloorSound => ALL[floor]
 
