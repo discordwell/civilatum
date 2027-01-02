@@ -26,7 +26,8 @@ const BERRIES = several(4, (i) => plant(`strawberry ${i}`, (s, near) => strawber
 const CARROT = several(4, (i) => plant(`carrot ${i}`, (s, near) => carrot(s, near, i + 1), 13, 36))
 const ONION = several(4, (i) => plant(`onion ${i}`, (s, near) => onion(s, near, i + 1, 12.5 + 1.4 * i, [1, 0.3, 0.92, 0.7][i]), 15, 46))
 const PARASOL = several(6, (i) => plant(`parasol ${i}`, (s, near) => parasol(s, near, i * 3 + 1, 4.6 + 0.62 * i), 17, 50))
-const TRUMPET = several(2, (i) => plant(`trumpet ${i}`, (s, near) => trumpet(s, near, i, i ? 0.55 : 1), 16, 50))
+/** With its stalk, that goes down beside it into the earth: when it goes from before him the stalk has to go with it. As a thing of its own that had stayed, cut off in the air before the lens. */
+const TRUMPET = several(2, (i) => plant(`trumpet ${i}`, (s, near) => { trumpet(s, near, i, i ? 0.55 : 1); stalk(s, [[1.15, -3.1, 0.1], [0.85, -1.5, 0], [0.12, -0.55, 0], [0, 0.06, 0]], (u) => 0.13 + 0.05 * u ** 6, [0.4, 0.5, 0.2], { round: near ? 5 : 7, bits: near ? 1 : 3 }) }, 16, 50))
 const TALL = [31, 22.5] as const
 const SUNSTALK = TALL.map((high, i) => plant(`sunflower ${i}`, (s, near) => sunStalk(s, near, i + 1, high), 22, 70, 600))
 export const SUNHEAD = several(TALL.length, (i) => plant(`sun ${i}`, (s, near) => sunHead(s, near, i + 1), 30, 90, 700))
@@ -136,9 +137,7 @@ function pumpkins(site: Site): void {
     SOFT.push({ at: [x, y + (4.6 + 0.62 * kind) * size, z], low: y + 0.3 })
   }
   for (const [p, s, t, k, yaw] of [[ORANGE, 9.4, 12.6, 1, 0.4], [GREENISH, 34, 30.5, 1, 2], [GREENISH, 20.5, 33.5, 0.8, 4]] as const) { const [x, y, z] = put(s, t); site.put(p, x, z, { y: y - 0.25, abs: true, size: k, yaw, tilt: [0.08, 0.06] }) }
-  for (const [s, t, k, n] of [[6.5, 17, 1, 0], [14.5, 10.4, 0.95, 0], [18.5, 19.6, 0.9, 1], [29, 13.2, 1, 0], [26, 24.6, 1, 0], [39, 21.5, 0.9, 1]] as const) { const [x, y, z] = put(s, t); const { o, y: up } = site.put(TRUMPET[n]!, x, z, { y: y + 1.4 + site.dice(), abs: true, size: k, yaw: site.dice() * 6.28, tilt: [0.5 * (site.dice() - 0.5), 0.5 * (site.dice() - 0.5)] }), a = s * 2.3 + t
-    // Each on a stalk of its own out of the earth beside it, where the vine runs under the leaves.
-    site.draw((sink) => stalk(sink, [[x + 1.1 * Math.cos(a), put(s, t)[1] - 0.2, z + 1.1 * Math.sin(a)], [x + 0.75 * Math.cos(a), y + 0.5, z + 0.75 * Math.sin(a)], [o[0] - up[0] * 0.5, o[1] - up[1] * 0.55, o[2] - up[2] * 0.5], [o[0] + up[0] * 0.06, o[1] + up[1] * 0.06, o[2] + up[2] * 0.06]], (u) => 0.13 + 0.05 * u ** 6, [0.4, 0.5, 0.2], { round: 7, bits: 3 }), { seen: 90 }) }
+  for (const [s, t, k, n] of [[6.5, 17, 1, 0], [14.5, 10.4, 0.95, 0], [18.5, 19.6, 0.9, 1], [29, 13.2, 1, 0], [26, 24.6, 1, 0], [39, 21.5, 0.9, 1]] as const) { const [x, y, z] = put(s, t); site.put(TRUMPET[n]!, x, z, { y: y + 1.4 + site.dice(), abs: true, size: k, yaw: site.dice() * 6.28, tilt: [0.5 * (site.dice() - 0.5), 0.5 * (site.dice() - 0.5)] }) }
 }
 function sunflowers(site: Site): void {
   for (const [i, [s, t]] of SUNFLOWERS.entries()) { const [x, y, z] = put(s, t); site.put(SUNSTALK[i]!, x, z, { y: y - 0.1, abs: true, yaw: i * 1.3 }) }

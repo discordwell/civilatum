@@ -20,9 +20,9 @@ const arched = (long: number, from: number, drop: number) => (v: number): readon
 }
 
 /** A stalk of so many metres round it, from the ground to the head, and `tip` of that at its end. */
-function stalk(p: Plant, near: Near, r: number, colour: RGB = STALK, top: RGB = colour, to = 1, tip = 0.75): void {
+function stalk(p: Plant, near: Near, r: number, colour: RGB = STALK, top: RGB = colour, to = 1, tip = 0.75, bends = 1): void {
   // From across the path it is a band that turns to whoever looks (draw/alp/bloom.ts): it faces no way of its own.
-  if (near) return p.sheet((u, v) => [u * r * mix(1, tip, v), 0, 0], { part: 'stalk', net: [1, near === 1 ? 3 : 1], colour: (_, v) => blend(colour, top, v), at: (v) => v * to, thin: 0.35, faces: () => [0, 0, 0] })
+  if (near) return p.sheet((u, v) => [u * r * mix(1, tip, v), 0, 0], { part: 'stalk', net: [1, near === 1 ? 3 : bends], colour: (_, v) => blend(colour, top, v), at: (v) => v * to, thin: 0.35, faces: () => [0, 0, 0] })
   p.sheet((u, v) => [Math.cos(u * Math.PI) * r * mix(1, tip, v), 0, Math.sin(u * Math.PI) * r * mix(1, tip, v)], { part: 'stalk', net: [4, 6], colour: (_, v) => blend(colour, top, v), at: (v) => v * to, thin: 0.35, faces: (u) => [Math.cos(u * Math.PI), 0, Math.sin(u * Math.PI)] })
 }
 /** A thin branch from the stalk at `at` to a point beside it. */
@@ -321,10 +321,12 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
 /** Grasses in ear, and what grows in the turf. */
 export const OTHERS = ['panicle', 'timothy', 'quaking', 'straw', 'sorrel', 'oxeye', 'trefoil', 'forgetmenot', 'wisp', 'tuft'] as const
 export type Other = (typeof OTHERS)[number]
+/** An ear sits along the upper end of its stalk, and that is bent: from afar, too, the stalk needs as many pieces as that takes. As one straight line from root to tip it ran past its own head, and the head of a timothy lay across it as a cut blade that hovers (an art director, 2027-01-01). */
+const BOWS = 3
 const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
   // Meadow grass: whorls of threads, and at the ends of them one to three grains that bend them down.
   panicle(p, near, soon) {
-    stalk(p, near, 0.02, [0.46, 0.54, 0.24], [0.6, 0.57, 0.36], 1, 0.18)
+    stalk(p, near, 0.02, [0.46, 0.54, 0.24], [0.6, 0.57, 0.36], 1, 0.18, BOWS)
     const roll = dice(41), levels = soon && near ? 6 - near * 2 : [8, 5, 3][near]!, many = [4, soon ? 2 : 3, soon ? 1 : 2][near]!
     for (let k = 0; k < levels; k++) {
       const t = 0.72 + 0.27 * (k / levels), out = 0.66 * (1 - k / (levels + 1))
@@ -341,14 +343,14 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
   },
   // A bottle brush, with a haze of bristles.
   timothy(p, near) {
-    stalk(p, near, 0.026, [0.42, 0.54, 0.24], [0.48, 0.54, 0.28])
+    stalk(p, near, 0.026, [0.42, 0.54, 0.24], [0.48, 0.54, 0.28], 1, 0.75, BOWS)
     p.sheet((u, v) => { const r = (near === 2 ? 0.08 : 0.045) * Math.sin(Math.PI * mix(0.08, 0.94, v)) ** 0.5; return [Math.cos(u * Math.PI) * r, 0.95 * v, Math.sin(u * Math.PI) * r] }, { part: 'seed', net: [near ? 4 : 7, near ? 2 : 7], colour: (_, v) => blend([0.5, 0.54, 0.3], [0.6, 0.55, 0.38], v), thin: 0.25, at: 0.86 })
     if (near < 2) for (let i = 0; i < (near ? 26 : 90); i++) { const v = i / (near ? 26 : 90), a = i * 2.39996; spike(p, [Math.cos(a) * 0.036, 0.04 + 0.88 * v, Math.sin(a) * 0.036], [Math.cos(a) * 0.8, 0.55, Math.sin(a) * 0.8], near ? 0.12 : 0.085, near ? 0.014 : 0.007, () => [0.68, 0.62, 0.44], { part: 'hair', at: 0.86, along: 1 }) }
     if (near < 2) leaf(p, near, 0.4, 2, 2, 0.055, { rise: 0.95, hang: 0.7 }), leaf(p, near, 0.62, 5, 1.4, 0.05, { rise: 0.9, hang: 0.7 })
   },
   // Quaking grass: small hearts on threads, that never hang still.
   quaking(p, near, soon) {
-    stalk(p, near, 0.017, [0.46, 0.52, 0.24], [0.5, 0.42, 0.28], 1, 0.2)
+    stalk(p, near, 0.017, [0.46, 0.52, 0.24], [0.5, 0.42, 0.28], 1, 0.2, BOWS)
     const roll = dice(77), hearts = [16, 10, soon ? 4 : 8][near]!
     for (let k = 0; k < hearts; k++) {
       const t = 0.7 + 0.29 * (k / hearts), a = k * 2.39996, out = 0.62 * (1.05 - (t - 0.7) * 2.6), to: P3 = [Math.cos(a) * out, out * 0.55, Math.sin(a) * out]
@@ -373,7 +375,7 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
   },
   // Whorls of seeds round every joint of a red stalk, each with three wings like a beech nut and on a thread of its own: against the sun it is a lit ember in the green. (As coins they had been hexagons of cardboard: two art directors, 2027-01-01.)
   sorrel(p, near) {
-    stalk(p, near, 0.024, [0.42, 0.48, 0.22], [0.5, 0.3, 0.2], 1, 0.3)
+    stalk(p, near, 0.024, [0.42, 0.48, 0.22], [0.5, 0.3, 0.2], 1, 0.3, BOWS)
     // From afar it is a haze round a thin core.
     if (near === 2) p.sheet((u, v) => { const r = 0.05 * Math.sin(Math.PI * mix(0.08, 0.96, v)) ** 0.7 * (1.1 - 0.5 * v) * (1 + 0.25 * Math.sin(v * 31 + u * 4)); return [Math.cos(u * Math.PI) * r, 0, Math.sin(u * Math.PI) * r] }, { part: 'seed', net: [3, 2], at: (v) => 0.6 + 0.4 * v, colour: (_, v) => blend([0.42, 0.27, 0.17], [0.52, 0.29, 0.21], v), thin: 0.6, faces: (u) => [Math.cos(u * Math.PI), 0, Math.sin(u * Math.PI)] })
     const roll = dice(23), levels = [15, 10, 8][near]!, SIZES = [0.03, 0.037, 0.045, 0.053, 0.06], RUSTY: RGB = [0.5, 0.235, 0.18], GREENISH: RGB = [0.5, 0.42, 0.22]
