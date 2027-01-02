@@ -3,8 +3,7 @@ import { T } from '../../roll/tuning'
 import { wrap } from '../ride/tuning'
 import { STUFF, type State, type Style, type Wheel, type World } from '../types'
 import { flake, splash } from '../isle/pocket/smoke'
-import { throwsOn, warmOf } from './alp'
-import { strings } from './alp/strings'
+import { throwsOn } from './alp'
 import { edgeAt, gives, stays } from './gives'
 import { crumbs } from './landing'
 import { PRINTS, stepFx, type Piece } from './memory'
@@ -101,8 +100,8 @@ export function fx(m: Sink, s: State, w: World, eye: V3, style?: Style): void {
   // On the plan there are no colours yet, and at home on the first computer no crumbs.
   if (style === '1985' || s.style === '1985') return
   const grey = style === 'grey' || s.style === 'grey'
-  const warm = alp ? warmOf(s) : all.warm
-  if (warm > 0.12 && !s.fall && !s.held && !s.rail && !s.ride.air && !s.bugs.includes('cubeWheel')) (alp ? strings : threads)(m, s, s.ride, warm)
+  // (On the alp he rides on wax, and none runs off that.)
+  if (!alp && all.warm > 0.12 && !s.fall && !s.held && !s.rail && !s.ride.air && !s.bugs.includes('cubeWheel')) threads(m, s, s.ride, all.warm)
   if (all.now?.lands) crumbs(m, all.now.lands, all.now.much, eye)
   for (const p of all.prints) {
     const age = s.tick - p.tick

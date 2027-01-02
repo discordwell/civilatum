@@ -1,7 +1,6 @@
 import { add, mul } from '../../../deadwatch/ending/mesh'
 import { local } from '../../../roll/head'
 import { ground } from '../../hero/frame'
-import { turnSeen } from '../../hero/rolls'
 import { shedSince, snowOn, standsIn, type Shed } from '../../hero/snowed'
 import { leanOf } from '../../ride/body'
 import type { State, World } from '../../types'
@@ -26,7 +25,7 @@ export function sheds(t: Thrown, w: World, s: State, p: Step, since: number, nex
 function breaks(t: Thrown, w: World, s: State, p: Step, { from, to, thick, row, tick }: Shed, next: () => number): void {
   const r = s.ride
   if (r.kind !== 'wheel') return
-  const rolls = s.fall?.thing, hard = rolls || !r.snow ? 1 : 0, lean = leanOf(r), turn = turnSeen(r), [c, n] = [Math.cos(turn), Math.sin(turn)]
+  const rolls = s.fall?.thing, hard = rolls || !r.snow ? 1 : 0, lean = leanOf(r), { turn } = r, [c, n] = [Math.cos(turn), Math.sin(turn)]
   // The frame it is drawn in (hero/wheel.ts). In a fall the ride knows of no speed any more, and the cheese goes its own way: left where they were, the pieces hung in the air as a necklace (a stranger, 2027-01-01).
   const coat = snowOn(s), rind = r.radius - (r.snow ?? 0), road = ground(r.at, r.yaw, r.up), f = local(road, [0, (coat ? standsIn(coat, r, rind, lean).ground : rind) * 0.98, 0], 0, lean)
   const hub = rolls?.at ?? f.o, goes = rolls?.v ?? mul(p.ahead, p.v), spin = p.v / r.radius, [x, y, z] = [add(mul(f.x, c), f.y, -n), add(mul(f.y, c), f.x, n), f.z]

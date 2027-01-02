@@ -8,7 +8,7 @@ import type { ALP_HEAVEN as Heaven } from '../world/draw/alp/sky'
 import type { spray as Spray } from '../world/draw/alp/spray'
 import type { stuck as Stuck, STUCK_FRAGMENT as StuckF, STUCK_VERTEX as StuckV } from '../world/draw/alp/stuck'
 import type { tiles as Tiles } from '../world/draw/alp/tiles'
-import type { shaking as Shaking, throwsOn as Throws, warmOf as Warm } from '../world/fx/alp'
+import type { shaking as Shaking, throwsOn as Throws } from '../world/fx/alp'
 
 // What the painter has for the alp alone, on the island's page, which never sees one (vite.config.ts `oneStyle`): a hundred kilobytes for which whoever opens the version before had waited (2027-01-01).
 
@@ -20,4 +20,4 @@ export const meadow: typeof Meadow = () => ({ *load() {}, has: () => false, foll
 export const crowns: typeof Crowns = () => ({ *load() {}, *leaner() {}, follow() {}, grown: () => null, draw() {}, tries() {}, dispose() {} })
 export const brooks: typeof Brooks = () => null
 export const groves: typeof Groves = () => null
-export const throwsOn: typeof Throws = () => {}, shaking: typeof Shaking = () => null, warmOf: typeof Warm = () => 0
+export const throwsOn: typeof Throws = () => {}, shaking: typeof Shaking = () => null

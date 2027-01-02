@@ -1,31 +1,29 @@
 import { dice } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, wrap } from '../../roll/math'
-import { T } from '../../roll/tuning'
 import type { State, Wheel } from '../types'
-import { turnSeen } from './rolls'
 
 // Snow that sticks to his cheese. How much of it there is the ride says (Wheel.snow; the rule is alp/places/rocks/roll.ts); where on the wheel it lies, for the eye alone, is said here, and draw/alp/snowed.ts paints it.
 //
-// It is a cheese with snow on it, and nothing else (two art directors, 2027-01-01: "a mouse on a potato"). So it lies on the tread, in a few broad lobes with narrow waists between them, one of them torn, and for more than half of the round it ends before the edge: there one sees yellow, holes and the red of the rind, straight from the front and from behind too, where a coat all the way
-// round had still been a white pillar. Here and there a lobe hangs over the side as a lip. The gap stays open. Each lobe is one piece: it comes on where he has touched the snow, and it comes off in one (fx/alp/sheds.ts) and leaves the rind wet.
+// It is a cheese with snow on it, and nothing else (two art directors, 2027-01-01: "a mouse on a potato"). So it lies on the tread, in a few broad lobes with narrow waists between them, one of them torn, and for more than half of the round it ends before the edge: there one sees the red of its wax, straight from the front and from behind too, where a coat all the way
+// round had still been a white pillar. Here and there a lobe hangs over the side as a lip. It goes all the way round, and is torn where the tab of the wax stands off. Each lobe is one piece: it comes on where he has touched the snow, and it comes off in one (fx/alp/sheds.ts) and leaves the rind wet.
 
 /** As thick as it gets, in metres: an eighth of his wheel. */
 export const THICKEST = 0.24
 /** So many places round the wheel know for themselves what lies there. */
 export const ROUND = 128
-/** Radians from one to the next. Where one is: round the wheel from the middle of the gap, as his holes are (draw/alp/pockets.ts). */
+/** Radians from one to the next. Where one is: round the wheel from the tab of its wax (types.ts `turn`). */
 const EACH = (2 * Math.PI) / ROUND
 /** Of each: how thick it lies there, in metres; how far in over his left and his right side it reaches, in radii (less than nothing: it ends on the tread already, HALF is all of it); and how wet it is, or the rind where there is none, 0 to 1. */
 export const OF = 4
 const HALF = 0.5
 /** Radians he sinks in to each side of where he touches it. */
 const TOUCHES = 0.16
-/** The lobes, round from the one edge of the gap to the other: each begins and ends after such a part of the way, is so thick for the thickest of them, and reaches so far over his two sides. */
-const LOBES: readonly (readonly [from: number, to: number, thick: number, left: number, right: number])[] = [[0, 0.18, 0.78, -0.23, 0.12], [0.18, 0.43, 1, 0.14, -0.25], [0.43, 0.6, 0.62, -0.27, -0.2], [0.64, 0.84, 0.94, -0.25, 0.16], [0.84, 1, 0.7, 0.1, -0.26]]
+/** The lobes, round from the one side of the tab to the other: each begins and ends after such a part of the way, is so thick for the thickest of them, and reaches so far over his two sides. (The third lies where the old cheese had its wedge out, and is the longest: on the tread alone, for there one looks at the red.) */
+const LOBES: readonly (readonly [from: number, to: number, thick: number, left: number, right: number])[] = [[0, 0.16, 0.94, -0.25, 0.16], [0.16, 0.288, 0.7, 0.1, -0.26], [0.288, 0.52, 0.86, -0.26, -0.19], [0.52, 0.664, 0.78, -0.23, 0.12], [0.664, 0.864, 1, 0.14, -0.25], [0.864, 1, 0.62, -0.27, -0.2]]
 export const PIECES = LOBES.length
-/** It keeps so far away from the gap, in radians; where it ends it is narrower by so much on either side; and where two lobes hang together it is so much thinner and narrower, by more on the one side at this one and on the other at the next, or it was an hourglass; over so many radians: there the yellow of the tread and its holes are seen to both sides of it. (As five lobes that had nothing to
+/** It keeps so far away from the tab, in radians; where it ends it is narrower by so much on either side; and where two lobes hang together it is so much thinner and narrower, by more on the one side at this one and on the other at the next, or it was an hourglass; over so many radians: there the red of the tread is seen to both sides of it. (As five lobes that had nothing to
  * do with one another they were pillows.) */
-const EDGE = T.wedge + 0.11, ROUNDS = 0.2, WAIST = { thin: 0.5, narrow: [0.03, 0.27], wide: 0.15 } as const
+const EDGE = 0.0975, ROUNDS = 0.2, WAIST = { thin: 0.5, narrow: [0.03, 0.27], wide: 0.15 } as const
 /** While it comes on it is so much narrower at first, and as it thaws it draws back by so much. */
 const COMES = 0.3, DRAWS = 0.055
 /** As it thaws it gets thinner by such a part, and then the last of it falls off. */
@@ -69,7 +67,7 @@ function waves(seed: number, from: number, to: number): Float32Array {
   return out
 }
 const LONG = 2 * Math.PI - 2 * EDGE, MIDS = LOBES.map(([from, to]) => EDGE + (LONG * (from + to)) / 2)
-/** To which piece each place belongs; -1: to none, it is in the gap or between two of them. */
+/** To which piece each place belongs; -1: to none, it is at the tab. */
 const PIECE = Array.from({ length: ROUND }, (_, i) => LOBES.findIndex(([from, to]) => { const u = (i * EACH - EDGE) / LONG; return u >= from && u <= to }))
 /** What each place is like when there is all of it: how thick for the thickest, and how far in over each side. */
 const [HIGH, ...SIDES] = ((): readonly [Float32Array, Float32Array, Float32Array] => {
@@ -78,7 +76,7 @@ const [HIGH, ...SIDES] = ((): readonly [Float32Array, Float32Array, Float32Array
     const a = clamp(i * EACH, MIDS[0]!, MIDS.at(-1)!), n = clamp(MIDS.findIndex((m) => m >= a), 1, PIECES - 1), u = ease((a - MIDS[n - 1]!) / (MIDS[n]! - MIDS[n - 1]!))
     const waists = LOBES.slice(1).map(([from], k) => (from === LOBES[k]![1] ? Math.exp(-(((i * EACH - EDGE - LONG * from) / WAIST.wide) ** 2)) : 0)), waist = Math.max(...waists), at = waists.indexOf(waist)
     own[0][i] = mix(LOBES[n - 1]![2], LOBES[n]![2], u) * (1 - WAIST.thin * waist) * (1 + 0.06 * wander[0]![i]!)
-    for (const j of [1, 2] as const) own[j][i] = mix(LOBES[n - 1]![j + 2]!, LOBES[n]![j + 2]!, u) - WAIST.narrow[(at + j) % 2]! * waist + 0.065 * wander[j]![i]!
+    for (const j of [1, 2] as const) own[j][i] = mix(LOBES[n - 1]![j + 2]!, LOBES[n]![j + 2]!, u) - WAIST.narrow[(at + j + 1) % 2]! * waist + 0.065 * wander[j]![i]!
   }
   return own
 })()
@@ -155,7 +153,7 @@ function lay({ on, here, damp, thick, thaws }: Coat, data: Float32Array, only = 
   }
 }
 
-/** From which point round the wheel to which there can be any: over the gap there is none, and right beside it. */
+/** From which point round the wheel to which there can be any: at the tab there is none. */
 export const LIES: readonly [number, number] = [EDGE - EACH, 2 * Math.PI - EDGE + EACH]
 /** How thick it lies there, in metres. */
 const thickAt = ({ data }: Coat, a: number): number => {
@@ -168,11 +166,10 @@ export interface Stands { ground: number; soles: number }
 const SHOULDER = [0, 0.3, 0.6, 0.9, 1.2, Math.PI / 2] as const
 /** `tilt`: how far it leans. */
 export function standsIn(it: Coat, r: Wheel, rind: number, tilt = 0): Stands {
-  const turn = turnSeen(r), [c, n] = [Math.cos(tilt), Math.abs(Math.sin(tilt))]
+  const { turn } = r, [c, n] = [Math.cos(tilt), Math.abs(Math.sin(tilt))]
   let ground = 0
   for (let d = -0.66; d <= 0.66; d += 0.06) {
     const a = turn + d, lies = (out: number, z: number): void => void (ground = Math.max(ground, out * Math.cos(d) * c + z * n))
-    if (!r.whole && Math.abs(wrap(a)) <= T.wedge) continue
     lies(rind, 0.45 * rind)
     const t = thickAt(it, a)
     if (t < 0.01) continue

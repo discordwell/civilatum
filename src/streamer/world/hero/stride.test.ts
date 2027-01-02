@@ -5,21 +5,20 @@ import type { Wheel } from '../types'
 import { example } from './demo'
 import { size } from './frame'
 import { rindAt } from './rind'
-import { turnSeen } from './rolls'
 import { grown } from './splat'
 import { stride } from './stride'
 
-/** How far the lower of his two soles is over the highest cheese under it, in metres, where the gap has come round to `a`. `alp`: as he steps over it there (over.ts). */
+/** How far the lower of his two soles is over the highest cheese under it, in metres, where the gap has come round to `a`. `alp`: as he walks there, on a whole one (soles.ts). */
 function over(v: number, a: number, alp = false, danger = 0): number {
   const s = example('Trot', 1, 0, 0), r = s.ride as Wheel, p = standing()
-  Object.assign(r, { v, turn: Math.PI + a, danger, air: 0 })
-  stride(p, s, alp ? { ...r, turn: turnSeen(r) } : r, 1, false, alp)
-  const mine = size * grown(s), radius = r.radius / mine, sinks = Math.cos(Math.max(0, T.wedge - Math.abs(a)) * 0.68)
+  Object.assign(r, { v, turn: Math.PI + a, danger, air: 0, whole: alp })
+  stride(p, s, r, 1, false, alp)
+  const mine = size * grown(s), radius = r.radius / mine, sinks = alp ? 1 : Math.cos(Math.max(0, T.wedge - Math.abs(a)) * 0.68)
   return Math.min(...p.feet.map(([x, y, z]) => {
     // The hub stands so far under the place he stands on; and a sole is so thick.
     const up = y + radius * sinks, from = a - Math.atan2(x, up), far = Math.hypot(x, up) - 0.067
     let most = -1
-    for (let i = -6; i <= 6; i++) for (const w of [-0.07, 0, 0.07]) most = Math.max(most, rindAt(from + i * 0.033, z / radius + w) * Math.cos(i * 0.033))
+    for (let i = -6; i <= 6; i++) for (const w of [-0.07, 0, 0.07]) most = Math.max(most, (alp ? 1 : rindAt(from + i * 0.033, z / radius + w)) * Math.cos(i * 0.033))
     // Over the gap itself it is the round that would be there.
     return (far - (most < 0 ? 1 : most) * radius) * mine
   }))
@@ -41,7 +40,7 @@ it('a sole of his is on the cheese, also over the bites and at the edges of the 
   }
 })
 
-it('on the alp one of his soles is on the cheese all the way round, also where the gap comes by under him, and in none of it', () => {
+it('on the alp one of his soles is on the cheese all the way round, and in none of it', () => {
   // Both feet in the air over the gap, and he and his cheese had parted in seven pictures of 110 (two art directors, 2027-01-01).
   for (const v of [0, 0.6, 2, 4, 7.5, 12, 18]) for (const danger of [0, 1]) {
     const ticks = Math.min(400, Math.round((2 * Math.PI * 60) / Math.max(v, 1))), high = Array.from({ length: ticks }, (_, i) => over(v, -Math.PI + (i / ticks) * 2 * Math.PI, true, danger))

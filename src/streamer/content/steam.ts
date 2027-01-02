@@ -31,6 +31,7 @@ export const REVIEWS: readonly Review[] = [
   { who: 'eyecontact', hours: 40, says: 'he looked at me when i stopped. i’m not stopping again' },
   { who: 'pillowtalk', hours: 1, says: 'i was going to go to sleep' },
   { who: 'room_104', hours: 1.2, says: 'installed it on the school printer' },
+  { who: 'tape_measure', hours: 31, says: 'it’s called big cheese. i measured it. it isn’t' },
   { who: 'kitkatkarin', hours: 71.2, says: 'i named him kevin. he doesn’t know' },
   { who: 'hedgetrimmer', hours: 58.8, says: 'the grass is nicer than mine. i have told mine' },
   { who: 'stairs_guy', hours: 150.3, says: 'i can’t do stairs any more without leaning' },

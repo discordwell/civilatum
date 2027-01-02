@@ -59,7 +59,7 @@ export function climbsOut(s: State): void {
   const at: V3 = me.from
   Object.assign(me, { lean: 0, v: 0, lid: 0, lidV: 0, into: 0, knock: -MEANT })
   s.held = s.act = null
-  s.ride = newWheel({ at, yaw: -Math.PI / 2 })
+  s.ride = { ...newWheel({ at, yaw: -Math.PI / 2 }), whole: true, tab: true }
   s.safe = { at, yaw: -Math.PI / 2 }
 }
 

@@ -26,7 +26,7 @@ function works(p: Step): Works {
 
 /** What a ground is made of: its dust, how much of that there is, its grains, and how many. */
 interface Ground { dust: RGB; much: number; grains: readonly RGB[]; many: number; kind: number; /** So loose that even whoever rolls gently stirs it, 0 to 1. */ loose: number }
-const CHEESE: readonly RGB[] = [hex(0xf2cd6a), hex(0xe9b850), hex(0xf6dc92)]
+const WAX: readonly RGB[] = [hex(0xc8102e), hex(0xa30d26), hex(0xd52a3c)]
 const STONES: readonly RGB[] = [[0.56, 0.54, 0.51], [0.42, 0.4, 0.38], [0.68, 0.65, 0.6]]
 const WOODY: readonly RGB[] = [[0.62, 0.52, 0.38], [0.5, 0.42, 0.32]]
 const SNOWY: readonly RGB[] = [[0.93, 0.96, 1], [0.86, 0.91, 0.98]]
@@ -110,15 +110,13 @@ export function rolls(t: Thrown, w: World, s: State, p: Step, next: Next): void 
   if (of === 'stone' && inCellar(p.at) && next() < 0.5 * clamp(v / 3)) soft(t, p.tick, add(add(back(next() * 3 - 1), p.right, (next() - 0.5) * 9), p.up, 0.1 + 0.8 * next()), add(add(mul(p.ahead, p.v * 0.12), p.right, (next() - 0.5) * 1.6), p.up, 0.5 + 0.7 * next()), 2.6 + 1.6 * next(), 0.18 + 0.2 * next(), 0.55, 0.5, [0.78, 0.72, 0.62], next(), SOFT.old)
   if (of === 'grass') grass(t, w, s, p, k, foot, next)
   if (of === 'iron' && v > 5) for (let i = times(0.9 * clamp((v - 5) / 5) + k.skid, next); i > 0; i--) spark(t, p, add(back(0.1), p.up, 0.04), 1, next)
-  // The low edge scrapes, the more the nearer he is to going over: that is the cheese itself.
-  const over = s.ride.kind === 'wheel' ? s.ride.danger : 0
-  if (over > 0.05) for (let i = times(0.5 * over, next); i > 0; i--) crumb(t, w, p, add(foot, p.up, 0.06), add(add(mul(p.ahead, p.v * 0.3 * next()), p.right, Math.sign(p.lean) * (0.4 + 1.6 * next())), p.up, 1 + 1.6 * next()), next)
 }
 const inCellar = ([x, y, z]: V3): boolean => x > ROOM.x0 && x < ROOM.x1 && z > ROOM.z0 && z < ROOM.z1 && y < 26
 /** Leaning it stands on one edge of itself (fx/gives.ts): so far to his right that is. */
 const edge = (p: Step): number => clamp(p.lean * 5, -1, 1) * 0.45 * Math.cos(p.lean) - Math.sin(p.lean)
 const pick = (all: readonly RGB[], next: Next): RGB => all[Math.min(all.length - 1, Math.floor(next() * all.length))]!
-const crumb = (t: Thrown, w: World, p: Step, at: V3, v: V3, next: Next): void => throws(t, w, p, at, v, 0.03 + 0.05 * next() ** 2, pick(CHEESE, next), BIT.crumb, 2.5 + 2 * next(), next)
+/** What a fall takes off his cheese: a small shaving of the red wax it is in, and it curls (user, 2027-01-02). Nothing else does. */
+const curl = (t: Thrown, w: World, p: Step, at: V3, v: V3, next: Next): void => throws(t, w, p, at, v, 0.05 + 0.07 * next() ** 2, pick(WAX, next), BIT.curl, 3.5 + 2 * next(), next)
 function spark(t: Thrown, p: Step, at: V3, hard: number, next: Next): void {
   const go = add(add(mul(p.ahead, -p.v * (0.1 + 0.3 * next())), p.right, (next() - 0.5) * 3 * hard), [0, 1, 0], 0.8 + 2.8 * next() * hard)
   drop(t, p.tick, at, go, Math.min(falls(0.05, go[1]), 0.2 + 0.34 * next()), 0.013 + 0.01 * next(), next(), DROP.spark)
@@ -171,7 +169,6 @@ export function thumps(t: Thrown, w: World, p: Step, hard: number, next: Next): 
     const a = next() * 6.283, d = add(mul(p.ahead, Math.cos(a)), p.right, Math.sin(a)), straw = g.kind === BIT.straw
     throws(t, w, p, add(add(p.at, d, 0.45), p.up, 0.06), add(add(mul(d, 0.8 + 2 * next()), along, 0.8), p.up, 1.4 + 2.6 * hard * (0.4 + next())), straw ? 0.45 + 0.55 * next() : 0.02 + 0.05 * next() ** 2, pick(g.grains, next), g.kind, 3 + 2 * next(), next)
   }
-  for (let i = 0; i < hard * 5 - 1; i++) { const a = next() * 6.283; crumb(t, w, p, add(p.at, p.up, 0.15), add(add(mul(add(mul(p.ahead, Math.cos(a)), p.right, Math.sin(a)), 1 + 1.4 * next()), along, 0.8), p.up, 2 + 2 * hard * next()), next) }
   if (of === 'grass') for (let i = 0; i < 3 * hard; i++) { const a = next() * 6.283; throws(t, w, p, add(p.at, p.up, 0.2), add(add(mul(p.ahead, Math.cos(a) * 1.6), p.right, Math.sin(a) * 1.6), p.up, 2 + 2 * next()), 0.2 + 0.24 * next(), blade(earth(w, p.at) ?? [0.3, 0.42, 0.14]), BIT.blade, 3, next) }
 }
 
@@ -187,8 +184,8 @@ export function scrapes(t: Thrown, w: World, s: State, p: Step, next: Next): voi
   if (turf) for (let i = times(0.3 * much, next); i > 0; i--) { const a = next() * 2 - 1; throws(t, w, here, add(c.foot, [0, 1, 0], 0.15), add(add(mul(way, v * (0.2 + 0.4 * next())), side, a * 2.2), [0, 1, 0], 2 + 2 * next()), 0.2 + 0.24 * next(), blade(earth(w, c.foot) ?? [0.3, 0.42, 0.14]), BIT.blade, 3, next) }
   for (let i = times(0.45 * much * (0.3 + g.many), next); i > 0; i--) {
     const a = next() * 2 - 1, at = add(add(c.foot, way, 0.5), side, a * 0.6), go = add(add(mul(way, v * (0.3 + 0.5 * next())), side, a * 2), [0, 1, 0], 1.2 + 2 * next())
-    if (next() < 0.35 || !g.many) crumb(t, w, here, add(at, [0, 1, 0], 0.08), go, next)
-    else throws(t, w, here, add(at, [0, 1, 0], 0.06), go, 0.02 + 0.06 * next() ** 2, pick(g.grains, next), g.kind, 4, next)
+    if (next() < 0.16) curl(t, w, here, add(at, [0, 1, 0], 0.08), go, next)
+    else if (g.many) throws(t, w, here, add(at, [0, 1, 0], 0.06), go, 0.02 + 0.06 * next() ** 2, pick(g.grains, next), g.kind, 4, next)
   }
 }
 
@@ -209,10 +206,10 @@ export function powders(t: Thrown, p: Step, at: V3, hard: number, next: Next): v
   }
 }
 
-/** It bursts: crumbs of cheese to all sides. */
+/** It comes down hard: shavings of its wax to all sides. */
 export function bursts(t: Thrown, w: World, p: Step, at: V3, v: V3, many: number, wild: number, next: Next): void {
   const here: Step = { ...p, at: [at[0], Math.min(at[1], p.at[1]), at[2]] }
-  for (let i = 0; i < many; i++) crumb(t, w, here, add(at, [next() - 0.5, next() * 0.5, next() - 0.5], 0.8), [v[0] * 0.5 + (next() * 2 - 1) * wild, v[1] * 0.3 + (0.5 + next()) * wild, v[2] * 0.5 + (next() * 2 - 1) * wild], next)
+  for (let i = 0; i < many; i++) curl(t, w, here, add(at, [next() - 0.5, next() * 0.5, next() - 0.5], 0.8), [v[0] * 0.5 + (next() * 2 - 1) * wild, v[1] * 0.3 + (0.5 + next()) * wild, v[2] * 0.5 + (next() * 2 - 1) * wild], next)
 }
 
 /** What has been said of him (ride/moments.ts) and shows in the ground. */

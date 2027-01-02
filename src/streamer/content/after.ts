@@ -35,6 +35,11 @@ export const ALP_FIRST: readonly string[] = [
   'WHERE ARE WE', 'THE CLOUDS', 'is that the same mouse', 'NAHH LOOK AT IT', 'thats a hen', 'THAT IS A HEN', 'the hen is HUGE', 'its so pretty shut up', 'who painted this',
   'i want to live there', 'no hes just small', 'i can smell the grass', 'Cinema', 'PagMan', 'OOOO', 'everybody be quiet',
 ]
+/** He has jumped as the tab of the wax came round: there is no gap in this cheese, and nothing thunks. */
+export const ALP_SLAP = {
+  warm: ['OOOO', 'IT FLIES', 'WHAT A JUMP', 'AIR CHEESE', 'BIG AIR', 'HE JUMPED ON THE SLAP', 'perfect slap', 'slap. slap. SLAP', 'mouse in space', 'LOOK HOW HIGH', 'a hen just looked up', 'he can see his house', 'the wax held', 'tell my wife i saw this'],
+  cold: ['OOOO', 'nice jump', 'ok that was high', 'high. ok', 'fine. slap', 'i heard it', 'he jumped. the cheese jumped'],
+} as const
 export const ALP_GOAL: readonly string[] = ['ALL OF THEM', 'the whole mountain is ringing', 'my dog left the room', 'WW MOUSE', 'im on a bus and im crying', 'he did it', 'Cinema', 'DING']
 
 /** The shop's page is on the stream. */
@@ -235,7 +240,7 @@ export const AFTER_CLIPS: Readonly<Record<string, readonly string[]>> = {
 }
 
 /** At the foot of the night's slip. */
-export const AFTER_FOOTERS: readonly string[] = ['NO REFUNDS ON CHEESE', "IT'S A WRITE-OFF", 'THE MOUSE THANKS YOU', 'HOLES INCLUDED', 'SEE YOU TOMORROW AT 12 PM']
+export const AFTER_FOOTERS: readonly string[] = ['NO REFUNDS ON CHEESE', "IT'S A WRITE-OFF", 'THE MOUSE THANKS YOU', 'DO NOT EAT THE WAX', 'SEE YOU TOMORROW AT 12 PM']
 
 // ---------- guests ----------
 
@@ -259,7 +264,7 @@ export const NEUTRAL_LINES: readonly NeutralLine[] = [
   { id: 'letgo', text: 'what happens if you let go of everything?', keywords: 'nothing falls feet go', replies: ['he finds his feet. I do not', 'then the stream is over', 'let go of Everett? I never held Everett'], quote: 'i never held everett', chat: ['do it', 'DO IT', 'who is everett'] },
   { id: 'lean', text: 'is he supposed to lean that much?', keywords: 'lean yes good', replies: ['he leans. I lean. everybody leans', 'that is the good lean', 'to CLEAN that much? he is a tidy mouse'], quote: 'he is a tidy mouse', chat: ['im leaning too', 'the whole bus is leaning', 'LEAN'] },
   { id: 'try', text: 'can i try?', keywords: 'try no yes keyboard', replies: ['there is one keyboard and I am holding it', 'you would be better. so no', 'can you FRY? it is cheese. it would melt'], quote: 'it would melt', chat: ['LET THEM TRY', 'he will never let go of it', 'share {ch}'] },
-  { id: 'sound', text: "what's that sound?", keywords: 'sound thunk cheese chair', replies: ['the thunk. there is a piece missing', 'that is my chair', "what's that POUND? two dollars, about"], quote: 'two dollars about', chat: ['THUNK', 'its his chair', 'thunk'] },
+  { id: 'sound', text: "what's that sound?", keywords: 'sound slap wax chair', replies: ['the wax. it slaps once a turn', 'that is my chair', "what's that POUND? two dollars, about"], quote: 'two dollars about', chat: ['it SLAPS', 'its his chair', 'slap'] },
   { id: 'after', text: 'what do you do after this?', keywords: 'this sleep after', replies: ['this', 'sleep. for business reasons', 'after Chris? nobody comes after Chris'], quote: 'nobody comes after chris', chat: ['this', 'he does this', 'more this'] },
   { id: 'name', text: 'does he have a name?', keywords: 'name mouse yes', replies: ['yes. the mouse', 'several. none on paper', 'does he have a GAME? he is IN it'], quote: 'he is in it', chat: ['its the mouse', 'steve', 'HIS NAME IS THE MOUSE'] },
   { id: 'chat', text: 'what does chat think?', keywords: 'chat thinks faster', replies: ['chat thinks FASTER', 'chat does not think. look', 'what does Kat drink? tea. with three sugars'], quote: 'tea with three sugars', chat: ['FASTER', 'we think hes loud', 'mhm'] },

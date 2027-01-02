@@ -12,6 +12,7 @@ import { ALP, crank } from './crank'
 import { level, pass, push, type Wave } from './dsp'
 import { engine } from './engines'
 import { thunkOn, type Under } from './floors'
+import { slapOn } from './slap'
 import { hatsOn } from './hats'
 import { honk } from './horn'
 import { line } from './line'
@@ -70,6 +71,8 @@ const GLAD = new Set(['save', 'hat', 'top', 'won', 'enough', 'race-won', 'lift-r
 const DIPS: Record<string, number> = { land: 0.45, bump: 0.5, crash: 0.7, shot: 0.8, bang: 0.8, splash: 0.6, burst: 0.6, slam: 0.6, thrown: 0.4, off: 0.3, roof: 0.6 }
 /** Seconds he holds his breath after a save, at least and at most: until the beat that lies in between, and if none does, so long. Whoever saves himself again within so many ticks has got used to it. */
 const HELD = { least: 0.44, most: 0.72, else: 0.48, again: 270 }
+/** So many ticks after the water the tab of his cheese still slaps wet. */
+const DRIPS = 150
 /** Eighths of the tune that lie on the singing road (places/ring/song.ts). */
 const ROAD = 32
 /** Whoever stands still so long hears where he is, and nobody plays, until he really sets out: bobbing in a river is no reason to strike up. */
@@ -121,6 +124,8 @@ export function ears() {
   let fell = -1
   let notes = 0
   let coinAt = 0
+  /** When he was last in the water with his cheese. */
+  let dripped = -1e9
   let lastT = 0
   /** How many things have just been hit, and when the last one. */
   let crowd = 0
@@ -139,6 +144,7 @@ export function ears() {
     if (!r || quiet) return
     quiet = true
     r.roll.end(t)
+    r.wax.end(t)
     r.tyre.end(t)
     r.skids.hush(t)
     r.always.hush(t)
@@ -187,6 +193,7 @@ export function ears() {
         zero = now + LEAD - s.tick * DT
         fell = s.fall?.tick ?? -1
         lay = s.ride.kind === 'wheel' ? s.ride.turn : 0
+        dripped = -1e9
       }
       // A run that stands still is a pause.
       if (ticks === 0) {
@@ -263,6 +270,7 @@ export function ears() {
       if (rides !== rode) {
         // Another thing under him: a car that has been deleted makes no noise.
         it.roll.end(t)
+        it.wax.end(t)
         it.tyre.end(t)
         it.skids.hush(t)
         it.always.hush(t)
@@ -337,7 +345,10 @@ export function ears() {
     const down = riding && !r.air
     const v = Math.abs(r.v)
     const dry = 1 - 0.85 * clamp(r.wet)
-    it.roll.on(under, riding ? r.v : 0, down ? dry * (1 + 0.5 * r.danger) : 0, clamp(r.lean, -1, 1) * 0.35, t)
+    // A whole one in wax rolls rounder than one with a hole in it, and quieter (Wheel.tab).
+    const wax = !!r.tab, [bed, quiet] = wax ? [it.wax, 0.7] : [it.roll, 1]
+    bed.on(under, riding ? r.v : 0, down ? quiet * dry * (1 + 0.5 * r.danger) : 0, clamp(r.lean, -1, 1) * 0.35, t)
+    if (r.wet > 0.08) dripped = s.tick
     // It slips when he brakes, or when a bend is too much for it (Wheel.skid).
     // On its side after a fall it drags over the ground (ride/skid.ts).
     const drags = skidOf(s)?.scrapes ?? 0
@@ -357,8 +368,9 @@ export function ears() {
         const edge = Math.max(a, b) * each
         const when = t - dt * clamp((r.turn - edge) / (r.turn - lay))
         const deep = s.place === 'under'
-        const k = 0.5 + 0.3 * clamp(v / 8)
-        it.mx.play(thunkOn(under, Math.abs(b) * 7), when, { kind: 'ground', gain: k * dry, weight: 2.5 })
+        const k = wax ? 0.3 + 0.75 * clamp(v / 9) : 0.5 + 0.3 * clamp(v / 8), nth = Math.abs(b) * 7
+        // (It slaps wet for as long as it drips.)
+        it.mx.play(wax ? slapOn(under, nth, r.wet > 0.02 || s.tick - dripped < DRIPS) : thunkOn(under, nth), when, { kind: 'ground', gain: k * (wax ? 1 - 0.5 * clamp(r.wet) : dry), rate: wax ? 0.96 + 0.1 * clamp(v / 12) : 1, weight: 2.5 })
         for (const h of hatsOn('thunk', s.hats, Math.abs(b))) it.mx.play(h.w, when + (h.after ?? 0), { kind: 'knock', gain: h.gain, rate: h.rate, weight: 0.8 })
         // Under the map it is a hall without walls: it comes back, and back.
         if (deep) for (const i of [1, 2, 3]) it.mx.play(thunkOn(under, Math.abs(b) * 7), when + 0.31 * i, { kind: 'ground', gain: k * 0.5 ** i, low: 2400 / i, pan: i % 2 ? 0.5 : -0.5, weight: 0.4 })
@@ -370,7 +382,7 @@ export function ears() {
       for (let i = Math.abs(step - feet) < 5 ? feet + way : step; way && i !== step + way; i += way) {
         const when = t - dt * clamp((r.turn / (2 * Math.PI) * TURN - i) / (((r.turn - lay) / (2 * Math.PI)) * TURN || 1))
         const x = r.wet < 0.4 ? tread(under, i, v, keys) : null
-        if (x) it.mx.play(x.w, when, { kind: 'ground', gain: x.gain * (0.42 + 0.72 * clamp(v / 9)) * dry, rate: x.rate, pan: (i % 2 ? 0.16 : -0.16) + 0.3 * clamp(r.lean, -1, 1), weight: 0.5 })
+        if (x) it.mx.play(x.w, when, { kind: 'ground', gain: x.gain * (0.42 + 0.72 * clamp(v / 9)) * dry * (wax ? 0.6 : 1), rate: x.rate, pan: (i % 2 ? 0.16 : -0.16) + 0.3 * clamp(r.lean, -1, 1), weight: 0.5 })
         // The other edge of the hole comes down a sixteenth after the first.
         if (!r.whole && ((i % 8) + 8) % 8 === 1) it.mx.play(thunkOn(under, i + 2), when, { kind: 'ground', gain: 0.17 * dry * clamp(v / 6), rate: 1.28, weight: 0.4 })
       }
@@ -390,7 +402,7 @@ export function ears() {
       it.always.coin(0, 0, 0, 0, t)
       if (coin && notes !== rolls.coin) (notes = rolls.coin), it.mx.play(thunkOn(under, 3), t, { kind: 'ground', gain: 0.8, rate: 1.25, weight: 2 })
       // Before it falls over it still rolls, alone.
-      if (f && !coin && f.kind !== 'thrown') it.roll.on(under, f.alone.v, Math.abs(f.thing.v[1]) < 2 ? 0.7 : 0, 0, t)
+      if (f && !coin && f.kind !== 'thrown') bed.on(under, f.alone.v, Math.abs(f.thing.v[1]) < 2 ? 0.7 : 0, 0, t)
     }
     if (coin) coinAt = rolls.yaw
     // One squeak, for ever, and never in time with the tune.

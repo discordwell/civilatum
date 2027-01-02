@@ -1,4 +1,5 @@
 import { game as alp, type Rules } from '../../world/games/alp'
+import { EYES } from '../../world/games/alp/wake'
 import { PRESS } from '../../world/isle/trashkeys'
 import { DOOR } from '../../world/alp/places/yard/stone'
 import { create } from '../../world/ride'
@@ -25,7 +26,7 @@ function heavy(r: Rules, s: State, w: World, i: Input): Input {
  * sleeps through it (the lead, 2027-01-01). Time goes ever more slowly for him before he opens his eyes, and as it should again as soon as all of it is there; no longer than `most` milliseconds, and not at all where no picture
  * has come later than `late`. Whoever touches a key wakes him as ever.
  */
-const NAP = { from: 40, eyes: 82, late: 120, most: 6000, gives: 0.05 } as const
+const NAP = { from: EYES - 44, eyes: EYES - 2, late: 120, most: 6000, gives: 0.05 } as const
 const naps = new WeakMap<State, { last: number; late: boolean; until: number; pace: number }>()
 /** He does, and next to nothing moves: then whatever has still to be built and made ready gets nearly all of each picture's time, and not what is left over. */
 export const sleepsOnNow = (s: State): boolean => sleeps(s) && (naps.get(s)?.pace ?? 1) < 0.5

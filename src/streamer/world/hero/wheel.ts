@@ -34,9 +34,9 @@ import { mouse } from './mouse'
 import { grown } from './splat'
 import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
-import { gives, groundIn, highSeen, turnSeen } from './rolls'
+import { gives, groundIn } from './rolls'
 import { snowOn, standsIn } from './snowed'
-import { needs, overGap, props, reaches, turnsOut } from './over'
+import { turnsOut } from './soles'
 import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
@@ -71,7 +71,7 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number, on?: { 
     const wax = new Array<number>(MIEN).fill(0)
     wax[0] = on?.give ?? 0
     if (tab) {
-      wax[1] = on ? tabLift(turnSeen(tab), tab.v) : 1
+      wax[1] = on ? tabLift(tab.turn, tab.v) : 1
       wax[4] = told(s).hour ?? 0
     }
     bone(m, f, whole ? 'whole' : 'wheel', ...ground, wax)
@@ -131,7 +131,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   const near = eye < 0 ? 1 : -1
   // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 20 degrees to you, and his eyes (`glances`).
   Object.assign(p, { ...FACES.calm, yaw: eye * 0.27, turn: eye * (0.53 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
-  stride(p, s, level ? { ...r, turn: turnSeen(r) } : r, t, drive < 0, level)
+  stride(p, s, r, t, drive < 0, level)
   const soles = [...p.feet] as Pose['feet'], toes = [...p.toes] as Pose['toes']
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
@@ -191,13 +191,6 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
       else recovers(p, age(s, 'up'), eye, 1 - clamp(v * 2))
     }
     lands(p, s)
-    const at = level && !wet && !r.ring ? overGap(r) : null, mine = size * grown(s)
-    if (at !== null && !idles.steps) for (const i of [0, 1] as const) {
-      // Landing or all but over he had both of them beside the gap's edges, in the air.
-      p.feet[i] = mix3(p.feet[i], soles[i], needs(at))
-      p.toes[i] = mix(p.toes[i], toes[i], needs(at))
-    }
-    if (at !== null) reaches(p, at, r, mine, s.gifts?.in ? 0 : (r.radius / mine) * (1 - Math.cos(dipsAt(r.turn) * 0.68)))
   }
   if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
@@ -240,11 +233,11 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   // Out of trouble it snaps upright (ride/body.ts).
   const tilt = leanOf(r)
   // Into the gap it sinks a little, and over what sticks in there it climbs.
-  // On the alp it is heavy: it rests on its two ends, and gives where it stands (rolls.ts). On a wire, in the water and under a coat of snow it does not.
-  const level = !!w.map.level, heavy = level && !s.gifts?.in, give = heavy && !s.rail && !r.wet && !r.snow && !r.air ? gives(s, r) : 0
-  const rim = on ? on.ground * 0.98 : r.radius * (Math.cos(tilt) * (heavy ? highSeen(r) : roundAt(s, r)) + Math.abs(Math.sin(tilt)) * 0.45 - give)
+  // On the alp there is none, and it is heavy: it gives where it stands (rolls.ts). On a wire, in the water and under a coat of snow it does not.
+  const level = !!w.map.level, give = level && !s.rail && !r.wet && !r.snow && !r.air ? gives(s, r) : 0
+  const rim = on ? on.ground * 0.98 : r.radius * (Math.cos(tilt) * roundAt(s, r) + Math.abs(Math.sin(tilt)) * 0.45 - give)
   const has = (bug: string) => s.bugs.includes(bug)
-  const turn = has('cubeWheel') ? tumbled(r) : heavy ? turnSeen(r) : r.turn
+  const turn = has('cubeWheel') ? tumbled(r) : r.turn
   const hub = local(road, [0, has('cubeWheel') ? cubeHigh(r, turn) : rim, 0], 0, tilt)
   // Hard on the ground it gives, a quarter of its height, and swings back past round; and a little under whoever jumps on. On the alp it is a cheese of eight kilos: six parts of a hundred, and never more than nine.
   const dent = poise(s).dent + boarded(s, level), flat = 1 - (level ? 0.08 : 0.25) * dent, fat = 1 + 0.12 * dent
@@ -282,9 +275,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   turnsSlowly(m, s, p)
   levels(p, upright, foot)
   if (level && !r.air && !steps) turnsOut(p)
-  const mine = size * grown(s), paw = level && !r.wet && !r.ring && !s.gifts?.in && !s.act && !planted ? props(r, mine, (r.radius / mine) * (1 - Math.cos(dipsAt(r.turn) * 0.68)), eye) : null
-  // (For it he bends down a little further, from the hips.)
-  if (paw) p.roll -= 0.22 * paw.much
+  const mine = size * grown(s)
   const his = scale(foot, mine)
   if (planted) p.hands = [0, 1].map((i) => mix3(p.hands[i]!, relative(bodyOf(his, p), atIn(his, planted.paws[i]!)), planted.u)) as Pose['hands']
   // First where they should be, then on their way there: neither lies before his face.
@@ -294,7 +285,6 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const goal = p.hands
   trails(m, s, his, p, acts ? 0 : 1 - (planted?.u ?? 0))
   if (free) clears(p, his, shot.at, goal)
-  if (paw) p.hands[paw.paw] = mix3(p.hands[paw.paw], relative(bodyOf(his, p), atIn(his, paw.at)), paw.much)
   seen(m, his, p)
   if (s.lead) {
     // Round by the shorter way.

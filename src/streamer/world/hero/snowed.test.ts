@@ -54,3 +54,13 @@ it('whoever looks at him only in the middle of it, as a film does, finds as much
   expect(later.length).toBeGreaterThan(8)
   expect(Math.max(...later)).toBeLessThan(0.1)
 })
+
+// It had been made for the cheese with a wedge out, and on the whole one that stretch stayed bare (2027-01-02).
+it('lies all the way round, and is torn only where the tab of the wax stands off', () => {
+  const s = begins()
+  for (let i = 0; i < 60 * 20 && (s.ride.snow ?? 0) < THICKEST - 0.001; i++) { step(w, s, { drive: 1 }); snowOn(s) }
+  for (let i = 0; i < 90; i++) { step(w, s, { drive: 1 }); snowOn(s) }
+  const c = snowOn(s)!, bare = Array.from({ length: ROUND }, (_, i) => i).filter((i) => c.data[i * OF]! < 0.01)
+  expect(s.ride.snow).toBeGreaterThan(THICKEST / 2)
+  expect(bare.every((i) => Math.min(i, ROUND - i) <= 3), bare.join()).toBe(true)
+})

@@ -1,6 +1,5 @@
 // The lamps of the alp at night, in one place: which of them shine on what is in the picture, and how. A lantern is a place: a flame in the middle of a pool of gold, everything round it is lit from there and throws its shadow
 // away from it. Every program of the style `alp` has them, for they are numbers of its block (block.ts) and come with `lamplight` (../shade.ts); by day there are none, and nobody pays for more than one question.
-import { T } from '../../../roll/tuning'
 import { liftsOf, type LiftMe } from '../../isle/lift'
 import type { Lamp, RGB, State, V3, World } from '../../types'
 import type { Skinned } from '../skin'
@@ -36,7 +35,7 @@ float colours_=0.;
 #define MOON_TAKES (alpNight.y*(1.-.7*colours_))
 #endif
 vec3 moonseen(vec3 c, float much){ return much<=0.?c:mix(c,vec3(dot(c,vec3(.18,.7,.12))),min(much*(1.+.7*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))),1.)); }
-/** What stands between a point and the flame nearest to him: he with his cheese, a quarter of it missing, and whoever sits round it. */
+/** What stands between a point and the flame nearest to him: he with his cheese, and whoever sits round it. */
 float thrown_(vec3 p, vec3 to){
   float lit=1., dd=dot(to,to);
   // Most of them have him nowhere near their way to it: then none of what he is made of is asked, and only the others (who come after his ${HIS.length}).
@@ -57,9 +56,8 @@ float thrown_(vec3 p, vec3 to){
     if(abs(q.z)>.56||dot(q.xy,q.xy)>1.1){
       float s=abs(d.z)<1e-4?1e-4:d.z, a=(-.5-q.z)/s, b=(.5-q.z)/s, t0=max(min(a,b),.01), t1=min(max(a,b),.99);
       if(t0<t1){
-        float near_=clamp(-dot(q.xy,d.xy)/max(dot(d.xy,d.xy),1e-5),t0,t1), in_=-9., wide=.02+${float(FLAME / 1.3)}*near_;
-        for(int i=0;i<3;i++){ vec2 x=q.xy+d.xy*(i==0?near_:i==1?t0:t1); in_=max(in_,min(1.-length(x),dot(vec2(abs(x.x),x.y),vec2(${Math.cos(T.wedge).toFixed(4)},${Math.sin(T.wedge).toFixed(4)})))); }
-        lit*=1.-smoothstep(-wide,wide,in_);
+        float near_=clamp(-dot(q.xy,d.xy)/max(dot(d.xy,d.xy),1e-5),t0,t1), wide=.02+${float(FLAME / 1.3)}*near_;
+        lit*=1.-smoothstep(-wide,wide,1.-length(q.xy+d.xy*near_));
       }
     }
   }
