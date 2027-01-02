@@ -88,6 +88,12 @@ vec3 threads(vec3 c,vec3 n,vec3 T,vec3 V,float sun,vec3 sky,float t,float own){
   lit+=glow*(.4+.6*sun)*(c*2.4+vec3(.62,.36,.13))*ahead*rim*(.2+2.3*t*t)*sinV*worn_();
   return lit;
 }
+/** The small hollow from which each whisker grows (rootOf in fit.ts). */
+float dimples(vec3 r){
+  float most=0.;
+  for(int i=-1;i<2;i++){ float j=float(i), m=1.-abs(j); most=max(most,spot((vec2(r.y,abs(r.z))-vec2(.045*j-.235,.274+.03*m))*64.)); }
+  return most*smoothstep(.5,.6,r.x);
+}
 /** How his own shape keeps the sky off him. */
 float nook(vec3 r){
   if(K==Face||K==Lid){
@@ -385,8 +391,8 @@ void main(){
       run=safe(comb+cross(n,comb)*(hair.g-.45)*.7+n*(h-.4)*.5);
       hang=safe(n+cross(n,run)*(hair.r-.45)*.5);
       float ao=nook(rest_);
-      if(K==Lid) c*=mix(.16,1.,smoothstep(.1,.32,detail.y))*(1.-.45*smoothstep(.5,1.,detail.y));
-      if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x);
+      if(K==Lid) c*=mix(abs(detail.x)>1.5?.55:.16,1.,smoothstep(.1,.32,detail.y))*(1.-.45*smoothstep(.5,1.,detail.y));
+      if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x)*(1.-.4*dimples(rest_));
       c=mix(c,vec3(.33,.24,.16),upon.y*.5*smoothstep(.35,.7,hair.b)*(1.-smoothstep(-.6,.4,n.y)));
       sky_=(dome(hang)*r.a+r.rgb)*ao+lamp_;
       far_=mix(h,.45,.6*under_); own=hair.g; keep=mix(1.,ao,.45);
@@ -482,11 +488,11 @@ void main(){
   if(K==Glass) lit=beaded(n,V,d,sun,r);
   else if(K==Nose) lit=nosed(n,V,d,sun,r,px);
   else if(!lock_&&K==Whisker){
-    // Horn, dark at the root and clear towards the tip: against the sun it is a line of light.
+    // Horn: chestnut at the root and clear towards the tip, lit as the hair it stands in; against the sun it is a line of light. As dark as ink three of them had been strokes of a pen on his cheek (two art directors, 2027-01-01).
     vec3 T=safe(comb), to=safe(cross(T,cross(V,T)));
     float t=fluff.z, ahead=pow(sat(dot(-V,key)*.6+.4),3.);
-    c=mix(vec3(.035,.02,.014),vec3(.5,.42,.33),smoothstep(.1,.8,t));
-    lit=c*(glow*.6*sun+shade)+glow*(.12*pow(sat(dot(to,safe(V+key))),20.)+.95*ahead)*mix(.4,1.,t);
+    c=mix(vec3(.15,.085,.055),vec3(.8,.71,.58),smoothstep(.0,.75,t));
+    lit=c*(glow*.55*sun+(dome(n)*r.a+r.rgb)*.9+lamp_*.8)+glow*(.1*pow(sat(dot(to,safe(V+key))),20.)+.6*ahead)*mix(.25,1.,t);
   }
 
   // ---- what is painted, or as good as that
