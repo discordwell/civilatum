@@ -71,7 +71,9 @@ void main(){
   size*=ear_?1.-smoothstep(.1,.7,seen.z):mix(1.,whose.x>1.5?.8:.24,seen.z);
   // None of them stands right before the lens, for from a metre a daisy is as large as he is; and the nearer one is to it the lower it is, so that in the picture none reaches over the middle of his wheel: what is large and soft there stands in a lower corner. An ear is no beauty from so near, and goes.
   size*=whose.x<.5?mix(.12,1.,smoothstep(2.2,9.,d)):ear_?smoothstep(3.,5.5+.5*tall,d):smoothstep(.9,2.8,d);
-  if(ear_&&size<.04) { none(); return; }
+  // A flower that has become as small as a fifth of itself goes too: what was left of a poppy lay in the turf before the lens as a red scrap.
+  if(whose.x<.5) size*=smoothstep(.15,.36,size);
+  if(whose.x<1.5&&size<.04) { none(); return; }
   if(whose.x<.5&&heart.w>.5) tall=mix(min(tall,max(1.5,eye.y-y+(mix(foot.y,heart.y,.35)-eye.y)*d/max(length(heart.xz-eye.xz),1.))),tall,smoothstep(5.,13.,d));
   tall*=(whose.x>1.5?1.:size)*opened;
   // But it floats on the turf there, and does not go down into it: blades had come through its petals.
