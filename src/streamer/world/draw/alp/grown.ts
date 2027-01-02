@@ -19,7 +19,7 @@ const HOW: Readonly<Record<Kind, readonly [thin: number, wax: number, wet: numbe
   lettuce: [1, 0.3, 0.5, 0], cabbage: [0.4, 0.22, 0.42, 0], pumpkin: [0.85, 0.06, 0.14, 0.9], bean: [0.95, 0.1, 0.16, 0.2], jagged: [0.75, 0.16, 0.3, 0.5], broad: [0.8, 0.06, 0.12, 0.8], feather: [0.9, 0.1, 0.2, 0.2], blade: [0.8, 0.14, 0.14, 0.1],
   petal: [0.95, 0.1, 0.1, 0], blossom: [0.9, 0.14, 0.05, 0.1], trumpet: [0.95, 0.12, 0.2, 0.3],
   stalk: [0.3, 0.1, 0.12, 1], berry: [0.35, 1, 0.34, 0], gourd: [0.06, 0.5, 0.2, 0], root: [0.12, 0.3, 0.2, 0], heart: [0, 0.03, 0, 0.3], pod: [0.6, 0.2, 0.12, 0.5], drop: [1, 1, 0, 0], husk: [0.5, 0.5, 0.05, 0.1], earth: [0, 0.03, 0, 0],
-  felt: [0.12, 0.02, 0, 1], sacking: [0.25, 0.03, 0, 0.7], plume: [0.1, 0.42, 0, 0.35], tin: [0, 1, 0.3, 0],
+  felt: [0.12, 0.02, 0, 1], sacking: [0.25, 0.03, 0, 0.7], plume: [0.1, 0.42, 0, 0.35], tin: [0, 1, 0.3, 0], vane: [0.8, 0.05, 0, 0.5],
 }
 const table = (of: (k: Kind) => readonly number[], wide: number): string => `vec${wide}[${names.length}](${names.map((k) => `vec${wide}(${of(k).map((v) => v.toFixed(3)).join()})`).join()})`
 
@@ -262,6 +262,12 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
     c=mix(c,c*2.2+.015,shaft*.7);
     c+=vec3(.02,.05,.13)*pow(1.-max(dot(-way,n),0.),2.);
     tilt.y=.12*sin(s*6.2832)*(1.-smoothstep(.2,.6,w));
+  }else if(kind==VANE_){
+    // What a hen has lost: barbs side by side, each row of its net one of them, and lighter and darker ones among them.
+    float s=uv.y*44., w=fwidth(s), barbs=cos(s*6.2832)*(1.-smoothstep(.2,.6,w));
+    c*=1.+(.07*barbs+.1*(blotted(vec2(uv.y*5.3,uv.x*.12)+own_).g-.5))*near_;
+    tilt.y=.1*sin(s*6.2832)*(1.-smoothstep(.2,.6,w))*near_;
+    thin*=mix(.55,1.,smoothstep(.02,.2,abs(uv.x)));
   }else if(kind==TIN_){
     // Zinc that has stood in the rain for thirty years: flowers of crystal, white bloom, and rust that has begun at the seams.
     vec4 z0=rolled(floor(q*1.7+vec2(a.r,a.g)*2.4));
