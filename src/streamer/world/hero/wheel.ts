@@ -12,6 +12,7 @@ import { drawStuck, roundAt } from '../isle/pocket/draw'
 import { bodyOf as poise, leanOf } from '../ride/body'
 import { cocked, glint } from './glint'
 import { SAID } from '../ride/moments'
+import { lifted, rollsAt } from '../ride/rails'
 import { leads, restOf } from '../ride/regard'
 import { ringSeen } from '../ride/water'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
@@ -36,7 +37,7 @@ import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
 import { gives, groundIn } from './rolls'
 import { snowOn, standsIn } from './snowed'
-import { freesChin, turnsOut } from './soles'
+import { carried, freesChin, paces, turnsOut } from './soles'
 import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
@@ -126,12 +127,13 @@ function asks(p: Pose, s: State) {
 
 /** How he holds himself on top of the cheese, one thing over the other. What comes back: paws that have to be where they are, and what else his idea wants. */
 function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: number, foot: Frame): Idles {
-  const t = s.tick / 60, v = Math.abs(r.v)
-  const { drive } = s.input, level = !!w.map.level
+  const t = s.tick / 60, v = Math.abs(r.v), level = !!w.map.level
+  // In a lift there is nothing to push against.
+  const drive = level && lifted(w, s) ? 0 : s.input.drive
   const near = eye < 0 ? 1 : -1
   // Three quarters of his face, so that one sees what he feels while he watches the road; from there it is another 20 degrees to you, and his eyes (`glances`).
   Object.assign(p, { ...FACES.calm, yaw: eye * 0.27, turn: eye * (0.53 + 0.035 * Math.sin(t * 1.1) + 0.025 * Math.sin(t * 2.7)), gaze: [6, 0.8, 0] })
-  stride(p, s, r, t, drive < 0, level)
+  const gait = level ? paces(p, s, r, t, drive < 0) : stride(p, s, r, t, drive < 0)
   const soles = [...p.feet] as Pose['feet'], toes = [...p.toes] as Pose['toes']
   p.cock += 0.05 * Math.sin(t * 1.7)
   p.nod += 0.05 * Math.sin(t * 1.3 + 1)
@@ -196,6 +198,8 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   glances(p, s, r, eye)
   if (level && !r.air && !idles.steps && !wet) thinks(p, s, r, eye, pitch, foot)
   welcomes(p, s, r, eye)
+  // Last of all: whatever is on his mind, his steps go through all of him.
+  if (gait && !r.air && !r.hurries && !s.fall && !wet && !idles.steps) carried(p, gait, v, (1 - ease(r.danger * 7)) * (1 - ease(r.crouch * 2)) * ease((age(s, 'land') - 10) / 12))
   return idles
 }
 
@@ -229,6 +233,8 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     const aside = slowly(m, s, 'ledge', s.rail || r.wet ? 0 : inward(w, r), 0.03)
     if (aside) r = { ...r, at: [r.at[0] + Math.sin(r.yaw) * aside, r.at[1], r.at[2] + Math.cos(r.yaw) * aside] }
   }
+  // So fast his feet have to go as it rolls under them, and not as fast as he is carried.
+  if (w.map.level && s.rail) r = { ...r, v: rollsAt(w, s, r) }
   const road = ground(r.at, r.yaw, r.up)
   // Out of trouble it snaps upright (ride/body.ts).
   const tilt = leanOf(r)
