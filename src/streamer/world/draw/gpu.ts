@@ -183,7 +183,7 @@ export function firstPictures(gl: GL) {
         for (const what of [gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST, gl.DEPTH_TEST, gl.POLYGON_OFFSET_FILL, gl.SAMPLE_ALPHA_TO_COVERAGE]) gl.disable(what)
         gl.depthMask(true)
         gl.depthFunc(gl.LESS)
-        // (It may have been given up in the middle of a strip: strip.ts.)
+        // (It may have been given up in the middle of a part of the picture.)
         gl.depthRange(0, 1)
         gl.stencilMask(0xff)
         gl.clearStencil(0)

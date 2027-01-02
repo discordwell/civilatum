@@ -1,6 +1,5 @@
 // tsx src/streamer/world/games/alp/free.check.ts [tour] [played] [bells] [hands] [v]     left out: the first three. SAVE=<folder>: all looks as JSON, to lay before and after beside each other.
-// Is he free? The lens as it runs, twice a second and more often where something happens: how much of a circle of 0.8 wheels round his head lies behind something; how near the lens stands to anything there is, whether the painter leaves that out or not; and what the painter has cut off
-// while the rest of it is still there, a stump. `tour`: the ride by itself, 264 s, seed 1, out of which the forty-four pictures are (n is tick 360 n). `played`: W held for eight seconds at four places that two art directors have marked (2027-01-01). `bells`: from two seconds before each of
+// Is he free? The lens as it runs, twice a second and more often where something happens: how much of a circle of 0.8 wheels round his head lies behind something; how near the lens stands to anything there is. `tour`: the ride by itself, 264 s, seed 1, out of which the forty-four pictures are (n is tick 360 n). `played`: W held for eight seconds at four places that two art directors have marked (2027-01-01). `bells`: from two seconds before each of
 // the twelve rings until two and a half after it. `hands`: the three hands of alp/three.ts from twelve places, twenty seconds each. In as many processes as the machine has room for; the first three take half a minute.
 import { spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
@@ -20,9 +19,9 @@ import { game, type Rules } from '.'
 
 const SHAPE = Number(process.env.SHAPE ?? 16 / 9), DEG = 180 / Math.PI, WHEEL = 2
 /** So much of the circle round his head may be behind something, and so near the lens may stand, in metres: a wheel and a half. */
-const LETS = { round: 0.02, near: 1.5 * WHEEL, cut: 0.01 } as const
+const LETS = { round: 0.02, near: 1.5 * WHEEL } as const
 const PLAYED = ['rocks.view', 'hens.in', 'wood.view', 'tree.view'] as const
-interface Look { ride: string; tick: number; who: string; is: string; round: number; by: string; far: number; what: string; cut: number; of: string; out: boolean; x: number; /** Something thin runs on behind his head. */ line: boolean }
+interface Look { ride: string; tick: number; who: string; is: string; round: number; by: string; far: number; what: string; out: boolean; x: number; /** Something thin runs on behind his head. */ line: boolean }
 interface Ridden { looks: Look[]; /** Degrees a second and metres a second, thirty times in each. */ turns: number[]; goes: number[]; /** How often the lens went round to his other side within a second. */ over: string[]; /** How often it has set out for somewhere else, and in how many ticks. */ sets: number; ticks: number; /** How often it was somewhere else all at once. */ cuts: number }
 type Job = { kind: 'tour' | 'played' | 'bells' | 'hands'; id: string; hand?: (typeof HANDS)[number]; seed: number }
 
@@ -82,18 +81,18 @@ if (process.env.RIDER) {
   })))
   if (all.length < jobs.length) console.log(`ONLY ${all.length} OF ${jobs.length} RIDES CAME BACK`)
   const looks = all.flatMap((r) => r.looks), pc = (l: readonly Look[], is: (q: Look) => boolean): string => `${((l.filter(is).length / Math.max(1, l.length)) * 100).toFixed(1)}%`.padStart(7)
-  const head = (q: Look): boolean => q.round <= LETS.round && !q.out, near = (q: Look): boolean => q.far < LETS.near, stump = (q: Look): boolean => q.cut > LETS.cut
-  console.log(`${''.padEnd(22)}looks  head free   lens within ${LETS.near} m   nearer than 1.5   something cut off   he out of it   a line behind his head`)
-  const row = (title: string, l: readonly Look[]): void => { if (l.length) console.log(`${title.padEnd(22)}${String(l.length).padStart(5)}   ${pc(l, head)}          ${pc(l, near)}           ${pc(l, (q) => q.far < 1.5)}             ${pc(l, stump)}        ${pc(l, (q) => q.out)}          ${pc(l, (q) => q.line)}`) }
+  const head = (q: Look): boolean => q.round <= LETS.round && !q.out, near = (q: Look): boolean => q.far < LETS.near
+  console.log(`${''.padEnd(22)}looks  head free   lens within ${LETS.near} m   nearer than 1.5   he out of it   a line behind his head`)
+  const row = (title: string, l: readonly Look[]): void => { if (l.length) console.log(`${title.padEnd(22)}${String(l.length).padStart(5)}   ${pc(l, head)}          ${pc(l, near)}           ${pc(l, (q) => q.far < 1.5)}        ${pc(l, (q) => q.out)}          ${pc(l, (q) => q.line)}`) }
   for (const kind of kinds) { const l = looks.filter((q) => q.ride.startsWith(kind)); row(kind, l); if (kind !== 'tour') for (const id of [...new Set(l.map((q) => q.ride.split(' ')[1]!))]) row(`  ${id}`, l.filter((q) => q.ride.split(' ')[1] === id)) }
   const tour = looks.filter((q) => q.ride.startsWith('tour') && q.tick % 60 === 0)
   if (tour.length) { row('tour, one a second', tour); row('  the forty-four', tour.filter((q) => q.tick % 360 === 0)) }
   const tally = (l: readonly string[]): string => [...l.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<string, number>())].sort((a, b) => b[1] - a[1]).slice(0, 18).map(([k, n]) => `${k.slice(0, 30)} ${n}`).join(' · ') || 'nothing'
-  console.log('\nbefore his head:', tally(looks.filter((q) => q.round > LETS.round).map((q) => q.by)), '\nat the lens:    ', tally(looks.filter(near).map((q) => q.what)), '\ncut off:        ', tally(looks.filter(stump).map((q) => q.of)), '\nwhose lens:     ', tally(looks.filter((q) => !head(q) || near(q)).map((q) => q.who)))
+  console.log('\nbefore his head:', tally(looks.filter((q) => q.round > LETS.round).map((q) => q.by)), '\nat the lens:    ', tally(looks.filter(near).map((q) => q.what)), '\nwhose lens:     ', tally(looks.filter((q) => !head(q) || near(q)).map((q) => q.who)))
   for (const [title, l] of [['turns, degrees a s', all.flatMap((r) => r.turns)], ['goes, metres a s', all.flatMap((r) => r.goes)]] as const) { const a = [...l].sort((p, q) => p - q), at = (u: number): string => (a[Math.min(a.length - 1, Math.floor(a.length * u))] ?? NaN).toFixed(1); console.log(`${title.padEnd(20)} 50% ${at(0.5)}   95% ${at(0.95)}   99% ${at(0.99)}   99.9% ${at(0.999)}`) }
   console.log(`sets out for another place ${((all.reduce((n, r) => n + r.sets, 0) / all.reduce((n, r) => n + r.ticks, 0)) * 3600).toFixed(1)} times a minute, on the tour ${all.filter((r) => r.looks[0]?.ride.startsWith('tour')).map((r) => ((r.sets / r.ticks) * 3600).toFixed(1)).join()}; cuts ${((all.reduce((n, r) => n + r.cuts, 0) / all.reduce((n, r) => n + r.ticks, 0)) * 3600).toFixed(1)} times a minute`)
   console.log('to his other side and back within two seconds:', all.flatMap((r) => r.over).join(' · ') || 'never')
-  const tell = (q: Look): string => `${q.ride.padEnd(20)} ${String(q.tick).padStart(6)} ${q.is.padEnd(6)} ${q.who.padEnd(13)} ${head(q) ? '      free' : q.out ? 'NOT IN IT ' : `HID ${(q.round * 100).toFixed(0).padStart(3)} ${q.by.slice(0, 26)}`}   ${near(q) ? `AT THE LENS ${q.far.toFixed(1)} ${q.what.slice(0, 26)}` : ''}   ${q.line ? 'LINE' : ''}   ${stump(q) ? `CUT ${(q.cut * 100).toFixed(1)} ${q.of.slice(0, 26)}` : ''}`
-  if (v) { console.log(''); for (const q of looks) if (!head(q) || near(q) || stump(q) || q.line) console.log(tell(q)) }
+  const tell = (q: Look): string => `${q.ride.padEnd(20)} ${String(q.tick).padStart(6)} ${q.is.padEnd(6)} ${q.who.padEnd(13)} ${head(q) ? '      free' : q.out ? 'NOT IN IT ' : `HID ${(q.round * 100).toFixed(0).padStart(3)} ${q.by.slice(0, 26)}`}   ${near(q) ? `AT THE LENS ${q.far.toFixed(1)} ${q.what.slice(0, 26)}` : ''}   ${q.line ? 'LINE' : ''}`
+  if (v) { console.log(''); for (const q of looks) if (!head(q) || near(q) || q.line) console.log(tell(q)) }
   if (process.env.SAVE) writeFileSync(process.env.SAVE, JSON.stringify(looks))
 }

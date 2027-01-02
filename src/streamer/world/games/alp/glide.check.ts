@@ -1,6 +1,6 @@
 // tsx src/streamer/world/games/alp/glide.check.ts [film] [rides] [fine] [v] [of=<part of a name>]     left out: both, and five times a second; `fine`: ten times, two minutes. SAVE=<file>: all looks as JSON, to lay before and after beside each other.
 // Does one see the lens at work? Five times a second over the whole film (the ride by itself from the cellar to the next morning, 605 s, seed 1, in PARTS) and over the twelve rides with W held that the art directors look at, twelve seconds each. Three things they ask of it (2027-01-02):
-// nothing is ever half there, neither cut off nor on its way to or from nothing like glass; no cut without a reason: 1.5 s from one to the next, on the same side of the way he rolls, his place in the picture not moved by a third of its width, nothing while he is in the air nor 0.65 s after that;
+// nothing is ever half there, on its way to nothing or back from it; no cut without a reason: 1.5 s from one to the next, on the same side of the way he rolls, his place in the picture not moved by a third of its width, nothing while he is in the air nor 0.65 s after that;
 // and his near eye is sharp, and what lies round it, nose, mouth and the other eye. And what it costs: how much of him is hidden by what stands there whole, and for how long.
 import { spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
@@ -65,8 +65,8 @@ function rides(w: World, job: Job): Ridden {
     }
     was = { e, at, side, who }
     if (t % EVERY || t <= from || r.first || r.title) continue
-    const a_ = drawn(s, e, SHAPE, true), cut = a_.free?.cut ?? 0, fades = a_.fades ?? 0
-    out.looks.push({ ride, tick: t, who, is: s.fall ? 'falls' : s.held || s.hang ? 'held' : 'rides', hid: a_.hid, by: a_.by, half: Math.max(cut, fades), of: cut > fades ? `cut ${a_.free!.of}` : `glass ${a_.pale}`, near: a_.near, what: a_.what, far: a_.free?.far ?? 9, close: a_.free?.what ?? '', ...sharp(w, s, e) })
+    const a_ = drawn(s, e, SHAPE, true)
+    out.looks.push({ ride, tick: t, who, is: s.fall ? 'falls' : s.held || s.hang ? 'held' : 'rides', hid: a_.hid, by: a_.by, half: a_.fades, of: a_.pale, near: a_.near, what: a_.what, far: a_.free?.far ?? 9, close: a_.free?.what ?? '', ...sharp(w, s, e) })
   }
   return out
 }

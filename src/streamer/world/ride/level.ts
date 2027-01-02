@@ -9,7 +9,7 @@ import { clamp, follows, wrap } from './tuning'
 
 // How the eye stands where the map says `level` (MapDef.level: the alp). On the island it is low and looks up at him. Here it is a hand over his eyes and looks down a little: so the horizon is two fifths from the top, his head stands on it, and one sees how far
 // one can see ("the lens looks at the floor", an art director, 2027-01-01). Uphill and down it goes along with the land by a part of it, and where he stands in the picture stays the same (compose.ts). And nothing stands between the two: it looks for a clear view of a box round him, and goes
-// nearer, up or round him for it, whichever is least (`clears`). What is not solid, and what it cannot get round, the painter leaves out (draw/strip.ts).
+// nearer, up or round him for it, whichever is least (`clears`). Nothing is left out for him: what it cannot get round is for glide.ts.
 //
 // ride/eye.ts asks; nothing here is asked by the rules.
 

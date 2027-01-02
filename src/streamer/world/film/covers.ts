@@ -28,9 +28,8 @@ export interface Covered {
   /** How much of the picture is taken by what is just on its way to nothing or back from it, and the largest of that. */
   fades: number
   pale: string
-  /** Asked for it (`free`): how much of a circle of 0.8 wheels round his head is behind something, 0 to 1, and behind what; what is cut off in the picture, with the rest of it still there, as a part of the picture; and how near to the lens the nearest thing is that it does not have behind it, in metres,
-   * whether the painter leaves it out or not. */
-  free?: { head: V3; round: number; by: string; cut: number; of: string; far: number; what: string }
+  /** Asked for it (`free`): how much of a circle of 0.8 wheels round his head is behind something, 0 to 1, and behind what; and how near to the lens the nearest thing is that it does not have behind it, in metres. */
+  free?: { head: V3; round: number; by: string; far: number; what: string }
 }
 /** Metres round his head that are to be free; and how far off the lens one looks for the nearest thing. */
 const CIRCLE = 1.6, ROOM = 6
@@ -95,7 +94,7 @@ export function covers(w: World, game: Game<any>) {
       const u = goes.of(key, m, ...axes, whoseIs(prop), !!prop.one)
       fading(id, m, r * 0.5, u)
       if (u > 0.5) return
-      things.push(Object.assign(thing(), { built: true }))
+      things.push(thing())
     }
     const frame = (f: ArrayLike<number>, i: number): Frame => ({ o: [f[i]!, f[i + 1]!, f[i + 2]!], x: [f[i + 3]!, f[i + 4]!, f[i + 5]!], y: [f[i + 6]!, f[i + 7]!, f[i + 8]!], z: [f[i + 9]!, f[i + 10]!, f[i + 11]!] })
     /** What a sink holds now: whoever is made of bones goes one by one, the rest as it is. */
@@ -120,7 +119,7 @@ export function covers(w: World, game: Game<any>) {
       const near = Math.hypot(...[0, 1, 2].map((k) => Math.max(b.low[k]! - eye.at[k]!, 0, eye.at[k]! - b.high[k]!)))
       if (near > far + PAST) continue
       const o = [0, 1, 2].map((k) => (b.low[k]! + b.high[k]!) / 2) as unknown as V3
-      things.push({ id: `${BUILT}${w.map.places[b.place]?.id ?? b.place}`, data: cornersOf(b), from: 0, to: b.n * STRIDE, each: STRIDE, o, r: Math.hypot(...sub(b.high, b.low)) / 2, built: true })
+      things.push({ id: `${BUILT}${w.map.places[b.place]?.id ?? b.place}`, data: cornersOf(b), from: 0, to: b.n * STRIDE, each: STRIDE, o, r: Math.hypot(...sub(b.high, b.low)) / 2 })
     }
     const stamped = (id: string, prop: Prop, f: Frame): Thing => alone(id, (s) => stamp(s, partOf(prop), f))
     for (const { j, i, r } of yards.get(yard(eye.at[0], eye.at[2])) ?? []) {
@@ -170,13 +169,13 @@ export function covers(w: World, game: Game<any>) {
       hero(one_, s, w, shot)
     }
     const head = free && w.map.level ? framesOf(one_)?.[0]?.o : undefined
-    const { hid, near, round, cut } = whoCovers(eye, things, slab, shape, undefined, head && { o: head, r: CIRCLE }), land = grounded(w, eye.at, slab)
+    const { hid, near, round } = whoCovers(eye, things, slab, shape, head && { o: head, r: CIRCLE }), land = grounded(w, eye.at, slab)
     let [all, most, by, full, what] = [0, 0, '', 0, '']
     for (const [i, n] of hid) { all += n; if (n > most) [most, by] = [n, things[i]!.id] }
     // What a place has built is all in one, walls to both sides of him and the roof, and so is a tunnel: in there he stands free. So with those it is one side of him that counts.
     for (const [i, { left, right }] of near) { const { id, r } = things[i]!, n = id.startsWith(BUILT) || r > ROUND ? Math.max(left, right) : left + right; if (n > full) [full, what] = [n, id] }
     const most_ = (of: Map<number, number>): string => { const [i, n] = [...of].sort((a, b) => b[1] - a[1])[0] ?? [-1, 0]; return n ? things[i]!.id : '' }, sum = (of: Map<number, number>): number => [...of.values()].reduce((a, b) => a + b, 0), close = head ? nearest(eye.at, things, ROOM, unit(sub(eye.aim, eye.at))) : null
-    return { hid: Math.min(1, all + land), by: land > all ? 'the land' : by, near: full, what, fades, pale, ...(head && close && { free: { head, round: sum(round), by: most_(round), cut: sum(cut), of: most_(cut), far: close.far, what: things[close.i]?.id ?? '' } }) }
+    return { hid: Math.min(1, all + land), by: land > all ? 'the land' : by, near: full, what, fades, pale, ...(head && close && { free: { head, round: sum(round), by: most_(round), far: close.far, what: things[close.i]?.id ?? '' } }) }
   }
 }
 const home = ([x, , z]: V3): string => `${Math.round(x)} ${Math.round(z)}`

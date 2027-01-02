@@ -29,13 +29,13 @@ export function outlines(w: World) {
     for (const k of blocks) {
       const { b } = k
       if ((b.there && !b.there(s)) || Math.hypot(...[0, 1, 2].map((i) => Math.max(b.low[i]! - eye.at[i]!, 0, eye.at[i]! - b.high[i]!))) > reach) continue
-      chunks.push({ id: `built in ${w.map.places[b.place]?.id ?? b.place}`, data: (k.data ??= cornersOf(b)), from: 0, to: b.n * STRIDE, each: STRIDE, o: [0, 1, 2].map((i) => (b.low[i]! + b.high[i]!) / 2) as unknown as V3, r: Math.hypot(...sub(b.high, b.low)) / 2, built: true })
+      chunks.push({ id: `built in ${w.map.places[b.place]?.id ?? b.place}`, data: (k.data ??= cornersOf(b)), from: 0, to: b.n * STRIDE, each: STRIDE, o: [0, 1, 2].map((i) => (b.low[i]! + b.high[i]!) / 2) as unknown as V3, r: Math.hypot(...sub(b.high, b.low)) / 2 })
     }
     for (const [j, { prop, at: f, n }] of w.copies.entries()) if (!SOFT.test(prop.id)) for (let i = 0; i < n * 15; i += 15) {
       if (Math.abs(f[i]! - eye.at[0]) > reach + 12 || Math.abs(f[i + 2]! - eye.at[2]) > reach + 12) continue
       const key = `${j} ${i}`
       let c = made.get(key)
-      if (!c) { one.clear(); stamp(one, partOf(prop), { o: [f[i]!, f[i + 1]!, f[i + 2]!], x: [f[i + 3]!, f[i + 4]!, f[i + 5]!], y: [f[i + 6]!, f[i + 7]!, f[i + 8]!], z: [f[i + 9]!, f[i + 10]!, f[i + 11]!] }); made.set(key, (c = Object.assign(chunk(one.data.slice(0, one.n), 0, one.n), { id: prop.id, built: true }))) }
+      if (!c) { one.clear(); stamp(one, partOf(prop), { o: [f[i]!, f[i + 1]!, f[i + 2]!], x: [f[i + 3]!, f[i + 4]!, f[i + 5]!], y: [f[i + 6]!, f[i + 7]!, f[i + 8]!], z: [f[i + 9]!, f[i + 10]!, f[i + 11]!] }); made.set(key, (c = Object.assign(chunk(one.data.slice(0, one.n), 0, one.n), { id: prop.id }))) }
       if (c.r > SMALL && Math.hypot(...sub(c.o, eye.at)) - c.r < reach) chunks.push(c)
     }
     const { long, i } = edges(near, (x1 - x0) / (y1 - y0), chunks, far)
