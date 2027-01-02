@@ -27,7 +27,7 @@ const ALPS: readonly Step[] = [
   { level: 0, samples: 0, scale: 0.5, least: 0.9, mixes: true, fine: 2, much: { plain: 1, seen: 1 } },
   { level: 1, samples: 0, scale: 0.5, least: 0.9, mixes: true, fine: 1, much: { plain: 0.8, seen: 1 } },
   { level: 2, samples: 0, scale: 0.45, least: 0.58, mixes: true, fine: 1, much: { plain: 0.7, seen: 0.8 } },
-  { level: 3, samples: 0, scale: 0.66, most: 1392, fine: 0, much: { plain: 0.6, seen: 0.5 } },
+  { level: 3, samples: 0, scale: 0.62, most: 1296, fine: 0, much: { plain: 0.6, seen: 0.5 } },
 ]
 /** `level`: for whoever makes things easier for a weaker machine, 0 to 3. */
 export interface Step { level: number; samples: number; scale: number; least?: number; most?: number; mixes?: boolean; fine: number; much: { plain: number; seen: number } }

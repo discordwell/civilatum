@@ -42,7 +42,7 @@ const ring = (apart: number, from: number, to: number, blades: number, bent: num
 const HIGH: Rings = [ring(0.38, 0, 11, 6, 6, 1.08, 0.7), ring(0.58, 9, 26, 6, 4, 1.75, 0.9), ring(1.1, 22, 66, 6, 2, 3.5, 1.6), ring(2.4, 56, 170, 7, 1, 7.5, 3.2), ring(4.2, 145, 460, 7, 1, 11, 5.4)]
 const TURF: Rings = [ring(0.17, 0, 6, 6, 4, 1.18, 0.3), ring(0.25, 4.8, 11, 8, 2, 1.4, 0.42), ring(0.36, 9, 26, 9, 1, 1.9, 0.6), ring(0.7, 21, 78, 8, 1, 4.2, 1, 1, 1.1), ring(1.9, 56, 125, 8, 1, 9, 1.9, 1, 1.3), ring(3.7, 104, TUFTS, 8, 1, 12, 3.7, 1, 1.15)]
 /** In no more pieces than so many a blade bends, for each quality: in the two nearest rings of each. */
-const BENT = { high: [[6, 4], [4, 2], [3, 2], [3, 1]], turf: [[4, 2], [3, 2], [2, 1], [2, 1]] } as const
+const BENT = { high: [[6, 4], [4, 2], [3, 2], [2, 1]], turf: [[4, 2], [3, 2], [2, 1], [1, 1]] } as const
 /** How high the joints of a blade in so many pieces lie. They lie closer together towards the tip, where it bends most: so it turns by the same from each to the next (blades.ts, \`curls\`). */
 const jointsOf = (bent: number): number[] => Array.from({ length: bent }, (_, i) => (i / bent) ** 0.8)
 /** How much surface a blade in so many pieces has, of one that is a whole breadth all the way up: a straight one has no belly (\`slim\` in blades.ts). Whoever bends in fewer pieces is broader by as much as it would lose, or the same meadow looked mown. */
@@ -56,8 +56,8 @@ export interface Thins { from: number; to: number; left: number; broad: number }
 export const THINS: readonly { turf: Thins; high: Thins }[] = [
   { turf: { from: 18, to: 36, left: 1, broad: 1 }, high: { from: 16, to: 34, left: 1, broad: 1 } },
   { turf: { from: 18, to: 36, left: 0.5, broad: 1.6 }, high: { from: 16, to: 34, left: 0.5, broad: 1.6 } },
-  { turf: { from: 16, to: 30, left: 0.34, broad: 1.95 }, high: { from: 13, to: 28, left: 0.34, broad: 1.95 } },
-  { turf: { from: 14, to: 26, left: 0.28, broad: 2.2 }, high: { from: 11, to: 24, left: 0.26, broad: 2.2 } },
+  { turf: { from: 16, to: 30, left: 0.32, broad: 1.95 }, high: { from: 13, to: 28, left: 0.32, broad: 1.95 } },
+  { turf: { from: 14, to: 26, left: 0.22, broad: 2.3 }, high: { from: 11, to: 24, left: 0.24, broad: 2.3 } },
 ]
 /** Metres beyond him, three times the width of his wheel, to which everything is there, as long as he is no farther from the lens than that. And the lens for which all of these metres are meant: for a longer one they are more, by how large things are in the picture. */
 const OWN = { round: 8, upto: 26 }, LENS = 0.514
@@ -68,7 +68,7 @@ const GOES = 900
 const FALLEN: readonly (Ring | null)[] = [ring(1.9, 0, 20, 4, 8, 1, 2.4), ring(2.1, 0, 12, 3, 4, 1.2, 2.4), null, null]
 
 /** For each quality: up to how many metres the finest net of a plant is drawn (three wheels at the best, and the second six), the second and the last. */
-export const BLOOM: readonly { near: readonly [number, number, number] }[] = [{ near: [7.8, 16.5, 120] }, { near: [3.5, 12, 120] }, { near: [0, 10.5, 112] }, { near: [0, 8, 100] }]
+export const BLOOM: readonly { near: readonly [number, number, number] }[] = [{ near: [7.8, 16.5, 120] }, { near: [3.5, 12, 120] }, { near: [0, 10.5, 112] }, { near: [0, 7, 80] }]
 /** From so many metres on there are fewer of them, sixteen metres farther no more than that share: the same ones on every machine. */
 const FEWER = { from: 16.5, left: 0.3 }
 /** The far rings of high grass are kept in squares so many times as large. */

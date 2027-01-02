@@ -59,7 +59,7 @@ function set(packed: Uint8Array, d: Float32Array, f: number): Uint8Array {
 }
 /** As if it were so far away: on a weaker machine nothing within three wheels of him gives up a corner, and behind that it begins by and by. The grain of the log he lies down beside had gone in steps, and its light in patches (2027-01-02). */
 const OWN = [18, 40] as const
-const beyond = (far: number): number => far * Math.min(1, Math.max(0, (far - OWN[0]) / (OWN[1] - OWN[0])))
+const away_ = (far: number): number => Math.min(1, Math.max(0, (far - OWN[0]) / (OWN[1] - OWN[0]))), beyond = (far: number): number => far * away_(far)
 /** Milliseconds of a picture that go into them on a weaker machine, for as long as one is missed: it has no moment to spare, and needs them most of all. */
 const AT_ONCE = 4
 /** Such a part of its surface a thing has to keep: of wire netting whose corners become one there is soon only a fifth, and what is left is torn. */
@@ -857,7 +857,8 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
             const dx = x - eye[0], dy = y - eye[1], dz = z - eye[2]
             const far = Math.sqrt(dx * dx + dy * dy + dz * dz)
             if (far > (k.seen || !k.r ? reach : (reach * r) / k.r) + r || !sees(see, x, y, z, r)) continue
-            const soon = (far > blurs ? plain / 2 : plain) * r
+            // (Nor is it drawn in a plainer shape there than in the best picture. By its near end: a root thirty metres long lies beside him with its middle far off.)
+            const eased = leaner && !dark ? 1 - (1 - plain) * away_(far - r) : plain, soon = (far > blurs ? eased / 2 : eased) * r
             let q = 0
             while (far > shapes[q]!.upto * soon) q++
             // Whether it is on this side of where things begin. What is looked at piece by piece may be on both.
@@ -884,7 +885,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
             who[some] = i
             // Which of its shapes; and how lean it may be there, in the metres in which it was drawn.
             let g = 0
-            if (leaner && k.r) for (const grain = (Math.max(least, each * beyond(far)) * k.r) / r; g < FINER.length && FINER[g]! <= grain;) g++
+            if (leaner && k.r) for (const grain = (Math.max(least, each * far * away_(far - r)) * k.r) / r; g < FINER.length && FINER[g]! <= grain;) g++
             if (once && k.once && !fades[some] && (far > APART || far - r >= near)) {
               let less: Leaner | null = null
               for (let h = g; h >= 0 && !less; h--) less = k.once[i - k.from]![q]?.[h] ?? null
