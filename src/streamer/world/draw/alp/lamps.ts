@@ -8,6 +8,8 @@ import { outOfTheWay } from '../way'
 /** So many at once, the nearest to him; the others are points far off. And over how many metres one of them gives way to the next, so that no pool ever goes on or off. */
 export const MOST_LAMPS = 6, MOST_BLOBS = 10
 const YIELDS = 12
+/** And from so far off the pool of one is a point, whoever looks: each point of the picture had asked six flames, and on half of the alp none of them was within a hundred metres. */
+const SEEN = 96
 /** How far its light goes, in metres, and the colour of it: that of a candle as a film shows it. */
 const REACH = 17, CANDLE: RGB = [1, 0.52, 0.16]
 /** How soon it grows weaker: a part for each square metre. In nature that would be five times as much, and on a film the pool would be a white spot with nothing round it. And how far round a thing it reaches, for the lit haze comes from all sides. */
@@ -156,11 +158,11 @@ export function lampsOf(w: World, s: State): readonly Lamp[] {
   for (const a of w.actors) {
     const me = s.cast[a.id]
     if (!a.lamps || me === undefined || outOfTheWay.has(a.id)) continue
-    for (const l of a.lamps(me, s)) if (l.much > 0.01) near.push([Math.hypot(l.at[0] - x, l.at[2] - z), l])
+    for (const l of a.lamps(me, s)) { const far = Math.hypot(l.at[0] - x, l.at[2] - z); if (l.much > 0.01 && far < SEEN) near.push([far, l]) }
   }
   near.sort((a, b) => a[0] - b[0])
   // The one that comes next has to be able to take the place of any of them without anybody seeing it.
-  const next = near[MOST_LAMPS]?.[0] ?? Infinity
+  const next = near[MOST_LAMPS]?.[0] ?? SEEN
   const all = near.slice(0, MOST_LAMPS).map(([far, l]): Lamp => ({ ...l, much: l.much * Math.min(1, (next - far) / YIELDS) })).filter((l) => l.much > 0.001)
   last = { s, tick: s.tick, all }
   return all

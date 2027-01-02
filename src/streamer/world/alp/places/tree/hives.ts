@@ -10,8 +10,9 @@ import { bell } from '../../bells'
 import { WOOD } from '../../flora/leaves'
 import { BEE } from '../../folk/insects'
 import { looking, Pen, sizedBy } from '../../folk/pen'
+import { hung } from '../../hung'
 import { ALP } from '../../stuff'
-import { cord, skin, stone, timber } from '../yard/form'
+import { cord, flowing, skin, stone, timber } from '../yard/form'
 import { add, clamp, HIVES, mul, sub, unit, type V3 } from './plan'
 import { rings, type Net } from './wood'
 
@@ -307,6 +308,7 @@ export function* hives(site: Site): Generator<void, void, void> {
     cord(s, [add(top, [0, 1, 0], 0.42), top], 0.07, hex(0xa88f63), ALP.rope, 6)
   }, { seen: 260 })
   bell(site, { id: 'hives', at: top, note: 5 })
+  lamp(site)
   const { at, up } = drip(site)
   line = lineOf({ id: HONEY, kind: 'slide', points: at, ups: up, reach: 0 })
   site.actor(sticky)
@@ -315,6 +317,17 @@ export function* hives(site: Site): Generator<void, void, void> {
   site.spot('honey', ...at2(point(ROW_OF[0]!.at + WIDE + 4.6, 2.3, 0)), Math.atan2(ROW[2], -ROW[0]) + 0.24)
   site.spot('hives', ...at2(point(30, 1, 0)), Math.atan2(ROW[2], -ROW[0]))
   site.lens({ id: HONEY, at: point(17, 0, level + 6), half: [9, 14, 9], blend: 0.9, eye: (s, shape) => (s.held === HONEY ? sticks(s, shape) : null) })
+}
+/**
+ * Whoever looks after the bees has hung a lantern on the front corner of the highest hive, an arm's length before its door: from dusk on its light goes flat over the boards down which the honey runs, and into that. Without it he hung on a black box there at night, and the honey was roofing tar (two art directors, 2027-01-02).
+ */
+function lamp(site: Site): void {
+  const y = level + 10.5, at = beside(DEEP + 1.5, y, 1.75), iron = [0.13, 0.12, 0.115] as const
+  site.draw((s) => {
+    cord(s, flowing([beside(DEEP - 0.3, y - 0.5, -0.5), beside(DEEP + 0.4, y + 0.35, 0.35), beside(DEEP + 1.2, y + 0.5, 1.35), beside(DEEP + 1.62, y + 0.2, 1.9), at], 4), 0.1, iron, ALP.iron, 6)
+    cord(s, flowing([beside(DEEP - 0.3, y - 2.1, -0.4), beside(DEEP + 0.5, y - 0.9, 0.5), beside(DEEP + 1, y + 0.44, 1.1)], 4), 0.08, iron, ALP.iron, 6)
+  }, { seen: 200 })
+  hung(site, { id: 'tree.hives.lamp', at, pool: beside(DEEP + 1.5, site.land(at[0], at[2]), 1.75), r: 12 })
 }
 /** From the sunny side, so that one sees the hive from its door to its lid, and the threads against the light. */
 const sticks = (s: State, shape: number) => { const p = s.ride.at, r = shape < 1 ? 13 : 10.5; return { at: add(add(add(p, ROW, r * 0.75), OUT, r * 0.62), [0, 1, 0], 1.6), aim: add(add(p, ROW, -1), [0, 1, 0], 1.2), up: [0, 1, 0] as V3, wide: 0.9, on: add(p, [0, 1, 0], 1) } }

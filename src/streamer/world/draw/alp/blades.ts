@@ -408,7 +408,8 @@ void main(){
   }
 #endif
   // In the pool of a lantern it is green and gold again, for a lamp shows what a thing is (lamps.ts). Between the others its foot stands in the dark there too.
-  if(lamps_>0.) lit+=lanterned(own,sieved(own)*.45,n)*mix(.2+.4*C_a.a,.88,smoothstep(.1,.85,u));
+  // (As bright as all the rest in there it was lemon, for what is very bright goes to yellow on a film, and it outshone him: it is amber, and the brightest thing is he. And it ends sooner than on the path: a breath of orange over blue is mauve.)
+  if(lamps_>0.) lit+=lanterned(own,sieved(own)*.45,n)*vec3(.68,.56,.5)*smoothstep(0.,.9,lamps_)*mix(.2+.4*C_a.a,.88,smoothstep(.1,.85,u));
 #ifndef FALLEN
   // Right under his wheel it is dark at night too, or he had hovered over a silver meadow.
   if(moonlight>0.) lit*=mix(1.,underHim(P),moonlight);

@@ -10,7 +10,7 @@ import { pathOver } from './places/rocks/plan'
 import { ROUND } from './ways'
 import { ALP } from './stuff'
 
-// Whoever lives here has set some lanterns down beside the way home, as large as they are: four metres high for a mouse. By day they stand there with a burnt wick, at dusk they burn low. When the great bell has rung they flare up one after the other, from the cableway down to the yard, and between them glow-worms: so he knows
+// Whoever lives here has set some lanterns down beside the way home, as large as they are: four metres high for a mouse. By day they stand there with a burnt wick, at dusk they burn low. When the great bell has rung they flare up one after the other, from the cableway down to the yard and along the round, and between them sit glow-worms: so he knows
 // where he belongs.
 
 /** One that is there three times, and never two of them in a row: its ring stands up, lies over to one side, or is gone. */
@@ -19,22 +19,42 @@ interface Stand { x: number; z: number; size: number; shape: Shape; yaw: number;
 const stand = (x: number, z: number, size: number, shape: Shape, yaw: number, leans: Stand['leans'], tint: number, stone?: true): Stand => ({ x, z, size, shape, yaw, leans, tint, stone })
 /**
  * Beside the way from the cableway home, in the order in which they go on; the last one stands in the yard, and round it they all sit. Only where the way bends, where it goes down beside it, or where another one leaves it: every twenty metres
- * had been a street, and five of them in one picture (an art director, 2027-01-01). From each one sees the next, sixty metres at the most.
+ * had been a street, and five of them in one picture (an art director, 2027-01-01). From each one sees the next.
  */
-const STAND: readonly Stand[] = [
+const WAY_HOME: readonly Stand[] = [
   stand(247, -262, 1, 0, 0.4, [0.03, -0.05], 1), stand(228, -318, 0.95, 1, 2.1, [-0.06, 0.07], 1.08), stand(168, -322, 1.04, 0, 4.4, [0.08, 0.03], 1.16), stand(140, -307, 0.93, 2, 1.2, [-0.03, -0.08], 1),
   stand(98, -285, 1.05, 1, 5.3, [0.05, 0.06], 0.82), stand(64, -238, 0.96, 0, 3.1, [0.02, -0.03], 1.08, true), stand(63, -196, 1.03, 2, 0.2, [0.07, 0.1], 1.16), stand(38, -180, 0.94, 1, 4, [-0.09, 0.02], 1),
-  stand(13, -142, 1.02, 0, 2.6, [0.04, 0.11], 0.82), stand(46, -102, 0.97, 2, 5.9, [-0.05, -0.04], 1.08), stand(78, -58, 1.05, 1, 1.7, [0.1, -0.03], 1), stand(75, -30, 0.95, 0, 0.9, [-0.04, 0.08], 1.16),
+  stand(46, -102, 0.97, 2, 5.9, [-0.05, -0.04], 1.08), stand(78, -58, 1.05, 1, 1.7, [0.1, -0.03], 1), stand(75, -30, 0.95, 0, 0.9, [-0.04, 0.08], 1.16),
   stand(71, 16, 1.01, 1, 3.5, [0.02, -0.1], 1.08), stand(50, 60, 0.96, 0, 5, [-0.02, 0.03], 1),
 ]
+/**
+ * And along the round where it leaves that way: from the high meadow through the wood, down past the tree and the hives, along the western rim and past the hens, one about every fifteen wheels and one in each bend, on the side from which one sees him. The ride by itself goes there
+ * from dusk to morning, and so does whoever goes on after the feast: the nearest lantern had been sixty to two hundred metres off, and the night was one blue for a minute and a half (two art directors, 2027-01-02).
+ */
+const ROUND_HOME: readonly Stand[] = [
+  stand(-85.8, -187.6, 1, 0, 1.3, [0.04, 0.05], 1.08), stand(-123.9, -169.5, 0.95, 2, 3.7, [-0.05, 0.04], 1), stand(-165.6, -160.6, 1.04, 1, 0.6, [0.03, -0.07], 1.16), stand(-211.3, -159.5, 0.97, 0, 2.9, [0.07, 0.02], 0.9),
+  stand(-243.8, -153.4, 1.02, 2, 5.1, [-0.04, -0.06], 1.08), stand(-264.6, -110.1, 0.94, 1, 2.2, [0.06, 0.06], 1), stand(-238, -90.2, 1.03, 0, 4.7, [-0.03, 0.09], 1.16), stand(-241.3, -62.2, 0.96, 2, 0.1, [0.05, -0.04], 0.86),
+  stand(-230.4, -11.4, 1.05, 1, 3.3, [0.02, 0.08], 1.08), stand(-246.8, 23.8, 0.95, 0, 5.7, [-0.07, 0.03], 1), stand(-256.3, 60, 1.01, 2, 1.8, [0.06, -0.05], 1.16), stand(-234.7, 84.7, 0.98, 1, 4.2, [-0.02, 0.07], 1),
+  stand(-225.5, 117.4, 1.04, 0, 0.9, [0.08, 0.01], 0.88), stand(-202.8, 147.8, 0.95, 2, 2.6, [-0.05, -0.05], 1.08), stand(-160.3, 156.3, 1.02, 1, 5.4, [0.03, 0.1], 1),
+]
+/** And one beside each of the two tracks that go off it, to the tree and to the honey: whoever comes by there sees where they go. */
+const ASIDE: readonly Stand[] = [stand(-207.3, -50.1, 0.96, 1, 3.9, [-0.04, 0.05], 1), stand(-184, 13, 1, 0, 2.2, [0.05, 0.06], 1.08)]
+const STAND: readonly Stand[] = [...WAY_HOME, ...ROUND_HOME, ...ASIDE]
+/** The stretch of the round along which that second row stands. */
+export function wayOut(): readonly V3[] {
+  const near = ({ x, z }: Stand): number => ROUND.points.reduce((m, p, i, all) => (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(all[m]![0] - x, all[m]![2] - z) ? i : m), 0)
+  return ROUND.points.slice(near(ROUND_HOME[0]!), near(ROUND_HOME.at(-1)!))
+}
 /** The same without their size: low grass round each. (Not among the rocks: nothing is higher there, and at the foot of the snow it is brown.) */
 export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.filter(({ z }) => z > -285).map(({ x, z }) => [x, z])
 /** Where they come together at home, and the way that is open: a place says it with `yard.feast`. */
 export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [22, heightAt(w.land, 22, 82), 82], yaw: -Math.PI / 2 }
 /** The flat stone under one of them, half of it. */
 const STONE: V3 = [1.7, 0.5, 1.4]
-/** Ticks after the great bell at which the first one goes on, and from one to the next. */
-const FIRST = 300, EACH = 34
+/** Ticks after the great bell at which the first one goes on, and from one to the next. Where the way home comes to the round the others begin, westward, and both rows run on at the same time; the one in the yard is the last of its own. */
+const FIRST = 300, EACH = 36, FORK = 6, HASTE = 0.55
+/** Which of them it is in that order; and after all of them the one at home. */
+const TURN: readonly number[] = [...WAY_HOME.map((_, i) => i), ...ROUND_HOME.map((_, i) => FORK + HASTE * (i + 1)), ...ASIDE.map((_, i) => FORK + HASTE * (8.5 + 1.5 * i)), WAY_HOME.length]
 const between = (a: number, b: number, v: number): number => Math.max(0, Math.min(1, (v - a) / (b - a)))
 /** How far the wicks are turned up before the great bell has rung: at dusk somebody has gone round and lit them, and they burn low. Dark at alpenglow, and without a flame at night, they had been forgotten things (an art director, 2027-01-01). */
 const LOW = 0.62
@@ -43,7 +63,7 @@ function burns(s: State, i: number): number {
   // In the morning somebody has put them out, and at night they burn in any case.
   const e = told(s).eve, hour = told(s).hour ?? 0, dusk = LOW * between(0.645 + 0.03 * dice(i), 0.69, hour) + (1 - LOW) * between(0.8, 0.9, hour)
   // When the great bell has rung they flare up one after the other.
-  const on = Math.max(dusk, !e || !lit(s) || e.is === 'night' ? 0 : e.is === 'rings' ? between(0, 40, s.tick - e.tick - FIRST - i * EACH) : 1)
+  const on = Math.max(dusk, !e || !lit(s) || e.is === 'night' ? 0 : e.is === 'rings' ? between(0, 40, s.tick - e.tick - FIRST - TURN[i]! * EACH) : 1)
   return on * (0.93 + 0.05 * Math.sin(s.tick * 0.21 + i * 2.1) + 0.03 * Math.sin(s.tick * 0.53 + i))
 }
 
@@ -65,7 +85,7 @@ const lantern = (shape: Shape, plain: boolean) => (s: Sink): void => {
   const over = shape ? 1.78 : 0, [c, d] = [Math.cos(over), Math.sin(over)]
   tube(s, Array.from({ length: round + 1 }, (_, i) => { const a = (i / round) * Math.PI, [p, q] = [Math.cos(a), Math.sin(a)]; const w = 0.58 + 0.16 * Math.min(1, q * 2.2); return { o: [p * w, 2.56 + q * 1.38 * c, q * 1.38 * d], x: [p, q * c, q * d], z: [0, -d, c], rx: thick * 0.9, rz: thick * 0.9 } }), { c: TIN, stuff: ALP.iron, segs })
 }
-export const LANTERNS: readonly Prop[] = ([0, 1, 2] as const).map((shape) => ({ id: `alp.lantern.${shape}`, draw: lantern(shape, false), far: lantern(shape, true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TINS[0]!, segs: 8 }), floor: 'metal', seen: 420, lures: true }))
+export const LANTERNS: readonly Prop[] = ([0, 1, 2] as const).map((shape) => ({ id: `alp.lantern.${shape}`, draw: lantern(shape, false), far: lantern(shape, true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TINS[0]!, segs: 8 }), floor: 'metal', seen: 300, lures: true }))
 /** The box it stands in, from its middle, for whoever asks whether it hides him. */
 const HALF: V3 = [0.9, 1.75, 0.9]
 
@@ -95,7 +115,8 @@ const WORMS = 190
 function worms(sink: Sink, s: State, all: readonly V3[], w: World, shot: Shot): void {
   const [x, , z] = s.ride.at
   all.forEach((a, i) => {
-    const b = all[i + 1], much = burns(s, i)
+    // (The one at home is the last of the way home.)
+    const b = i === WAY_HOME.length - 1 ? all[STAND.length] : i >= STAND.length - 1 - ASIDE.length ? undefined : all[i + 1], much = burns(s, i)
     if (!b || much < 0.05 || Math.min(Math.hypot(a[0] - x, a[2] - z), Math.hypot(b[0] - x, b[2] - z)) > 110) return
     for (let k = 0; k < WORMS / all.length * 2; k++) {
       const own = i * 97 + k * 7, u = dice(own + 1), side = (dice(own + 2) - 0.5) * 9, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
