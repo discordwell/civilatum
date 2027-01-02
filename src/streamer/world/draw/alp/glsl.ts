@@ -102,7 +102,8 @@ float quiet(vec3 P, out float beside){
   beside=dot(off.xz,right);
   float nose=dot(vec2(cos(tide.z),-sin(tide.z)),right);
   // (Wider and deeper where one looks into the sun: he has his shade side to us there, and all that stands behind him burns.)
-  float sunny_=pow(max(dot(u,key)/max(length(u),.01),0.),3.);
+  float sunny_=max(dot(u,key)/max(length(u),.01),0.);
+  sunny_*=sunny_*sunny_;
   vec2 e=vec2((beside-1.3*nose)/(4.5+1.3*abs(nose)),(off.y-.3)/4.5)/(1.+sunny_);
   return (1.-smoothstep(.45,1.,length(e)))*smoothstep(.3,.9,t)*(1.-.6*(1.-sunny_)*smoothstep(2.2,4.6,t))*(1.-smoothstep(0.,.7,discNight.w));
 }
