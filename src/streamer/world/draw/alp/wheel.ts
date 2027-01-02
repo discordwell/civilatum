@@ -1,8 +1,10 @@
+import { WAXED } from './wax'
+
 export const WHEEL = `
 uniform vec3 soleA,soleB,treadA,treadB,palmA,palmB;
 uniform sampler2D paperLabel;
-float took, lent_=1., wax_;
-vec4 mid_, tiny_;
+float took, lent_=1.;
+${WAXED}
 
 vec4 all3(vec3 q,vec3 d){
   vec3 a=d*d;
@@ -33,20 +35,20 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   float aa=clamp(.42*px,.0006,.035), fine=1.-smoothstep(.003,.012,px);
   vec4 big=all3(Q*.57,m), mid=all3(Q*2.3,m), tiny=all3(Q*9.7,m);
   mid_=mid;
+  blot_=big.b;
   tiny_=tiny;
   vec3 round_=safe(vec3(-Q.y,Q.x,0.)), across=cross(round_,m);
   float tread=1.-smoothstep(.21,.425,side);
   float work=smoothstep(.3,.72,big.b*.63+mid.b*.37);
   float polish=tread*(.48+.52*work);
   float age_=sat(mien[1].x);
-  float rub=tread*smoothstep(.68-.18*age_,.76-.18*age_,mid.b+.18*(tiny.b-.5));
+  float rub=.7*tread*smoothstep(.56-.16*age_,.92-.16*age_,.6*mid.b+.5*big.b+.14*(tiny.b-.5));
   float scuff=rub*smoothstep(.52,.84,tiny.r)*fine;
   float mould=(1.-smoothstep(.002,.007+aa,abs(side-.39+.005*(mid.b-.5))))*fine;
   vec2 thumb=printAt(paper-vec2(-.55,.49),fine)+printAt(paper.yx-vec2(.31,.69),fine);
   thumb*=smoothstep(.62,.69,r)*smoothstep(.27,.54,.65*mid.b+.35*big.b);
-  float dent=smoothstep(.66-.085*age_,.785-.09*age_,mid.b)*tread;
-  vec2 beaten=vec2(dFdx(dent),dFdy(dent));
-  float close_=1.-smoothstep(.006,.032,px);
+  // (Broad and shallow, no two alike. Cut out of one tile with a sharp edge each had been the same worm, a dozen of them in rows.)
+  float dent=smoothstep(.5-.07*age_,.86-.09*age_,.55*mid.b+.45*big.b+.25*(big.r-.5))*tread;
 
   vec3 bump=(vec3(big.b,mid.b,big.a)-.5)*vec3(.125,.12,.035)+(tiny.rgb-.5)*.085*fine;
   bump+=across*(.047*thumb.y+.062*mould*face_)+round_*(scuff*.19+.026*thumb.y);
@@ -58,9 +60,12 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   float mirror=.023, glint=.032;
   took=mix(.75*smoothstep(.62,.88,r),1.,tread);
 
+  inSun_=sun*smoothstep(-.1,.45,dot(n,key));
+  bend_=exp(-sq((atan(abs(m.z),length(m.xy))-.82)/.11));
   float edge=r-.62;
-  float label_=1.-smoothstep(-aa,aa,edge);
+  float label_=(1.-smoothstep(-aa,aa,edge))*step(.3,side);
   wax_=1.-label_;
+  paper_=label_;
   if(r<.69){
     vec3 pigments=textureGrad(paperLabel,uv,dx,dy).rgb;
     vec2 roll=paper*mat2(.8,.6,-.6,.8);
@@ -119,11 +124,12 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
     mirror=mix(mirror,.041,strip);
     glint=mix(glint,.05,strip)+.05*wetEdge*pulled;
   }
-  vec3 furrow=(dFdx(P)*beaten.x+dFdy(P)*beaten.y)*(.006*close_/max(px*px,1e-7));
-  vec3 w=safe(n-B*(bump-m*dot(m,bump))+furrow);
+  vec3 w=safe(n-B*(bump-m*dot(m,bump)));
   float fres=1.-sat(dot(w,V));
   rough*=1.-.3*upon.x;
   paints(dye,w,.14+.51*wax_,1.);
+  // (Paper is not yellow: whatever is, is amber in the shade, \`painted\`, and so the label had been.)
+  leafy=.82;
   float edgeLight=fres*fres*sat(.5+dot(w,key))*sat(.5-dot(V,key));
   also_=glow*vec3(.29,.006,.009)*edgeLight*wax_*sun;
   vec3 source=mix(lantern.xyz,wick_.xyz,smoothstep(0.,.1,wick_.w));
@@ -132,23 +138,16 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   // A lantern stands in the wax as a small gold light.
   if(lamps_>0.) also_+=lampshine(w,-V,46.)*.12*wax_*(1.-.6*thumb.x);
   // In the shade it is the light that has gone through the cheese that one sees: under a blue sky it had been putty.
-  also_+=dye*(1.-wax_)*(glow*.13+shade*.1)*vec3(1.15,.8,.34)*(1.-sun*sat(dot(w,key)));
+  also_+=dye*(1.-wax_)*(1.-paper_)*(bright(glow)*.11+bright(shade)*.1)*vec3(1.08,.97,.8)*(1.-sun*sat(dot(w,key)));
   if(moonlight>0.){
-    float arc=pow(sat(dot(w,safe(V+key))),32.);
-    float band=sq(sat(w.y*.73+dot(w,key)*.61));
-    also_+=moonlight*wax_*(glow*vec3(.48,.19,.16)*((.22+.26*sun)*arc+.16*band)+vec3(.048,.001,.002));
+    float line=.8*moonline(w,V)*(.35+.65*sun);
+    paint_*=1.-line;
+    also_+=glow*vec3(.34,.35,.38)*line;
   }
-  shows(reflect(-V,w),rough,mix(mirror,.32,pow(fres,4.))*(1.-.75*rough));
-  flashes(w,rough,glint);
+  shows(reflect(-V,w),rough,mix(mirror,.32*(1.-.85*paper_),pow(fres,4.))*(1.-.75*rough));
+  flashes(w,rough,glint*(1.-.9*moonlight));
 }
 
-vec3 waxen(vec3 lit){
-  vec3 dyed=lit.r*mix(vec3(1.,.046,.06),vec3(1.2,.016,.02),moonlight);
-  return mix(lit,dyed,wax_*(.68+.32*moonlight));
-}
-vec3 dulled(vec3 world_){
-  return mix(world_,bright(world_)*vec3(1.08,.91,.83),.74);
-}
 // Warm contact line under the foot taking the weight. w is the width of two pixels.
 float round_(vec3 at,vec3 along,float wide,vec3 up,float w){
   vec3 v=P-at; float off=dot(v,up), l=max(length(along),.001);

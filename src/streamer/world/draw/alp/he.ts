@@ -533,7 +533,7 @@ void main(){
       float lip=pow(1.-nv,2.)*smoothstep(-.5,.65,dot(n,wick_.xyz));
       lit+=CANDLE_*wick_.w*lip*.5;
     }
-    if(wheel_) lit=waxen(lit);
+    if(wheel_) lit=waxen(lit,looks,r.a);
     lit+=also_;
   }
 
@@ -567,7 +567,7 @@ void main(){
   if(K==Paw) lit*=mix(vec3(1.),vec3(.3,.19,.2),detail.z);
   if(wheel_) lit=lined_(lit*shaded_under(),safe(N),1.5*length(fwidth(P)));
   // And then the moon draws a line round him, on the side it stands on: over his helmet, round his ears, along the rind.
-  if(moonlight>0.&&!lock_&&K!=Glass&&K!=Mouth) lit+=glow*moonlight*(1.-.5*colours_)*(.25+.75*sun)*pow(1.-nv,2.3)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*2.6*(wheel_?.7:K==Tape||K==Hem||K==Badge?.1:1.);
+  if(moonlight>0.&&!lock_&&!wheel_&&K!=Glass&&K!=Mouth) lit+=glow*moonlight*(1.-.5*colours_)*(.25+.75*sun)*pow(1.-nv,2.3)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*2.6*(K==Tape||K==Hem||K==Badge?.1:1.);
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
     float rim=sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
