@@ -137,7 +137,8 @@ export function* staves(site: Site): Generator<void, void, void> {
     for (let i = 0; i < sides; i++) {
       const [a, b] = [i + 0.02, i + 0.98].map((v) => (v / sides) * Math.PI * 2), up = 0.35 * (dice(i) - 0.5), c = each(mix3(SILVER, [0.3, 0.28, 0.2], 0.35), i, 0.2)
       const rows = Array.from({ length: steps + 1 }, (_, k): V3[] => { const u = k / steps, w = wide(u), y = foot + (high + up) * u, p = (ang: number, q: number): V3 => [x + Math.cos(ang) * q, y, z + Math.sin(ang) * q]; return [p(b!, w - 0.02), p((a! + b!) / 2, w + 0.06), p(a!, w - 0.02), p(a!, w - 0.62), p(b!, w - 0.62)] })
-      skin(s, rows, (k) => (k === 0 ? paler(mix3(c, MOSS, 0.4), 0.7) : c), ALP.beam)
+      // (One colour from foot to rim: the painter reads off it whether timber stands in the rain, and a green foot had turned that over in one line right round the barrel, as if it stood behind glass there.)
+      skin(s, rows, c, ALP.beam)
       cap(s, rows[steps]!, [0, 1, 0], mix3(c, HONEY, 0.15), ALP.cut)
     }
   }
