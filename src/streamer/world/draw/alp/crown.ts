@@ -264,6 +264,7 @@ void main(){
   // Once for both, bark and honey: written out in each of them it is twice as long to compile.
   float sun=sunbeam(P,m);
   vec4 r=about(P,m);
+  flamesAt(P);
   if(P_a.w>2.5){
     // Honey is as clear as glass and as brown as the way through it is long: a hand of it is gold, an arm is tea. It is water in how the sky lies on it, and wax in how the light that has got into it comes out again on the other side. Its paint says how much of
     // it there is, in metres; what lies under it, wood or earth; and whether it hangs there as a thread. Nothing in it is uneven: with grain in its skin it had been plastic with dots on it (an art director, twice).
@@ -286,6 +287,9 @@ void main(){
     // The sky on it, faint and warm (as much of it as on water, and blue over gold was mauve), and the sun as one thin line along a thread, one small pool on what lies flat.
     float h_=max(dot(n,halfway(way)),0.);
     lit+=mirrored(reflect(way,n),r,.02)*vec3(1.,.86,.62)*(.03+.38*e*e*e*e*e)+glow*sun*(pow(h_,500.)*4.+pow(h_,90.)*.07);
+    // By the moon it is brown, and only a lantern shows that it is gold: what gets through to the wood and back, light at its edge and dark where it is thick; what stays in it and glows; and the flame that lies in its skin. (Left all its yellow at night it had been a lemon on a blue meadow.)
+    lit=mix(lit,bright(lit)*vec3(1.,.66,.3)*.55,.9*moonlight);
+    if(lamps_>0.) lit+=lanterned(lies_*thin_*mix(.72,.3,smoothstep(.1,.3,path))*(1.-.6*string_)+gold*.12,gold*(1.-exp(-path*7.))*.4,n)+lampshine(n,way,90.)*.5;
     if(gone_>.5) discard;
     color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
     return;
@@ -318,7 +322,6 @@ void main(){
   c=lin(c);
   r.a*=dark*mix(.12,1.,shut);
   sun*=mix(.4,1.,shut);
-  flamesAt(P);
   vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
   // What the leaves over it have let through, and what the grass throws up.
   lit+=c*dark*(shade*vec3(.16,.16,.14)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
