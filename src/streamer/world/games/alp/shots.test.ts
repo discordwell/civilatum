@@ -73,12 +73,14 @@ it('where the jackdaw has a part in a picture she is whole in it, beside him, an
   expect(r.plays).toBeTruthy()
   for (let t = 0; r.plays && t < 60 * 5; t += 3) {
     const her = seesHer(w, s, r), l = new Lens(lens(eyeOf(w, s, 16 / 9, false, (from) => game.eye!(r, s, w, from, 16 / 9)), 1600, 900))
-    if (her) {
+    // (In the tick in which her part begins she may still be where she was, behind the lens: that is not in the picture, and does not count as seeing her either.)
+    const there = her && l.see(her)[2] > 0
+    if (there) {
       const [x, y, far] = l.see(her), side = x < l.see(s.ride.at)[0] ? 1 : -1, b = l.round(her, reach(0.4, 0), standing([0, 0, 0], l.yaw - side * 2))
       expect(inside(x, y, b, 0), `${(t / 60).toFixed(1)} s, at ${x.toFixed(2)}, ${y.toFixed(2)}, ${far.toFixed(0)} m off`).toBe(true)
       expect(meets(x, y, b, his(l, s, 0.5)), `${(t / 60).toFixed(1)} s, him`).toBe(false)
     }
-    looks.push(`${her ? 'her' : ''} ${s.ride.kind === 'wheel' ? s.ride.body?.mind?.who ?? '' : ''}`)
+    looks.push(`${there ? 'her' : ''} ${s.ride.kind === 'wheel' ? s.ride.body?.mind?.who ?? '' : ''}`)
     goes(() => false, 3)
   }
   const sees = looks.findIndex((l) => l === 'her jackdaw'), first = looks.findIndex((l) => l.startsWith('her'))
