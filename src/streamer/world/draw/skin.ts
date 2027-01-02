@@ -1,6 +1,8 @@
 import { grown } from './alp/coat'
 import { pelt } from './alp/pelt'
+import { printedLabel } from './alp/print'
 import type { Worn } from './alp/worn'
+import { roundWax } from './dairy'
 import { down, tufted } from './down'
 import { wool } from './wool'
 import { FLOATS } from '../../deadwatch/ending/mesh'
@@ -12,6 +14,7 @@ import { bindTexture, openTexture, pass, type GL, type Pass } from './gpu'
 import { pattern } from './pattern'
 import { fineEars } from './portrait'
 import { Sculpt } from './sculpt'
+import { SLOTS } from './slots'
 import type { Counted } from './still'
 import { NOTHING } from './surface'
 
@@ -117,7 +120,14 @@ export function skin(gl: GL) {
   /** His ears in finer nets, for each level: they stand against the sky, and one counted their corners. Only on the alp. */
   let hears: { vao: WebGLVertexArrayObject; spans: { start: number; n: number }[]; dispose(): void } | null = null
   /** Only on the alp. */
-  let coat: { fur: WebGLTexture; locks: ReturnType<typeof down> extends Generator<void, infer T> ? T : never } | null = null
+  let alp = false
+  let coat: {
+    fur: WebGLTexture
+    print: WebGLTexture
+    cheese: ReturnType<typeof sewn>
+    wheels: ReturnType<typeof roundWax>[]
+    locks: ReturnType<typeof down> extends Generator<void, infer T> ? T : never
+  } | null = null
   /** How he was in the picture before, by the frames he comes with (they are written anew in place), and in the how manieth that was. */
   const before = new WeakMap<Float32Array, { kind: Model; frames: Float32Array; n: number }>(), bones = new Float32Array(WENT.bones * 12)
   let pictures = 0, since: WebGLTexture | null = null
@@ -182,9 +192,10 @@ export function skin(gl: GL) {
   /** `soft`: what is laid over him when he is there: his whiskers and tufts (1), and all his down (2). */
   function draw(p: Pass, f: Skinned, level: number, cost: Counted, soft: 0 | 1 | 2 = 0, through = false, locks = 0) {
     const model = stock[level]!
-    const { start, n } = model.parts[f.kind]
+    const wax = alp && f.kind === 'whole' ? coat : null
+    const { start, n } = wax ? wax.wheels[level] : model.parts[f.kind]
     posed(p, f)
-    gl.bindVertexArray(model.vao)
+    gl.bindVertexArray(wax ? wax.cheese.vao : model.vao)
     const some = (r: { start: number; n: number }) => {
       if (r.n <= 0) return
       gl.drawElements(gl.TRIANGLES, r.n, gl.UNSIGNED_INT, 4 * r.start)
@@ -261,6 +272,8 @@ export function skin(gl: GL) {
       if (!coat) for (const _ of coats());
       bindTexture(gl, 8, coat!.fur)
       p.int('pelt', 8)
+      bindTexture(gl, SLOTS.label, coat!.print)
+      p.int('paperLabel', SLOTS.label)
       gl.uniform4f(p.at('upon'), on.wet, on.dust, on.chips, on.snow)
       gl.uniform4f(p.at('breeze'), 0.94, 0.34, 0.34, 0)
       return
@@ -281,7 +294,14 @@ export function skin(gl: GL) {
       yield
     }
     hears = { ...sewn(gl, e), spans }
-    coat = { fur, locks: yield* down(gl, m, LOCKS.most, grown) }
+    const print = printedLabel(gl)
+    yield
+    const wheel = new Sculpt(1), wheels = []
+    for (const level of [0, 1, 2]) {
+      wheels.push(roundWax(wheel, level))
+      yield
+    }
+    coat = { fur, print, cheese: sewn(gl, wheel), wheels, locks: yield* down(gl, m, LOCKS.most, grown) }
   }
   /** How many locks lie on him, so large and at such a quality, and how straight they are; and tells the program. */
   function combed(p: Pass, px: number, level: number): number {
@@ -310,6 +330,7 @@ export function skin(gl: GL) {
     },
     /** Who is in this picture. From number `from` on they are he, and his wheel turns so fast (radians a second). */
     fill(all: readonly Skinned[], from: number, whirl = 0, wears?: Worn) {
+      alp = !!wears
       if (wears) on = wears
       turns = Math.abs(whirl)
       figures = all
@@ -446,6 +467,8 @@ export function skin(gl: GL) {
       for (const it of shapes.values()) undone(it)
       shapes.clear()
       coat?.locks.dispose()
+      coat?.cheese.dispose()
+      gl.deleteTexture(coat?.print ?? null)
       hears?.dispose()
       gl.deleteTexture(coat?.fur ?? null)
     },
