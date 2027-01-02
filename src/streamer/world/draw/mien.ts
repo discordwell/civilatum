@@ -37,7 +37,9 @@ float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),.42); }
 /** His muzzle, turned a little more to us than his head is: his nose all the way, his lips half. \`from\`: where that point lies when he does nothing. */
 vec3 cheated(vec3 q,vec3 from){
   float front=smoothstep(.36,.84,from.x);
-${once ? '  // The skin round his nearer eye stays where it is: taken along it had cut across the ball (two art directors, 2027-01-01).\n  front*=mix(1.,smoothstep(.17,.38,length(from-vec3(.508,.004,from.z<0.?-.367:.367))),HIGH_UP);\n' : ''}  return q+front*vec3(-.05*abs(FAR),-DOWN_*mix(.45,1.,smoothstep(-.4,-.14,from.y)),ASIDE);
+${once ? `  // The skin round his nearer eye stays where it is: taken along it had cut across the ball (two art directors, 2027-01-01).
+  front*=mix(1.,smoothstep(.17,.38,length(from-vec3(.508,.004,from.z<0.?-.367:.367))),HIGH_UP);
+` : ''}  return q+front*vec3(-.05*abs(FAR),-DOWN_*mix(.45,1.,smoothstep(-.4,-.14,from.y)),ASIDE);
 }
 /** lower: 1 for what belongs to the jaw. Before his muzzle is turned (cheated below). */
 vec3 felt_(vec3 q,float lower){
