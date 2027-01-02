@@ -215,7 +215,8 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     // Where the lens stands level it stays just where it was when he fell: what `own` is from then on looks at him in another way.
     const from = (w.map.level && stood(w, s, now)) || own
     shows.set(s, { tick: s.tick, eye: from, k: 0, from, fall: -1, held: from.at, off: null, free: 1, hid: 0 })
-    if (!f) return own
+    // (That too, and not his own: for a third of a second it had cut to that, while he tipped over the edge, and then to his face.)
+    if (!f) return from
     c = shows.get(s)!
   }
   if (gone === 0) return c.eye
@@ -227,7 +228,8 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     // He had only just fallen, and hangs there now: it sets out from where it is.
     if (!c.hung) c.k = 0
     if (c.k === 0) {
-      c.from = lastSeen(s) ?? c.from
+      // (What was shown, that is, and not what somebody had asked for.)
+      c.from = (w.map.level && lastLook(s)?.eye) || lastSeen(s) || c.from
       c.goes = round(w, s, him, c.from.at, eye.at, true)
     }
     // Down later than across: so it goes over the edge and not through it.

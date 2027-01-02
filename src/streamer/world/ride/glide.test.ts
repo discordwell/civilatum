@@ -3,6 +3,7 @@ import { game } from '../games/alp'
 import { buildNow } from '../land/build'
 import type { Eye, State, V3, Wheel, World } from '../types'
 import { glides, hiddenFrom } from './glide'
+import { eyeOf } from './eye'
 import { create } from './index'
 import { sightOf } from './sight'
 import { learns } from './softs'
@@ -48,4 +49,16 @@ test('whoever stands behind something is seen again within half a second, and fr
     }
   }
   expect(asked).toBeGreaterThan(3)
+})
+
+const apart = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+// Regression (2027-01-02): off the end of the ridge it had cut to his own lens for a third of a second, and then to his face.
+test('as he tips over an edge one goes on seeing him from where one did', () => {
+  const s = stands('yard.view'), { at, yaw } = s.ride, look = (film: boolean): Eye => { s.tick += 2; return eyeOf(w, s, 16 / 9, false, () => (film ? from(s, 2.2) : null)) }
+  let was = look(true)
+  for (let i = 0; i < 40; i++) was = look(true)
+  const out: [number, number] = [Math.cos(yaw), -Math.sin(yaw)], edge: V3 = [at[0] + out[0], at[1], at[2] + out[1]]
+  s.hang = { tick: s.tick, phase: 'over', since: s.tick, edge, out, deep: 9, in: 3, yaw, v: 2, seen: [edge[0] + out[0] * 3, edge[1] - 1, edge[2] + out[1] * 3], from: { him: [at[0], at[1] + 2.5, at[2]], thing: [at[0], at[1] + 1, at[2]], q: [0, 0, 0, 1] } }
+  s.held = 'hang'
+  for (let i = 0; i < 6; i++) expect(apart(look(false).at, was.at)).toBeLessThan(0.5)
 })
