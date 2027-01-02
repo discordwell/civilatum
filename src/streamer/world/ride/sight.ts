@@ -27,7 +27,19 @@ export type Sight = (a: V3, b: V3) => number
 const big = ([a, b, c]: V3): boolean => a + b + c - Math.max(a, b, c) - Math.min(a, b, c) >= BIG
 const bigLoose = new WeakMap<World, readonly number[]>()
 
+/** A look asks for that five times over (his own lens, whoever lends one, what is shown): on the alp it is found once for each tick in which he is where he is. */
+const found = new WeakMap<State, { tick: number; at: V3; fall: State['fall']; lists: Map<number, Box[]> }>()
 function standing(w: World, s: State, loose: boolean, firm = false): Box[] {
+  if (!w.map.level) return stands(w, s, loose, firm)
+  let all = found.get(s)
+  if (!all || all.tick !== s.tick || all.at !== s.ride.at || all.fall !== s.fall) found.set(s, (all = { tick: s.tick, at: s.ride.at, fall: s.fall, lists: new Map() }))
+  const key = +loose * 2 + +firm, had = all.lists.get(key)
+  if (had) return had
+  const list = stands(w, s, loose, firm)
+  all.lists.set(key, list)
+  return list
+}
+function stands(w: World, s: State, loose: boolean, firm: boolean): Box[] {
   const [x, , z] = s.ride.at
   const near = (o: V3): boolean => Math.hypot(o[0] - x, o[2] - z) < NEAR
   const out: Box[] = []
