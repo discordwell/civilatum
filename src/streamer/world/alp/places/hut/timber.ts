@@ -112,8 +112,8 @@ export function hewn(s: Sink, f: Frame, { half: [l, h, w], c, seed, stuff = ALP.
   cap(s, world[n]!, f.x, end, endStuff)
 }
 /** A trunk that has only lost its bark: from thick to thin, a little crooked, with the stumps of its branches. */
-export interface Round { half: number; r: readonly [number, number]; c: RGB; seed: number; stuff?: number; sides?: number; crook?: number; knots?: number; every?: number; end?: RGB }
-export function pole(s: Sink, f: Frame, { half, r, c, seed, stuff = ALP.beam, sides = 9, crook = 0.3, knots = 5, every = 4, end = mix3(c, CUT, 0.7) }: Round): void {
+export interface Round { half: number; r: readonly [number, number]; c: RGB; seed: number; stuff?: number; sides?: number; crook?: number; knots?: number; /** How far their stumps stand out, in thicknesses; less where somebody has gone over it with the axe. */ proud?: number; every?: number; end?: RGB }
+export function pole(s: Sink, f: Frame, { half, r, c, seed, stuff = ALP.beam, sides = 9, crook = 0.3, knots = 5, proud = 0.42, every = 4, end = mix3(c, CUT, 0.7) }: Round): void {
   const n = Math.max(1, Math.round((half * 2) / every)), rows: V3[][] = []
   const middle = (x: number): readonly [number, number] => [crook * hills(x / 13, seed, 8), crook * hills(x / 13, seed + 9, 8)]
   for (let i = 0; i <= n; i++) {
@@ -133,7 +133,7 @@ export function pole(s: Sink, f: Frame, { half, r, c, seed, stuff = ALP.beam, si
       const b = (j / 9) * Math.PI * 2, side = unit(cross(out, [1, 0, 0])), up = unit(cross(side, out))
       return add(add(add(o, unit(out), far), side, Math.cos(b) * size), up, Math.sin(b) * size)
     })
-    const stump = all(f, [ring(0, k * 0.34), ring(k * 0.42, k * 0.2)])
+    const stump = all(f, [ring(0, k * 0.34), ring(k * proud, k * (proud < 0.3 ? 0.27 : 0.2))])
     skin(s, stump, paler(c, 0.8), stuff)
     cap(s, stump[1]!, unit(sub(stump[1]![0]!, stump[0]![0]!)), end, ALP.cut)
   }
