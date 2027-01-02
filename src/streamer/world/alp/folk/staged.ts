@@ -193,7 +193,7 @@ function acts(p: Play, l: Lens, s: State, { at: to, side, since }: Wish & { is: 
   return shows(p, l, s)
 }
 /** In such a part she looks so far round from straight away, in radians: half across the picture and half to us, so one sees breast, bill, eye and both her wings; and strokes so hard, or she hangs there as on a string. */
-const FACES = 2.38, ACTS = 0.7
+const FACES = 2.18, ACTS = 0.7
 /** She is there, whoever looks, and goes on from there. */
 export function holds(s: State, shot: Shot, foot: V3, yaw: number): void { plays.set(s, { ...anew(s, shot, over(foot), yaw), is: 'sits', seat: foot, shown: s.tick }) }
 /** Nobody has seen her before this picture: she is where she belongs already. */
