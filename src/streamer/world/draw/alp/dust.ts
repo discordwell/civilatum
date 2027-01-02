@@ -178,7 +178,7 @@ void main(){
     float w=A.y*6.283, cs=cos(w), sn=sin(w), soft_=1.1/max(A.w,.8);
     vec2 o=vec2(cs*q.x-sn*q.y,sn*q.x+cs*q.y);
     float r=length(o);
-    // (One looks through its middle; and there is no way from nothing to nothing: one point that is no number, and the whole picture was black from then on.)
+    // (Right in its middle there is no direction to ask for.)
     if(r<.05) discard;
     // Round once and a half, as a shaving does: with one turn and a hole in it it was a small red letter.
     float u=atan(o.y,o.x)/6.2832+.5, turn_=u+clamp(floor((r-.08)/.35-u+.5),0.,1.), half_=mix(.13,.19,turn_*.6), d=(r-.08-.35*turn_)/half_;
