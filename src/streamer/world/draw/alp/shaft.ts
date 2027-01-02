@@ -39,7 +39,7 @@ vec3 spills_(vec3 p, vec3 n){
   float t=clamp(${float(DOOR.in)}-p.z+3.,2.,46.);
   b.x-=k.x*t; b.z=${float(DOOR.in)}-t-p.z;
   float l2=dot(d,d), m2=dot(b,b);
-  return gap.z*wide_*(shade*.9*max(dot(n,d)/sqrt(l2),0.)*9./(30.+l2)+glow*vec3(.5,.42,.32)*max(dot(n,b)/sqrt(m2),0.)*.75/(6.+sqrt(m2)));
+  return gap.z*wide_*(shade*1.1*max(dot(n,d)/sqrt(l2),0.)*9./(30.+l2)+glow*vec3(.5,.42,.32)*max(dot(n,b)/sqrt(m2),0.)*.9/(6.+sqrt(m2)));
 }
 /** How far inside one looks from, 0 to 1. */
 float within_(){ return gap.z*(1.-smoothstep(${float(DOOR.in - 7)},${float(DOOR.in + 1)},eye.z)); }

@@ -433,8 +433,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     vec4 b=alps(T_FIBRE,q.yx,qx.yx,qy.yx,2.6);
     float lift=.62*t.b+.5*(mid.r-.5)+.42*(big.g-.5)+.16*fine, old_=smoothstep(.48,.515,lift), off_=smoothstep(.545,.585,lift), rim=(old_*(1.-old_)+off_*(1.-off_))*4.;
     // (The stone under it is a shade darker and no more: with the relief of a boulder in it each patch was a black blot in the half light, and the brush had combed the whole wall: an art director, 2027-01-01.)
-// Where no lime has held (whoever builds says it by the colour) it is a stone that somebody has struck: broken faces, grit, a vein, and nothing of the brush.
-    float bare_=1.-smoothstep(.5,.58,max(c.r,c.g)*.9+.1*lift);
+// Where no lime has held (whoever builds says it by the colour: it is a fifth less blue than red, and lime a tenth) it is a stone that somebody has struck: broken faces, grit, a vein, and nothing of the brush.
+    float bare_=smoothstep(.12,.18,(c.r-c.b)/max(c.r,.02)+.03*(lift-.5));
     vec3 stone=c*(1.+1.1*(t.b-.5)+.75*fine+.2*(mid.g-.5));
     vec3 col=c*(.97+.1*(b.b-.5)+.34*fine+.2*(mid.g-.5)+.22*(t.b-.5));
     col=mix(col,c*vec3(.95,.9,.79)*(.96+.24*fine+.08*(b.b-.5)),old_);
