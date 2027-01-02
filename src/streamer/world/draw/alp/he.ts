@@ -173,7 +173,9 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   float in_head=smoothstep(.12,.86,dot(d,vec3(.807,0.,d.z<0.?-.59:.59)));
   c=mix(c,pale*mix(vec3(.3,.22,.19),vec3(1.),in_head)*(glow*sun*smoothstep(-.3,.9,dot(n,key))+sky_*r.a+r.rgb+lamp_),white);
   // The lids stand before the sky, and throw a shadow on the ball.
-  float under=-dot(d,lid_.xyz), over=-dot(d,sill_.xyz), lid=smoothstep(.0,.42,under)*mix(.55,1.,smoothstep(.0,.22,over));
+  vec3 hinge=safe(cross(lid_.xyz,sill_.xyz)), brim_=lid_.xyz;
+  { float a=sill_.w*max(0.,1.-sq(dot(d,hinge))); brim_=brim_*cos(a)-cross(brim_,hinge)*sin(a); }
+  float under=-dot(d,brim_), over=-dot(d,sill_.xyz), lid=smoothstep(.0,.42,under)*mix(.55,1.,smoothstep(.0,.22,over));
   c*=.3+.7*lid;
   // What stands in it: sky, clouds, and the sun; sharp, for it is wet.
   float nv=sat(dot(n,V)), fres=.035+.965*pow(1.-nv,5.);

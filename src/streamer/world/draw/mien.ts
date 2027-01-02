@@ -4,7 +4,7 @@ import { LIP } from './portrait'
 
 /** Of the numbers his head brings along (hero/rig.ts `portrait`): where his eyes go, seen from his head, and how far the lower lids are up; brows and lips; ears. */
 export const MIEN = `
-uniform vec4 mien[3];
+uniform vec4 mien[4];
 #define LOOKS mien[0].xyz
 #define LOWS mien[0].w
 #define BROW mien[1].x
@@ -14,6 +14,10 @@ uniform vec4 mien[3];
 #define GRIT mien[2].x
 #define SPLAY mien[2].y
 #define BENDS mien[2].zw
+// On the alp: how much more his right eye is shut than the left one, and how far his mouth is out of sight under his muzzle; and that it is the alp, for his shadow has one program for both (WHERE in fit.ts) and the island's stays as it is.
+#define LATER mien[3].x
+#define TUCKED max(mien[3].y-1.,0.)
+#define HIGH_UP min(mien[3].y,1.)
 // How he is drawn from three quarters (hero/cheat.ts): which eye is the farther one and how much of all that there is, and how far his muzzle goes to the near side and down.
 #define FAR colour.z
 #define ASIDE colour.w
@@ -140,8 +144,13 @@ vec2 lids(float d){
   float shut=clamp(face.x,0.,1.), lower=clamp(LOWS,0.,1.), meet=mix(-.3,.42,lower);
 ${once ? `  // On the alp they go with his eyes, down when he looks down; and under the brow that is up one eye is a little wider than the other.
   float looks_=normalize(LOOKS).y, goes_=.62*clamp(-looks_-.1,0.,.62)*(1.-.8*clamp(face.y*1.6,0.,1.))-.12*clamp(looks_,0.,.5)-.17*WRY*d;
-  return vec2(mix(1.28+.25*face.y+.1*ARCH-goes_,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y+.1*WRY*d,meet+.07,max(lower*.5,shut)));` : '  return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));'}
+  // In a blink the lower one waits, and comes to meet the other only in the last third.
+  shut=clamp(shut+max(d,0.)*LATER,0.,1.);
+  return vec2(mix(1.28+.25*face.y+.1*ARCH-goes_,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y+.1*WRY*d,meet+.07,max(lower*.5,mix(shut,smoothstep(.62,1.,shut),HIGH_UP))));
 }
+/** Half shut the edge of his upper lid is a bow over the ball and no shelf before it (an art director, 2027-01-01): so much higher it stands in the middle than at the corners, in radians. \`a\`: how high it stands. */
+float bowed(float a){ return .3*HIGH_UP*smoothstep(.0,.55,1.3-a)*(1.-smoothstep(.72,.98,clamp(face.x,0.,1.))); }` : `  return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));
+}`}
 /** The two eyes look at one point, and nobody squints: no further out of its socket than an eye goes, and never so far from whoever looks at him that he does not see all of the iris. The farther
  * one is turned 17 degrees more to us than the other, or there would be no white on its outer side. */
 vec3 gazes(Bead e,mat4 f,float d){

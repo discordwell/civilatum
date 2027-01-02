@@ -221,7 +221,7 @@ ${own.lean ? '    feelsFor(q,n);\n' : ''}    if(K==Face){
       float a=mix(l.x,l.y,lower), tilt=-(.1+.34*BROW)*d*(1.-lower)*(1.-.6*face.x);
       // Its corners go under the skin.
       q*=1.-.075*smoothstep(.72,1.,abs(q.z));
-      q.y*=1.-2.*lower; n.y*=1.-2.*lower;
+${own.lean ? '      a+=bowed(a)*(1.-lower)*max(0.,1.-q.z*q.z);\n      q*=1.-.015*HIGH_UP;\n' : ''}      q.y*=1.-2.*lower; n.y*=1.-2.*lower;
       mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a)), lean=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));
       q.xy=turn*q.xy; n.xy=turn*n.xy;
       q.zy=lean*q.zy; n.zy=lean*n.zy;

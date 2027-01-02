@@ -24,8 +24,9 @@ export interface Skinned { kind: Model; frames: Float32Array; mien: Float32Array
 export function skinned(d: Float32Array, i: number, was?: Skinned): Skinned | null {
   const kind = kinds[MARK - d[i + 9]!]
   if (!kind) return null
-  const a = was?.frames ?? new Float32Array(640), mien = was?.mien ?? new Float32Array(MIEN), pale = d[i + FLOATS + 9]!
-  for (let k = 0; k < MIEN; k++) mien[k] = d[i + (2 + Math.floor(k / 3)) * FLOATS + 6 + (k % 3)]!
+  const a = was?.frames ?? new Float32Array(640), mien = was?.mien ?? new Float32Array(16), pale = d[i + FLOATS + 9]!
+  // (The last ones stand beside the fourth number of the bone: hero/bones.ts.)
+  for (let k = 0; k < MIEN; k++) mien[k] = d[i + (k < 12 ? (2 + Math.floor(k / 3)) * FLOATS + 6 + (k % 3) : FLOATS + k - 5)]!
   for (let b = 0; b < counts[kind]; b++, i += 6 * FLOATS) {
     const j = b * 16
     for (let k = 0; k < 3; k++) {

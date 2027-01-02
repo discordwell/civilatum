@@ -13,7 +13,7 @@ PORT vec3 P,N,Q,D,comb,fluff;
 PORT vec4 detail,strand;
 flat PORT int K;
 flat PORT vec4 face, mood; // mood: red in the face, stars before his eyes, the tick, how much the farther eye it is
-flat PORT vec4 looks_, lid_, sill_; // of an eye: where it looks, the plane of the upper lid and of the lower one; and in the fourth numbers how far the light in it has gone
+flat PORT vec4 looks_, lid_, sill_; // of an eye: where it looks, the plane of the upper lid and of the lower one; and in the fourth numbers how far the light in it has gone, and how far the upper lid is bowed
 `
 
 export const SHADED = `
@@ -104,7 +104,7 @@ vec3 tawny(vec3 r,int b,float own,float cream,float along){
 `
 
 /** Whether there is hair at all, and how much of it, for the choice of the roots. */
-const WOOL = new Map<number, number>([[c.Face, 1.25], [c.Coat, 1], [c.Collar, 1.25], [c.Wool, 1.25], [c.Ear, 2], [c.Brow, 5], [c.Cord, 0.8]])
+const WOOL = new Map<number, number>([[c.Face, 1.25], [c.Coat, 1], [c.Collar, 1.25], [c.Wool, 1.25], [c.Ear, 2], [c.Lid, 2], [c.Brow, 5], [c.Cord, 0.8]])
 /** How thick it stands: what is it, on which bone, where in that bone's frame, and how far along a limb or how far out on an ear. */
 export function grown(kind: number, _bone: number, x: number, y: number, z: number, along: number, over = 0): number {
   const much = WOOL.get(kind) ?? 0
@@ -114,6 +114,8 @@ export function grown(kind: number, _bone: number, x: number, y: number, z: numb
     // Round his eyes and on his muzzle it is short, and there are more of them.
     return much * (x > 0.5 || Math.hypot(x - 0.5, y, Math.abs(z) - 0.367) < 0.33 ? 2.1 : 1)
   }
+  // On a lid it is short and stays off its edge.
+  if (kind === c.Lid) return over < 0.3 ? 0 : much
   // Inside an ear is skin. At its root and on its rim there is some.
   if (kind === c.Ear) return over > 0.5 && along < 0.96 ? 0 : much
   // Along the back of his tail it is short and fine, down to the tip.
@@ -222,9 +224,10 @@ const GROWS = `if(locks!=0){
 const ENDS = `
   mood=vec4(colour.y,extra.y,extra.z,hour.z);
   looks_=vec4(gaze,hour.x);
-  if(K==Glass){ Bead e=bead_(sign(point.z)); float a=lids(sign(point.z)).y; sill=-(e.up*cos(a)-e.out_*sin(a)); }
+  float bow_=0.;
+  if(K==Glass){ Bead e=bead_(sign(point.z)); vec2 l=lids(sign(point.z)); bow_=bowed(l.x); sill=-(e.up*cos(l.y)-e.out_*sin(l.y)); }
   lid_=vec4(brim,hour.y);
-  sill_=vec4(sill,0.);
+  sill_=vec4(sill,bow_);
   if(locks!=0){
     // Each lock is lit where it stands, and as a whole.
     // Hair that stands out over his outline is seen from its side: it is lit as what one sees of him there.

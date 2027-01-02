@@ -34,6 +34,14 @@ function blink(tick: number): number {
   return Math.max(lid(at), chance(cell + 0.5) < 0.3 ? lid(at + 15) : 0)
 }
 
+/** On the alp it is a blink of an eye and no shutter: so many ticks to shut (75 ms), to rest (35) and to open (115), and his right eye so much later (12). */
+const BLINKS = { shuts: 4.5, rests: 2.1, opens: 6.9, later: 0.72 } as const
+function blinks(tick: number): number {
+  const cell = Math.floor(tick / 168), at = (cell + 0.12 + 0.72 * chance(cell)) * 168, { shuts, rests, opens } = BLINKS
+  const lid = (from: number): number => { const t = tick - from; return t < shuts ? clamp(t / shuts) : clamp(1 - (t - shuts - rests) / opens) }
+  return Math.max(lid(at), chance(cell + 0.5) < 0.3 ? lid(at + 19) : 0)
+}
+
 /** Which way his eyes go, as his head sees it: straight on, to a place, or to whoever looks at him; whoever stands before him he looks at anyhow, unless he has something else on his mind (`mine`). And they never quite rest: a small
  * jump now and then. */
 function looks(head: Frame, p: Pose, tick: number, foot: Frame | undefined, viewer: V3 | undefined, glance: number): V3 {
@@ -59,12 +67,12 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const box = s && headgear(s) === 'box'
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
   // eek! With all he has: his mouth as wide as it goes, and his eyes shut tight.
-  const cry = s ? cries(s) : 0, shut = Math.max(p.shut, (1 - Math.min(1, p.wide * (p.mine ? 3 : 1))) * blink(tick), 0.94 * cry)
+  const cry = s ? cries(s) : 0, alp = s?.map === 'alp', shutBy = (blink: number): number => Math.max(p.shut, (1 - Math.min(1, p.wide * (p.mine ? 3 : 1))) * blink, 0.94 * cry), shut = shutBy(alp ? blinks(tick) : blink(tick))
   // (With something else on his mind than us he does not blink when he is frightened: half over he had looked sleepy.)
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
   // Alone he is content; when he is frightened that is gone. Whatever else he feels the pose says (faces.ts).
   bone(m, head, kind, shut, p.wide, opens(Math.max(p.mouth, 0.96 * cry), p.pucker), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
-    ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker, p.grit, p.splay, motion.earL, motion.earR,
+    ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker, p.grit, p.splay, motion.earL, motion.earR, alp ? shutBy(blinks(tick - BLINKS.later)) - shut : 0, +alp,
   ])
   const { far, side, down } = cheat(head, viewer)
   bone(m, lid, undefined, p.cheeks, red, far, side)
