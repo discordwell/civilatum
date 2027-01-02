@@ -636,10 +636,11 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       bay(true)
       gl.colorMask(true, true, true, true)
     }
-    if (set.motes && fine > 1 && out('dust')) {
+    // (A weaker machine has no dust in the light. But it has the glow-worms: under the spruces they are what shows the way.)
+    if (set.motes && (fine > 1 || worms.length) && out('dust')) {
       begin(set.motes)
       gl.colorMask(true, true, true, false)
-      drawMotes(gl, set.motes, view, cost, style === 'alp' ? k.alp().swarm(s.ride.at) : undefined, worms)
+      drawMotes(gl, set.motes, view, cost, style === 'alp' ? k.alp().swarm(s.ride.at) : undefined, worms, fine > 1)
       gl.colorMask(true, true, true, true)
     }
     was('he')

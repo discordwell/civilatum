@@ -118,9 +118,9 @@ void main(){
   color=vec4(packed(C.rgb),a);
 }`
 
-/** `swarm`: the gnats of the alp (alp/gnats.ts): where, and how much of them. `worms`: its glow-worms. */
-export function drawMotes(gl: GL, p: Pass, view: View, cost: Counted, swarm?: readonly [number, number, number, number], worms: readonly Worm[] = []): void {
-  const many = MANY + (swarm?.[3] ? GNATS : 0) + worms.length
+/** `swarm`: the gnats of the alp (alp/gnats.ts): where, and how much of them. `worms`: its glow-worms. `dust`: all the rest too, and not they alone. */
+export function drawMotes(gl: GL, p: Pass, view: View, cost: Counted, swarm?: readonly [number, number, number, number], worms: readonly Worm[] = [], dust = true): void {
+  const many = (dust ? MANY + (swarm?.[3] ? GNATS : 0) : 0) + worms.length
   if (swarm) {
     gl.uniform4f(p.at('swarm'), ...swarm)
     p.int('wormy', worms.length)
