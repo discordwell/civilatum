@@ -151,6 +151,21 @@ function lit(site: Site): void {
     },
   })
 }
+/** And from far off, at night: the back of that room in the light of its lamp, and nobody in it. */
+function seenIn(site: Site): void {
+  const [x0, x1, y0, y1] = WINDOWS[0]!, z = 27.5, N = 5
+  site.actor<Record<string, never>>({
+    id: 'hut.seen', at: [(x0 + x1) / 2, 64, 52], wakes: 10, seen: 420, begin: () => ({}), step() {},
+    // And what falls out of both windows on the flowers and the boards of the balcony.
+    lamps: (_me, s) => { const k = Math.max(0, Math.min(1, ((s.night ?? 0) - 0.2) / 0.25)); return k ? WINDOWS.map(([a, b, c]) => ({ at: [(a + b) / 2, c + 3.6, WALL.z - 4.4] as V3, much: 4.5 * k, door: [(a + b) / 2, (b - a) / 2, WALL.z - 0.2] as const })) : [] },
+    draw(_me, sink, s) {
+      const k = Math.max(0, Math.min(1, ((s.night ?? 0) - 0.2) / 0.25))
+      if (!k) return
+      const at = (i: number, j: number): V3 => [x0 - 3 + ((x1 - x0 + 6) * i) / N, y0 - 1 + ((y1 - y0 + 3) * j) / N, z]
+      for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const a = at(i, j), b = at(i + 1, j + 1), far = Math.hypot((a[0] + b[0]) / 2 - LAMP[0], (a[1] + b[1]) / 2 - LAMP[1], 9), e = (k * 70) / (far * far); sink.quad(a, [b[0], a[1], z], b, [a[0], b[1], z], [0, 0, 1], [1.5 * e, 0.78 * e, 0.26 * e], ALP.glow) }
+    },
+  })
+}
 /** What one sees through the open wing: a room of boards, a table, on it a lamp and a cheese under a cloth. */
 export const LAMP: V3 = [-31.8, 64.2, 41.8]
 function room(site: Site): void {
@@ -219,6 +234,7 @@ export function* walls(site: Site): Generator<void, void, void> {
   yield
   room(site)
   lit(site)
+  seenIn(site)
   door(site)
   yield
   // The one to the east, and the hole of the hay loft with its boards.

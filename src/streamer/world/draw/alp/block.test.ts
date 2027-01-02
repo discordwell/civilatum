@@ -21,13 +21,15 @@ it('what the block holds lies where its name says', () => {
   let sent = new Float32Array()
   const gl = { UNIFORM_BUFFER: 1, DYNAMIC_DRAW: 2, getExtension: () => ({}), createBuffer: () => ({}), bindBuffer() {}, bufferData() {}, bindBufferBase() {}, bufferSubData: (_: number, __: number, d: Float32Array) => { sent = d.slice() } } as unknown as GL
   const s = { ride: newWheel({ at: [5, 6, 7], yaw: 0.3 }), fall: null, cast: {} } as unknown as State, air = alpAir(gl), at = places()
-  air.stands(s, [[1, 2, 3, 0.9], [4, 5, 6, 0.8], [7, 8, 9, 0.7]])
+  air.stands(s)
+  air.lamps(0.95, [{ at: [1, 2, 3], much: 0.9 }, { at: [4, 5, 6], much: 0.8, tin: { turn: 0.4, over: 1, under: 2 } }], [], [])
   air.back(0.5, [11, 12, 13])
   air.set(0.95, 10, [0, 30, 0], 1, [0.25, 0.125])
   const has = (name: string, many = 4): number[] => [...sent.slice(at[name]!, at[name]! + many)].map((v) => Math.round(v * 1e3) / 1e3)
   const spots = s.ride.kind === 'wheel' ? standsOn(s, s.ride).flatMap(({ at: [x, , z], long, much }) => [x, z, long, much]) : []
   expect(at.all).toBe(FLOATS)
-  expect(has('alpCandles', 12)).toEqual([1, 2, 3, 0.9, 4, 5, 6, 0.8, 7, 8, 9, 0.7])
+  expect(has('alpLamps', 16)).toEqual([1, 2, 3, 0.9, -9, 0.05, 0, 1e4, 4, 5, 6, 0.8, 0.4, 1, 2, 0])
+  expect(has('alpNight', 1)).toEqual([1])
   expect(has('alpStands', 8)).toEqual(spots.map((v) => Math.round(v * 1e3) / 1e3))
   expect(has('alpEagle')).toEqual([...EAGLE])
   expect(has('alpBack')).toEqual([0.5, 11, 12, 13])

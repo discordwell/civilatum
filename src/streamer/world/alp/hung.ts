@@ -1,6 +1,8 @@
 import { cross, Sink, stamp, unit, type V3 } from '../../deadwatch/ending/mesh'
 import { say } from '../ride/moments'
 import type { Site, State } from '../types'
+import { flameAt } from './hours'
+import { told } from './now'
 import { lantern } from './places/yard/cheeses'
 
 // A stable lantern on a hook: what lights a place under a roof, where no sun gets to. Somebody lights it when it gets dark, or it burns day and night where somebody needs to be warm; nobody has ever seen who. It sways, and his helmet knocks it.
@@ -16,11 +18,14 @@ export interface Hung {
   pool: V3; r: number
   /** How bright it burns, 0 to 1; it goes there by and by. Left out: from dusk on. */
   burns?(s: State): number
-  /** How strong it is, 1 as the yard's two. */
+  /** How strong the pool of it is by day and in the red of the evening, 1 as the yard's two. At night it is the flame itself that lights what is round it. */
   strong?: number
   seen?: number
 }
 interface Sways { much: number; tick: number; /** How far it hangs over, to two sides, and how fast that changes. */ over: [number, number]; v: [number, number]; knocked: number }
+/** So far under the hook its flame is. */
+const FLAME = 2.5
+const flickers = (tick: number, at: V3, much: number): number => 1 - much + much * Math.sin(tick / 7 + at[0]) * Math.sin(tick / 3.1 + at[2])
 const atDusk = (s: State): number => ((s.night ?? 0) > 0.08 ? 1 : 0)
 export function hung(site: Site, { id, at, pool, r, burns = atDusk, strong = 1, seen = 330 }: Hung): void {
   site.actor<Sways>({
@@ -47,11 +52,17 @@ export function hung(site: Site, { id, at, pool, r, burns = atDusk, strong = 1, 
       const y = unit([-me.over[0], 1, -me.over[1]]), x = unit(cross(y, [0.4, 0, 0.92]))
       stamp(sink, made(me.much > 0.05 ? 1 : 0), { o: at, x, y, z: cross(x, y) })
     },
-    lights(me) {
-      if (me.much < 0.05) return []
+    lights(me, s) {
+      const as = 1 - flameAt(told(s).hour ?? 0)
+      if (me.much < 0.05 || !as) return []
       // It is a flame, and never quite still.
-      const k = me.much * strong * (0.92 + 0.08 * Math.sin(me.tick / 7 + at[0]) * Math.sin(me.tick / 3.1 + at[2]))
-      return [{ at: pool, r, high: at[1] - pool[1] - 1.9, hue: [1.1 * k, 0.58 * k, 0.2 * k], air: 0.05 * me.much }]
+      const k = as * me.much * strong * flickers(me.tick, at, 0.08)
+      return [{ at: pool, r, high: at[1] - pool[1] - 1.9, hue: [1.1 * k, 0.58 * k, 0.2 * k], air: 0.05 * as * me.much }]
+    },
+    lamps(me, s) {
+      const as = flameAt(told(s).hour ?? 0)
+      // It swings with what it burns in.
+      return me.much < 0.05 || !as ? [] : [{ at: [at[0] + FLAME * me.over[0], at[1] - FLAME, at[2] + FLAME * me.over[1]], much: 7 * as * me.much * flickers(me.tick, at, 0.05), tin: { turn: Math.PI / 4, over: 0.55, under: 0.95 } }]
     },
   })
 }

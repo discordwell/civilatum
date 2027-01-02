@@ -187,13 +187,15 @@ void main(){
 #else
   float sun=P_s.w;
 #endif
-  vec3 l=lin(c), t=sieved(l)*1.12;
+  flamesAt(P);
+  vec3 own=lin(c), l=moonseen(own,MOON_TAKES), t=sieved(l)*1.12;
   float open_=C_o.a;
   vec3 lit=leafed(l,t,n,way,sun,.3+.7*open_,thin,wax);
   // In a crown the light goes from leaf to leaf: what has been through one lights the next.
   lit+=l*glow*vec3(.42,.5,.13)*(.1+.34*open_)*(.6+.4*n.y);
   // A wet shine of the sky on the upper side, seen flat.
   if(!under){ float e=1.-max(dot(-way,n),0.); lit+=airAt(normalize(vec3(way.x,abs(way.y)*.3+.25,way.z)))*e*e*e*.16*open_; }
+  if(lamps_>0.) lit+=lanterned(own,sieved(own)*thin,n);
   color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
 }`
 
@@ -313,14 +315,14 @@ void main(){
   c=lin(c);
   r.a*=dark*mix(.12,1.,shut);
   sun*=mix(.4,1.,shut);
+  flamesAt(P);
   vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
   // What the leaves over it have let through, and what the grass throws up.
   lit+=c*dark*(shade*vec3(.16,.16,.14)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
   // At its edge against the light, where it is rough, and in the moss.
   float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
-  if(alpCandles[0].w>0.) lit+=candleOn(c,P,n,.45);
-  lit=hazy(lit*besideHisFeet(P,sun)*underHim(P),far,way,P.y);
+  lit=hazy((lit*besideHisFeet(P,sun)+lamplight(c,P,n))*underHim(P),far,way,P.y);
 #ifdef HOLES
   // Where a pixel has one sample only, there is nothing to go thin in: it is there, or it is not; or it is in some of the pictures (steady.ts).
   if(again.z>.5){ if(gone_>0.) partly(1.-gone_); }else if(gone_>.5) discard;
