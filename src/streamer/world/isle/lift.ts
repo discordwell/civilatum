@@ -369,10 +369,9 @@ export function lift(l: Lift): LiftActor {
           me.full = s.tick
           return say(s, 'lift-full', 2, me.at, 1, l.id)
         }
-        const waits = now && crowded(w, s, me)
-        if (now && !waits) return board(me, s, w)
-        // Whoever does not run after him asks again in the next tick.
-        if (waits && boards) return
+        // He stays where he is until it is his turn: running along meanwhile he was between the two of them and whoever looks.
+        if (crowded(w, s, me)) return
+        if (now) return board(me, s, w)
         say(s, 'lift-comes', 2, me.at, 1, l.id)
         return go(me, s, 'comes')
       }
