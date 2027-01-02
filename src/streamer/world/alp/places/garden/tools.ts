@@ -76,7 +76,8 @@ export const weave = (a: number, h: number, off = 0): V3 => [Math.cos(a) * (BOX.
  * A basket, woven from willow, seven metres long; its foot is the origin. Each rod is round and bends round the stakes in one line, goes once round and a little farther, and ends behind a stake; rim and handle are three rods that go round one another. (With a corner at every stake the rods had been sharpened pencils: an art director, 2027-01-01.) `near`: 0 in the hand, 1 from across the path, 2 far away.
  */
 export function basket(s: Sink, near: 0 | 1 | 2): void {
-  const STAKES = 21, rod = (way: (v: number) => V3, r: (v: number) => number, c: RGB, along: number, round: number): void => stalk(s, Array.from({ length: along + 1 }, (_, i) => way(i / along)), r, c, { round, bits: 1, kind: 'husk', blunt: near === 0 })
+  // (An even number, or a rod that has gone round once comes back on the wrong side of each.)
+  const STAKES = 22, rod = (way: (v: number) => V3, r: (v: number) => number, c: RGB, along: number, round: number): void => stalk(s, Array.from({ length: along + 1 }, (_, i) => way(i / along)), r, c, { round, bits: 1, kind: 'husk', blunt: near === 0 })
   if (near) sheet(s, (u, v) => weave(u * Math.PI, v, -0.05), { kind: 'sacking', net: [near === 2 ? 14 : 21, 2], round: true, c: [0.2, 0.14, 0.08] })
   else for (let i = 0; i < STAKES; i++) { const a = ((i + 0.16 * (dice(i) - 0.5)) / STAKES) * Math.PI * 2; rod((v) => weave(a + 0.02 * Math.sin(v * 3 + i), v * 1.03), (v) => 0.088 - 0.02 * v, mix3(BROWN, WICKER, 0.5 * dice(i + 9)), 5, 6) }
   const rows = near === 2 ? 7 : 15
@@ -87,7 +88,7 @@ export function basket(s: Sink, near: 0 | 1 | 2): void {
       return weave(a, (j + 0.55) / rows + 0.006 * Math.sin(a * 3 + j) + 0.012 * v, near === 2 ? 0 : 0.125 * Math.sign(w) * Math.abs(w) ** 0.75 - 0.12 * end)
     }, (v) => thick * (1 - 0.25 * v), mix3(mix3(WICKER, PALE, dice(j * 3)), BROWN, 0.5 * dice(j * 5) ** 2), [105, 54, 20][near]!, [5, 4, 3][near]!)
   }
-  const plait = (h: number, r: number, turns: number, reach: number): void => { for (const k of [0, 1, 2]) rod((v) => { const a = v * Math.PI * 2, t = a * turns + (k / 3) * Math.PI * 2, p = weave(a, h, reach * Math.cos(t)); return [p[0], p[1] + reach * 0.8 * Math.sin(t), p[2]] }, () => r, mix3(WICKER, PALE, 0.35 * k), [84, 52, 20][near]!, [5, 4, 3][near]!) }
+  const plait = (h: number, r: number, turns: number, reach: number): void => { for (const k of [0, 1, 2]) rod((v) => { const a = v * Math.PI * 2, t = a * turns + (k / 3) * Math.PI * 2, p = weave(a, h, reach * Math.cos(t)); return [p[0], p[1] + reach * 0.8 * Math.sin(t), p[2]] }, () => r, mix3(WICKER, PALE, 0.35 * k), [130, 52, 20][near]!, [6, 4, 3][near]!) }
   plait(1.03, 0.115, 13, 0.12)
   if (near < 2) plait(0.02, 0.1, 11, 0.09)
   for (const k of near === 2 ? [0] : [0, 1, 2]) rod((v) => {
