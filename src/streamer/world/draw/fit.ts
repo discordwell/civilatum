@@ -295,10 +295,29 @@ ${own.lean ? '      float down_=lowered(d,f);\n' : ''}      vec3 a=whisker(d,dat
       mat4 lid=pose[1];
       vec3 v=relative(lid,(f*vec4(q,1.)).xyz);
       float reach=sqrt(max(0.,.524-sq(v.x)-sq(max(0.,v.y)*1.17)))+.05+.03*exp(-sq(v.y*14.));
-      float push=reach-abs(v.z)+.32*q.x;
+${own.lean ? `      if(HIGH_UP>.5){
+        // On the alp the helmet bends his ear and does not cut it: of each row of it, from his head outwards, the near end goes as far as it has to, the far one hardly, and what lies between comes closer together. So its rim runs on round the edge of the shell. Pushed out each by itself, whatever lay in there had been one straight cut with two corners (two art directors, 2027-01-02).
+        float d=sign(float(b)-2.5), y_=clamp(point.y/.446,-.99,.99), half_=.42*sqrt(1.-y_*y_), at_=clamp((d*point.z+half_)/(2.*half_),0.,1.);
+        // (Asked for its back and its hollow at the same place, or the one came through the other.)
+        vec3 e=vec3(.04-.34*bend,q.y-.163*(smoothstep(.084,.416,half_)-smoothstep(.084,.416,-inside)),-d*half_);
+        v=relative(lid,(f*vec4(e,1.)).xyz);
+        reach=sqrt(max(0.,.524-sq(v.x)-sq(max(0.,v.y)*1.17)))+.075;
+        float push=reach-d*v.z;
+        push=.5*(push+sqrt(push*push+.012))*smoothstep(-.3,.02,v.y);
+        float wide_=2.*half_, keeps_=max(wide_-.8*push,.42*wide_);
+        push+=at_*(keeps_-wide_);
+        // And pressed against it, its near edge curls forward.
+        f[3].xyz+=(lid[2].xyz*d+lid[0].xyz*(.26+.25*(1.-at_)))*push;
+        // Laid back it lies flat against the shell, and that came through its hollow: there its back goes out as far as it has to, and its hollow with it.
+        float r2_=min(1.,sq(point.y/.446)+sq(point.z/.42));
+        v=relative(lid,(f*vec4(mix(-.13,-.03,r2_)-.34*bend,q.yz,1.)).xyz);
+        push=sqrt(max(0.,.545-sq(v.x)-sq(max(0.,v.y)*1.17)))+.04-d*v.z;
+        f[3].xyz+=(lid[2].xyz*d+lid[0].xyz*.26)*.5*(push+sqrt(push*push+.0008))*smoothstep(-.2,-.05,v.y);
+      }else{
+` : ''}      float push=reach-abs(v.z)+.32*q.x;
       push=.5*(push+sqrt(max(0.,push*push+.004)))*smoothstep(-.185,-.038,v.y);
       f[3].xyz+=(lid[2].xyz*sign(v.z)+lid[0].xyz*.26)*push;
-    }
+${own.lean ? '      }\n' : ''}    }
   }
   if(b==1) q.z*=1.-.11*smoothstep(.036,.26,-q.x+.057);
 ${own.lean ? '' : `  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){

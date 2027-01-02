@@ -286,7 +286,7 @@ export function skin(gl: GL) {
     if (coat) return
     const fur = yield* pelt(gl)
     const m = new Sculpt(2)
-    yield* pattern(m)
+    yield* pattern(m, true)
     const e = new Sculpt(1), spans = [{ start: 0, n: 0 }]
     for (const [w, h] of EARS) {
       const start = e.count

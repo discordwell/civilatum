@@ -1,4 +1,5 @@
 import { unit, WORLD, type V3 } from '../../deadwatch/ending/mesh'
+import { clamp } from '../../roll/math'
 import { cloth as c, Sculpt, tau, type Point } from './sculpt'
 
 const cos = Math.cos, sin = Math.sin, exp = Math.exp, abs = Math.abs
@@ -40,26 +41,60 @@ function face(m: Sculpt, w: number) {
 }
 
 /** A shallow hollow. Fold back the last few millimetres before cutting it. */
-const edgeOf = (b: number, waves = 1) => (a: number, r: number, x: number): V3 => {
-  const wave = waves * (0.007 * sin(a * 7 + b) + 0.005 * cos(a * 11))
+const edgeOf = (b: number) => (a: number, r: number, x: number): V3 => {
+  const wave = 0.007 * sin(a * 7 + b) + 0.005 * cos(a * 11)
   const t = r * (1 + wave)
   return [x + wave * t + 0.106 * r * r + 0.036 * r * sin(2 * a), 0.446 * t * sin(a), 0.42 * t * cos(a)]
 }
-/** One ear, `w` points round and `h` from its back over the rim into it; `waves`: how uneven its rim is. */
-function ear(m: Sculpt, b: number, w: number, h: number, waves = 1) {
-  const edge = edgeOf(b, waves)
+/** One ear, `w` points round and `h` from its back over the rim into it. */
+function ear(m: Sculpt, b: number, w: number, h: number) {
+  const edge = edgeOf(b)
   m.patch(b, c.Ear, w, h, (u, v) => {
     const r = sin(v * Math.PI)
     return edge(tau * u, r, -0.067 * cos(v * Math.PI) + 0.02 * exp(-sq((r - 0.93) * 20)))
   }, (u, v) => [sin(v * Math.PI), v], true)
 }
-/** Both, for whoever looks at them from near on the alp: no straight piece of the rim is longer than three points of the picture (an art director, 2027-01-01). */
+/** How an ear is made on the alp: as thick as its skin is; how far its rim rolls forward and in again, as a part of its radius; how much farther forward that stands than the floor of its hollow; and where that is deepest, from its middle towards his head and down. */
+const CUP = { skin: 0.03, roll: 0.085, deep: 0.17, low: [-0.16, -0.14] } as const
+/** One of them, as a cut through it goes: up its back, round the rolled rim, and down into the hollow. Flat and of one thickness it had been a disc of pink card (two art directors, 2027-01-02). `side`: on which side of it his head is not. */
+function cupped(side: number): { at: Point; data: (u: number, v: number) => readonly number[] } {
+  const { skin, roll, deep, low } = CUP, RIM = [0.3, 0.68] as const
+  /** So far forward the floor of the hollow is there, `r` of the way out and that way round. */
+  const floor = (r: number, a: number): number => {
+    const y = r * sin(a), z = r * cos(a) * side, off = Math.hypot(y - low[1], z - low[0])
+    // A soft fold stands up out of it, from its root on the outer side, and forks no further.
+    const fold = 0.022 * exp(-sq((z - 0.2 - 0.34 * y) / 0.13)) * exp(-sq((y + 0.1) / 0.42))
+    return -0.03 + deep * Math.min(1, off / 1.12) ** 1.7 + fold * (1 - r ** 4)
+  }
+  const cut = (v: number, a: number): { r: number; x: number } => {
+    const out = 1 - roll
+    if (v <= RIM[0]) { const r = out * sin((v / RIM[0]) * Math.PI / 2); return { r, x: floor(r, a) - skin - 0.05 * (1 - r * r) } }
+    if (v >= RIM[1]) { const r = (out - roll * 0.62) * cos(((v - RIM[1]) / (1 - RIM[1])) * Math.PI / 2); return { r, x: floor(r, a) } }
+    // Round the rim: out, forward, in, and a little down again into the hollow.
+    const t = (v - RIM[0]) / (RIM[1] - RIM[0]), b = -0.42 * Math.PI + t * 1.34 * Math.PI, wide = roll * (1 - 0.28 * t), at = floor(out, a) + 0.012
+    return { r: out - 0.1 * roll * t + wide * cos(b) * 0.96, x: at + 0.5 * wide * sin(b) * 0.95 }
+  }
+  return {
+    at(u, v) {
+      const a = tau * u, { r, x } = cut(v, a), wave = 0.3 * (0.007 * sin(a * 7 + side) + 0.005 * cos(a * 11)), t = r * (1 + wave)
+      // Towards its root it is narrower. And bent about its middle it goes over from the one into the other: with `r` in place of its square its middle was the tip of a fan of creases.
+      const y = t * sin(a), z = t * cos(a) * side, slim = 1 - 0.1 * clamp(-y) * clamp(0.4 - z)
+      return [x + 0.036 * r * r * sin(2 * a), 0.446 * y * slim, 0.42 * z * side * slim]
+    },
+    data: (u, v) => { const { r } = cut(v, tau * u); return [v > RIM[0] && v < RIM[1] ? Math.max(r, 0.9) : r, v < (RIM[0] + RIM[1]) / 2 ? v * 0.96 : 0.5 + v * 0.5] },
+  }
+}
+/** Both, as they are on the alp, so many points round each, and so many from its back over the rim into it: no straight piece of the rim is longer than three points of the picture (an art director, 2027-01-01). */
 export function fineEars(m: Sculpt, w: number, h: number) {
-  for (const b of [2, 3]) ear(m, b, w, h, 0.3)
+  for (const b of [2, 3]) {
+    const { at, data } = cupped(b === 2 ? -1 : 1)
+    m.patch(b, c.Ear, w, h, at, data, true)
+  }
 }
 
-function* ears(m: Sculpt, n: number) {
-  for (const b of [2, 3]) {
+function* ears(m: Sculpt, n: number, alp: boolean) {
+  if (alp) fineEars(m, n * 3, n)
+  else for (const b of [2, 3]) {
     const edge = edgeOf(b)
     ear(m, b, n * 3, n)
     yield
@@ -136,7 +171,8 @@ function whiskers(m: Sculpt) {
   m.whiskers = { start: 0, n: m.count }
 }
 
-export function* portrait(m: Sculpt) {
+/** `alp`: his ears as they are there; for where his hair stands (skin.ts). */
+export function* portrait(m: Sculpt, alp = false) {
   const n = [7, 13, 26][m.level]!
   whiskers(m)
   const from = m.count
@@ -165,7 +201,7 @@ export function* portrait(m: Sculpt) {
   face(m, [28, 50, 128][m.level]!)
   yield
   const earStart = m.count
-  yield* ears(m, n)
+  yield* ears(m, n, alp)
   m.part('ears', earStart)
   m.front(earStart)
   m.part('portrait', from)

@@ -5,7 +5,7 @@ import type { Pose } from '../../roll/pose'
 import { cries } from '../signs/cry'
 import { lastSaid } from '../ride/moments'
 import type { Frame, Sink, State, V3 } from '../types'
-import { ELBOW, elbow, shoulder } from './arms'
+import { ELBOW, elbow, shoulder, spat } from './arms'
 import { bone, bounds, type Model } from './bones'
 import { ago, slowly, still } from './springs'
 import { headgear } from './gear'
@@ -38,8 +38,8 @@ function blink(tick: number): number {
   return Math.max(lid(at), chance(cell + 0.5) < 0.3 ? lid(at + 15) : 0)
 }
 
-/** On the alp it is a blink of an eye and no shutter: so many ticks to shut (75 ms), to rest (35) and to open (115), and his right eye so much later (12). */
-const BLINKS = { shuts: 4.5, rests: 2.1, opens: 6.9, later: 0.72 } as const
+/** On the alp it is a blink of an eye and no shutter: so many ticks to shut (90 ms), to rest (35) and to open (140), and his right eye so much later (12). */
+const BLINKS = { shuts: 5.4, rests: 2.1, opens: 8.4, later: 0.72 } as const
 function blinks(tick: number): number {
   const cell = Math.floor(tick / 168), at = (cell + 0.12 + 0.72 * chance(cell)) * 168, { shuts, rests, opens } = BLINKS
   const lid = (from: number): number => { const t = tick - from; return t < shuts ? clamp(t / shuts) : clamp(1 - (t - shuts - rests) / opens) }
@@ -69,18 +69,26 @@ const ABOVE = { small: 0.3, laugh: 0.5, over: 0.24 } as const
 const above = (high: number, mouth: number): number => ease(clamp((high - mix(ABOVE.small, ABOVE.laugh, clamp((mouth - 0.35) / 0.3))) / ABOVE.over))
 
 const opens = (mouth: number, pucker: number): number => (pucker > 0.55 ? Math.max(SLIT, mouth) : mouth < SLIT ? 0 : mouth)
+/** From so high on over his nose, as the sine of that angle, his muzzle turns up to whoever looks, and that far over it by so many radians: his lips lie under it, and with his head bent down he had none (two art directors, 2027-01-02). */
+const TURNS_UP = { from: 0.14, over: 0.36, most: 0.26 } as const
+
+/** How far his mouth is open in this picture, and how much of it is out of sight because one looks down on him. eek! With all he has: as wide as it goes. */
+function agape(head: Frame, p: Pose, s?: State, viewer?: V3): { open: number; hides: number; high: number } {
+  const mouth = Math.max(p.mouth, 0.96 * (s ? cries(s) : 0)), high = s?.map === 'alp' && viewer ? unit(relative(head, viewer))[1] : 0, hides = above(high, mouth)
+  return { open: opens(mouth * (1 - 0.9 * hides), p.pucker * (1 - hides)), hides, high }
+}
 
 export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
   motion = still, s?: State, red = 0, hide = false, glance = 0, bite = 0, foot?: Frame, viewer?: V3) {
   const box = s && headgear(s) === 'box'
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
-  // eek! With all he has: his mouth as wide as it goes, and his eyes shut tight.
+  // (And his eyes shut tight when he squeaks.)
   const cry = s ? cries(s) : 0, alp = s?.map === 'alp', shutBy = (blink: number): number => Math.max(p.shut, (1 - Math.min(1, p.wide * (p.mine ? 3 : 1))) * blink, 0.94 * cry), shut = shutBy(alp ? blinks(tick) : blink(tick))
-  const mouth = Math.max(p.mouth, 0.96 * cry), hides = alp && viewer ? above(unit(relative(head, viewer))[1], mouth) : 0
+  const { open, hides, high } = agape(head, p, s, viewer)
   // (With something else on his mind than us he does not blink when he is frightened: half over he had looked sleepy.)
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
   // Alone he is content; when he is frightened that is gone. Whatever else he feels the pose says (faces.ts).
-  bone(m, head, kind, shut, p.wide, opens(mouth * (1 - 0.9 * hides), p.pucker * (1 - hides)), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
+  bone(m, head, kind, shut, p.wide, open, clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
     ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker * (1 - hides), p.grit * (1 - hides), p.splay, motion.earL, motion.earR, alp ? shutBy(blinks(tick - BLINKS.later)) - shut : 0, alp ? 1 + hides : 0,
   ])
   const { far, side, down } = cheat(head, viewer)
@@ -90,7 +98,7 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
     const ear = ears[i]!
     const f = hide ? scale(ear, 0) : ear
     if (d < 0) bone(m, f, undefined, box ? 2 : +!!bare, p.dizzy, tick, motion.whisker)
-    else bone(m, f, undefined, down * (1 - hides), motion.belly, +!!s?.gear?.goldPaws, bite)
+    else bone(m, f, undefined, down * (1 - hides) - TURNS_UP.most * ease((high - TURNS_UP.from) / TURNS_UP.over), motion.belly, +!!s?.gear?.goldPaws, bite)
   }
 }
 
@@ -129,8 +137,8 @@ function earOf(head: Frame, d: number, ears: number, droop: number, swing: numbe
 export const HELD = [0.07, -0.1] as const
 
 /** `thigh`: how much thicker than an arm of wool it is where it begins. */
-function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3, thigh = 0) {
-  const mid = elbow(a, b, length, bend), delta = sub(b, a), across = cross(delta, bend)
+function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3, thigh = 0, mid = elbow(a, b, length, bend)) {
+  const delta = sub(b, a), across = cross(delta, bend)
   bone(m, within(body, section(a, sub(mid, a), across)), undefined, thigh)
   bone(m, within(body, section(mid, delta, across)))
   bone(m, within(body, section(b, sub(b, mid), across)))
@@ -149,7 +157,7 @@ export const kneesOf = (p: Pose, foot: Frame, body: Frame): V3[] => sides.map((d
 })
 
 /** Ticks after his hips: where it grows out of him, and at its tip. But never so far behind, in radians, that it comes before his face while the eye goes round him. */
-const TAIL = { root: 3, tip: 10, most: 0.4 } as const
+const TAIL = { root: 3, tip: 10, most: 0.4, /** And so far it curls at the least, and sways, in radians. */ curls: 0.26, sways: 0.3 } as const
 
 /** In order, palms, soles, sleeves and trousers. All starts and ends are in chest space. */
 export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame, p: Pose,
@@ -160,7 +168,10 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   const steers = drive && s.ride.kind === 'car' && s.ride.model !== 'wagon' && (!s.ride.bare || s.ride.bare.rim)
     && (holding || act === 'nothing' && s.ride.bare?.rim) ? s.ride.steer : null
   bone(m, body, undefined, p.coil, motion.lagX, motion.lagY, motion.lagZ)
-  const hands: Pose['hands'] = [...p.hands]
+  const hands: Pose['hands'] = [...p.hands], own = s.map === 'alp', gape = own ? agape(head, p, s, viewer).open : 0
+  // From shoulder to hand, and nothing of it in his mouth.
+  const arms = own ? sides.map((d, i) => spat(body, head, d, gape, [shoulder(d), elbow(shoulder(d), hands[i]!, p.arms, ELBOW(d)), hands[i]!])) : null
+  if (arms) for (const i of [0, 1] as const) hands[i] = arms[i]![2]
   for (const d of sides) {
     const h = hands[d < 0 ? 0 : 1]
     const direction = sub(h, shoulder(d))
@@ -198,8 +209,10 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
     bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), rind || s.fall ? 0.5 * high : 0, p.spreads?.[i] ?? 0, bears)
   }
   // (On the alp its upper end is round, like that of a thigh: thrown back it came out of his chest, and one looked into a tube that is cut off.)
-  for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15], s.map === 'alp' ? 0.001 : 0)
-  const own = s.map === 'alp'
+  for (const [i, d] of sides.entries()) {
+    if (arms) joint(m, body, arms[i]![0], hands[i]!, p.arms, ELBOW(d), 0.001, arms[i]![1])
+    else joint(m, body, shoulder(d), hands[i]!, p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15])
+  }
   for (const d of sides) {
     const ankle = atIn(feet[d < 0 ? 0 : 1]!, [-0.061, 0.012, 0])
     if (own) {
@@ -231,18 +244,19 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   out = clamp(out, chest - 1.15, chest + 1.15)
   const yaw = slowly(m, s, 'tail', out, 0.15, true)
   // On the alp it ends each correction after his hips do, its tip last of all.
-  const was = s.map === 'alp' && wheel ? ago(m, s, yaw) : null
+  const was = own && wheel ? ago(m, s, 'tail', yaw) : null, rose = was && ago(m, s, 'tail up', a), up = a
   let back: V3 = [-cos(yaw), 0, sin(yaw)]
   let across: V3 = [-sin(yaw), 0, -cos(yaw)]
   for (let i = 0; i <= 18; i++) {
     const t = i / 18
     if (was) {
-      const then = yaw + clamp(was(TAIL.root + (TAIL.tip - TAIL.root) * t) - yaw, -TAIL.most, TAIL.most)
+      // And it is never straight: a slow wave goes out along it, to the side as well (an art director, 2027-01-02: "a stick").
+      const late = TAIL.root + (TAIL.tip - TAIL.root) * t, then = yaw + clamp(was(late) - yaw, -TAIL.most, TAIL.most) + TAIL.sways * clamp(t * 2.2) * sin(s.tick / 34 - t * 4.4)
       back = [-cos(then), 0, sin(then)]
       across = [-sin(then), 0, -cos(then)]
     }
-    a += 0.024 + p.curl * 0.43 * clamp((t - 0.36) * 4) + p.wag * t * sin(s.tick / 6 - t * 5) * 0.085
-    const dir = add(mul(back, cos(a)), WORLD.y, sin(a))
+    a += 0.024 + (own ? Math.max(p.curl, TAIL.curls) : p.curl) * 0.43 * clamp((t - 0.36) * 4) + p.wag * t * sin(s.tick / 6 - t * 5) * 0.085
+    const high = a + (rose ? clamp(rose(TAIL.root + (TAIL.tip - TAIL.root) * t) - up, -TAIL.most, TAIL.most) : 0), dir = add(mul(back, cos(high)), WORLD.y, sin(high))
     bone(m, within(foot, section(q, dir, across)))
     q = add(q, dir, 0.117)
   }

@@ -84,11 +84,13 @@ export function forgets(out: Sink, name: string): void {
 }
 
 interface Past { tick: number; map: string; at: number[] }
-const past = new WeakMap<Sink, Past>()
-/** What a number was so many ticks ago, for whatever hangs on him and comes after: a whip goes where its root has been. `to` is where it is now. */
-export function ago(out: Sink, s: State, to: number, most = 16): (ticks: number) => number {
-  let it = past.get(out)
-  if (!it || it.map !== s.map || s.tick < it.tick || s.tick - it.tick > 10) past.set(out, (it = { tick: s.tick - 1, map: s.map, at: Array<number>(most).fill(to) }))
+const past = new WeakMap<Sink, Map<string, Past>>()
+/** What a number was so many ticks ago, for whatever hangs on him and comes after: a whip goes where its root has been. `to` is where it is now; `name`: which number. */
+export function ago(out: Sink, s: State, name: string, to: number, most = 16): (ticks: number) => number {
+  const all = past.get(out) ?? new Map<string, Past>()
+  past.set(out, all)
+  let it = all.get(name)
+  if (!it || it.map !== s.map || s.tick < it.tick || s.tick - it.tick > 10) all.set(name, (it = { tick: s.tick - 1, map: s.map, at: Array<number>(most).fill(to) }))
   // An angle that has gone once round is the same angle: all of the past goes round with it.
   const round = Math.round((to - it.at[0]!) / (2 * Math.PI)) * 2 * Math.PI, was = it.at[0]! + round, gone = s.tick - it.tick
   if (round) it.at = it.at.map((v) => v + round)
