@@ -84,4 +84,6 @@ export const put = (s: number, t: number, up = 0): V3 => { const [x, z] = on(s, 
 /** The scarecrow: where his pole stands, and how high over the earth there his arms are (their upper side) and the brim of his hat at its crown. */
 export const CROW = { s: 14, t: -1.2, arm: 16.4, reach: 11.8, brim: 17.7 } as const
 /** The can, on its side: the middle of its mouth, the way through it, how long it is and how wide inside. */
+/** Where the basket stands, beside the gate: free of its post on one side and of the salads on the other. */
+export const LUNCH = { s: -44.6, t: -8.2 } as const
 export const CAN = { s: 34.6, t: 15.9, ds: 0.707, dt: -0.707, long: 7.4, r: 2.75 } as const

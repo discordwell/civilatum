@@ -183,13 +183,16 @@ void main(){
   color=sum*.25;
 }`
 
-/** Spreads it over a disc. */
+/** Spreads it over a disc. With TURNS the disc lies another way round in every picture (`turn`), for whoever lays pictures over each other: fourteen points that always lay the same way had made a ring of fourteen dots of every small dark flower before a cloud (an art director, 2027-01-01). */
 export const BLUR = `
 in vec2 uv;
 out vec4 color;
 uniform sampler2D layer;
 uniform vec2 size;
 uniform float most;
+#ifdef TURNS
+uniform vec2 turn;
+#endif
 const vec2 DISC[14]=vec2[14](vec2(.27,.05),vec2(-.18,.26),vec2(-.1,-.3),vec2(.42,.46),vec2(-.5,.36),vec2(-.55,-.35),vec2(.3,-.6),vec2(.72,-.12),vec2(.06,.78),vec2(-.84,.02),vec2(-.24,-.86),vec2(.78,-.6),vec2(.86,.46),vec2(-.5,.86));
 void main(){
   vec4 me=texture(layer,uv);
@@ -197,6 +200,9 @@ void main(){
   vec4 sum=me;
   for(int i=0;i<14;i++){
     vec2 o=DISC[i]*max(r,most*.16);
+#ifdef TURNS
+    o=vec2(turn.x*o.x-turn.y*o.y,turn.y*o.x+turn.x*o.y);
+#endif
     vec4 q=texture(layer,uv+o/size);
     // It reaches as far as it is soft itself: what is sharp does not run over its edge.
     float k=smoothstep(length(o)-1.,length(o)+1.,q.a*.5+.5);

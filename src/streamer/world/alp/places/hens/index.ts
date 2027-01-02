@@ -5,6 +5,7 @@ import { bell } from '../../bells'
 import { chicks } from '../../folk'
 import { cock } from './cock'
 import { eggs } from './egg'
+import { lost } from './feather'
 import { film } from './film'
 import { flock, perch } from './flock'
 import { house } from './house'
@@ -33,6 +34,8 @@ export const hens: Place = {
     yield* house(site)
     yield* yard(site)
     yield* straw(site, strewn)
+    yield
+    lost(site, strewn)
     site.actor(flock)
     site.actor(cock)
     // At night they are under the white one.

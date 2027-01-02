@@ -63,7 +63,7 @@ export function lay(s: Sink, part: Sink, at: V3, yaw: number, nod = 0, roll = 0,
 /** A carrot: its orange shoulders stand out of the earth, and over them nine feathers. The earth is y = 0. */
 export function carrot(s: Sink, near: 0 | 1 | 2, seed: number): void {
   const r = 0.34 + 0.14 * dice(seed), up = 0.3 + 0.3 * dice(seed + 1), ORANGE: RGB = [0.84, 0.4, 0.06]
-  sheet(s, (u, v) => { const a = u * Math.PI, q = r * (v < 0.55 ? Math.sin((v / 0.55) * 1.57) ** 0.62 : 1 - 0.12 * (v - 0.55)) * (1 + 0.04 * Math.sin(a * 3 + seed)); return [Math.cos(a) * q, up - (v < 0.55 ? 0.24 * (1 - Math.cos((v / 0.55) * 1.57)) : 0.24 + (v - 0.55) * 2.6), Math.sin(a) * q] }, { kind: 'root', net: [[16, 8, 6][near]!, [9, 4, 2][near]!], round: true, c: (_, v) => mix3([0.36, 0.36, 0.12], ORANGE, rise(0.12, 0.4, v)) })
+  sheet(s, (u, v) => { const a = u * Math.PI, q = r * (v < 0.55 ? Math.sin((v / 0.55) * 1.57) ** 0.85 : 1 - 0.12 * (v - 0.55)) * (1 + 0.04 * Math.sin(a * 3 + seed)); return [Math.cos(a) * q, up + 0.1 - (v < 0.55 ? 0.36 * (1 - Math.cos((v / 0.55) * 1.57)) : 0.36 + (v - 0.55) * 2.6), Math.sin(a) * q] }, { kind: 'root', net: [[22, 12, 6][near]!, [12, 6, 2][near]!], round: true, c: (_, v) => mix3([0.36, 0.36, 0.12], ORANGE, rise(0.12, 0.4, v)) })
   const N = [12, 10, 7][near]!
   for (let i = 0; i < N; i++) {
     const own = seed * 13 + i, a = i * GOLDEN + seed, long = 3.9 + 1.9 * dice(own), bend = 0.5 + 0.9 * dice(own + 1), c = mix3([0.26, 0.44, 0.13], [0.4, 0.58, 0.2], dice(own + 2))
@@ -74,9 +74,9 @@ export function carrot(s: Sink, near: 0 | 1 | 2, seed: number): void {
     for (let k = 1; k <= nodes; k++) for (const side of [1, -1]) {
       const u = 0.34 + 0.66 * (k / nodes), o = at(u), w = 1.35 * (1.12 - u) + 0.16, t = a + side * (1.15 - 0.3 * u), sway = 0.5 * u * u
       // From across the path three small feathers for each, and from afar one.
-      if (near) { for (const q of near === 1 ? [0, 0.62, -0.62] : [0]) leaf(s, { kind: 'feather', at: o, turn: t + q, long: w * (q ? 0.72 : 1.1), wide: w * (near === 1 ? 0.13 : 0.3), up: 44, over: -6, shape: (v) => 0.25 + 1.1 * Math.sin(v * 2.9), tip: 0, c: () => c, net: near === 1 ? [1, 2] : [2, 1], seed: own + k, sway }); continue }
+      if (near) { for (const q of near === 1 ? [0, 0.62, -0.62] : [0]) leaf(s, { kind: 'feather', at: o, turn: t + q, long: w * (q ? 0.72 : 1.1), wide: w * (near === 1 ? 0.14 : 0.3), up: 44, over: -6, shape: near === 1 ? (v) => Math.sin(Math.PI * Math.min(1, 0.08 + 0.92 * v ** 0.8)) ** 0.8 : (v) => 0.25 + 1.1 * Math.sin(v * 2.9), tip: 0, c: () => c, net: near === 1 ? [1, 3] : [2, 1], seed: own + k, sway }); continue }
       const d: V3 = [Math.cos(t), 0.55, Math.sin(t)]
-      for (let j = 0; j < 4; j++) for (const q of j === 3 ? [0] : [1, -1]) { const e = (j + 0.6) / 4; leaf(s, { kind: 'feather', at: [o[0] + d[0] * w * e, o[1] + d[1] * w * (e - 0.45 * e * e), o[2] + d[2] * w * e], turn: t + q * 0.85, long: w * 0.42 * (1.15 - 0.7 * e), wide: 0.1, up: 40, over: 0, shape: (v) => 0.3 + Math.sin(v * 2.8), tip: 0, c: () => c, net: [2, 1], seed: own + j, sway }) }
+      for (let j = 0; j < 3; j++) for (const q of j === 2 ? [0] : [1, -1]) { const e = (j + 0.6) / 3; leaf(s, { kind: 'feather', at: [o[0] + d[0] * w * e, o[1] + d[1] * w * (e - 0.45 * e * e), o[2] + d[2] * w * e], turn: t + q * 0.85, long: w * 0.56 * (1.15 - 0.6 * e), wide: 0.1, up: 40, over: -14, shape: (v) => Math.sin(Math.PI * Math.min(1, 0.06 + 0.94 * v ** 0.8)) ** 0.8, tip: 0, cup: 0.5, c: () => c, net: [1, 3], seed: own + j, sway }) }
     }
   }
 }

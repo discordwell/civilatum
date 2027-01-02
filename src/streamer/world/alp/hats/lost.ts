@@ -134,6 +134,7 @@ export const felt = fits(hat('felt', 0.802, 0.47, 0.77, {
 
 /** The house of a snail, yellow, with five bands, as they sit in every hedge. It is empty. Or not (alp/hats/live.ts). */
 const TURNS = 4.6, coil = (t: number): { o: V3; r: number; a: number } => { const k = Math.exp(2.45 * (t - 1)), a = t * TURNS * tau + 0.55 - TURNS * tau, R = 0.335 * k, r = 0.262 * k * (1 + 0.1 * smooth((t - 0.965) / 0.035)); return { o: [R * Math.cos(a), 1.03 - 0.77 * k ** 0.95 - 0.02 * smooth((t - 0.9) / 0.1), R * Math.sin(a)], r, a } }
+const dotted = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 /** A bone that is not there. */
 const gone: Frame = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0] }
 /** The way out of the coil at `t`, half as wide as the tube: the sweep lays its frame by it, or that would twist by four radians on its way down, and the bands with it. */
@@ -155,11 +156,14 @@ export const snail = fits(hat('snail', 1.04, 0.45, 0.05, {
     ...each(['eyeR', 'eyeL'] as const, (bone) => ({ stuff: 'berry', paint: 'eye', worn: -1, aside: true, bone, patch: () => 9, table: 'hand', bead: { at: [0, 0.475, 0], r: 0.056, out: [1, 0, 0] } } as const)),
   ],
 }, ({ hat, t, m }) => {
-  // He comes out as far as `own` says, feelers first, and each looks its own way.
-  const out = clamp(m.own ?? 0), body = at(hat, [MOUTH.o[0] + OUT[0] * lerp(-0.12, 0.44, out), MOUTH.o[1] - 0.02 + 0.05 * out, MOUTH.o[2] + OUT[2] * lerp(-0.12, 0.44, out)]), long = 1 + 1.1 * out, eyes = smooth((out - 0.35) / 0.65)
-  // Ahead is out of the door: up, a little forward and apart, and each goes its own way.
-  const face = at(body, [0, 0, 0], -Math.atan2(OUT[2], OUT[0])), feeler = (k: 1 | -1): Frame => { const f = at(face, [0.04, 0.07, 0.062 * k], 0, k * (0.3 + 0.16 * Math.sin(t * 1.3 + k)), -0.3 + 0.22 * Math.sin(t * 1.7 + k * 2)), s = Math.max(0.02, eyes); return { ...f, y: [f.y[0] * s, f.y[1] * s, f.y[2] * s] } }
-  // His neck gets longer as he comes.
-  const along = (v: V3, k: number): V3 => add(v, add(add([0, 0, 0], body.x, OUT[0]), add(mul(body.y, OUT[1]), body.z, OUT[2])), (long - 1) * k)
-  return { bones: { tenant: out > 0.02 ? { o: body.o, x: along(body.x, OUT[0]), y: along(body.y, OUT[1]), z: along(body.z, OUT[2]) } : gone, eyeR: eyes > 0.03 ? feeler(1) : gone, eyeL: eyes > 0.03 ? feeler(-1) : gone } }
+  // He comes out as far as `own` says, feelers first, and each looks its own way. Is he in, he shuts the door with himself: open it was a black hole, and the house nobody's; and out he lies on what his house stands on, flat below, his head down over its edge. (As long as he is he had come out
+  // again behind, through the wall of his own house, and hung in the air before it: two art directors, 2027-01-01.)
+  const out = clamp(m.own ?? 0), ends = [-0.1, 0.52 * out] as const, long = (ends[1] - ends[0]) / 0.34, down = 0.34 * out, [c, n] = [Math.cos(down), Math.sin(down)], ahead: V3 = unit([OUT[0], 0, OUT[2]]), side: V3 = [-ahead[2], 0, ahead[0]]
+  const goes: V3 = [ahead[0] * c, -n, ahead[2] * c], up: V3 = [ahead[0] * n, c, ahead[2] * n], from: V3 = [MOUTH.o[0], MOUTH.o[1] - 0.07 * out, MOUTH.o[2]], eyes = smooth((out - 0.35) / 0.65)
+  const inHat = (v: V3): V3 => add(add(mul(hat.x, v[0]), hat.y, v[1]), hat.z, v[2]), spot = (v: V3): V3 => add(inHat(v), hat.o)
+  // Each axis of his: so much longer the way he goes, so much broader, and so much flatter.
+  const axis = (v: V3): V3 => inHat(add(add(mul(goes, dotted(v, ahead) * long), up, v[1] * lerp(1.45, 0.86, out)), side, dotted(v, side) * lerp(1.5, 1.2, out)))
+  const body: Frame = { o: spot(add(from, goes, ends[0] + 0.32 * long)), x: axis([1, 0, 0]), y: axis([0, 1, 0]), z: axis([0, 0, 1]) }
+  const face = at({ ...hat, o: spot(add(from, goes, ends[1] - 0.04)) }, [0, 0, 0], -Math.atan2(OUT[2], OUT[0])), feeler = (k: 1 | -1): Frame => { const f = at(face, [0.04, 0.07, 0.062 * k], 0, k * (0.3 + 0.16 * Math.sin(t * 1.3 + k)), -0.3 + 0.22 * Math.sin(t * 1.7 + k * 2)), s = Math.max(0.02, eyes); return { ...f, y: [f.y[0] * s, f.y[1] * s, f.y[2] * s] } }
+  return { bones: { tenant: body, eyeR: eyes > 0.03 ? feeler(1) : gone, eyeL: eyes > 0.03 ? feeler(-1) : gone } }
 }), { crown: [[0, 0.03], [0.08, 0.17], [0.2, 0.33], [0.36, 0.5], [0.5, 0.6]] })

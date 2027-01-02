@@ -1,6 +1,6 @@
 import { add, atIn, cross, len, mix3, mul, sub, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
-import { clamp, ease, mix } from '../../roll/math'
+import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import { cries } from '../signs/cry'
 import type { Frame, Sink, State, V3 } from '../types'
@@ -16,6 +16,9 @@ import { gripOf, relative, scale, size } from './frame'
 const sin = Math.sin, cos = Math.cos
 /** How far his toes hang down over an edge, for each measure they stick out over it; and how much longer a leg is than it has to be to get there. */
 const CURLS = 0.75, KNEE = 1.07
+/** On the alp his legs grow out of the lower quarter of his belly, one on either side, and not out of its middle: there, whenever he turned his chest to us, one came out of his armpit or from under his chin, and nobody knew which (an art director, 2027-01-01). `goes`: so far
+ * his pelvis turns with his chest, and `most` radians from his feet; `reaches`: and for each measure that one foot is before the other, up to `far` (20 degrees): the hip goes with the foot. `long`: a leg, thigh and shin. `haunch`: how much thicker the thigh is (draw/fit.ts). */
+const HIPS = { at: [0.03, -0.27, 0.27], goes: 0.4, most: 0.5, reaches: 0.42, far: 0.36, long: 0.56, haunch: 0.36 } as const
 const sides = [-1, 1] as const
 type Follow = typeof still
 
@@ -32,6 +35,14 @@ function blink(tick: number): number {
   const cell = Math.floor(tick / 168), at = (cell + 0.12 + 0.72 * chance(cell)) * 168
   const lid = (from: number) => clamp(1.35 - Math.abs(tick - from - 4) * 0.33)
   return Math.max(lid(at), chance(cell + 0.5) < 0.3 ? lid(at + 15) : 0)
+}
+
+/** On the alp it is a blink of an eye and no shutter: so many ticks to shut (75 ms), to rest (35) and to open (115), and his right eye so much later (12). */
+const BLINKS = { shuts: 4.5, rests: 2.1, opens: 6.9, later: 0.72 } as const
+function blinks(tick: number): number {
+  const cell = Math.floor(tick / 168), at = (cell + 0.12 + 0.72 * chance(cell)) * 168, { shuts, rests, opens } = BLINKS
+  const lid = (from: number): number => { const t = tick - from; return t < shuts ? clamp(t / shuts) : clamp(1 - (t - shuts - rests) / opens) }
+  return Math.max(lid(at), chance(cell + 0.5) < 0.3 ? lid(at + 19) : 0)
 }
 
 /** Which way his eyes go, as his head sees it: straight on, to a place, or to whoever looks at him; whoever stands before him he looks at anyhow, unless he has something else on his mind (`mine`). And they never quite rest: a small
@@ -52,6 +63,10 @@ function looks(head: Frame, p: Pose, tick: number, foot: Frame | undefined, view
 
 /** Open by less than this it is shut: a slit is no mouth but a splinter in his face (an art director, 2026-12-31). This much is a sixteenth of his head. But round a whistle or a breath his lips always have a small hole between them: pressed together so they were a V. */
 const SLIT = 0.2
+/** Seen from above, his muzzle hides his mouth: from so high on (the sine of the angle over his nose, as his head has it) it shuts, a small one first and a laugh last, and so much higher all of it; and his tooth goes in. It had hung beside his face as a torn flap (two art directors, 2027-01-01). */
+const ABOVE = { small: 0.3, laugh: 0.5, over: 0.24 } as const
+const above = (high: number, mouth: number): number => ease(clamp((high - mix(ABOVE.small, ABOVE.laugh, clamp((mouth - 0.35) / 0.3))) / ABOVE.over))
+
 const opens = (mouth: number, pucker: number): number => (pucker > 0.55 ? Math.max(SLIT, mouth) : mouth < SLIT ? 0 : mouth)
 
 export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number, kind: Model,
@@ -59,21 +74,22 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
   const box = s && headgear(s) === 'box'
   const bare = s && ['box', 'bare', 'cowboy'].includes(headgear(s))
   // eek! With all he has: his mouth as wide as it goes, and his eyes shut tight.
-  const cry = s ? cries(s) : 0, shut = Math.max(p.shut, (1 - Math.min(1, p.wide * (p.mine ? 3 : 1))) * blink(tick), 0.94 * cry)
+  const cry = s ? cries(s) : 0, alp = s?.map === 'alp', shutBy = (blink: number): number => Math.max(p.shut, (1 - Math.min(1, p.wide * (p.mine ? 3 : 1))) * blink, 0.94 * cry), shut = shutBy(alp ? blinks(tick) : blink(tick))
+  const mouth = Math.max(p.mouth, 0.96 * cry), hides = alp && viewer ? above(unit(relative(head, viewer))[1], mouth) : 0
   // (With something else on his mind than us he does not blink when he is frightened: half over he had looked sleepy.)
   // 0 head, 1 lid, 2 & 3 ears. Spare row of each matrix carries the expression.
   // Alone he is content; when he is frightened that is gone. Whatever else he feels the pose says (faces.ts).
-  bone(m, head, kind, shut, p.wide, opens(Math.max(p.mouth, 0.96 * cry), p.pucker), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
-    ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker, p.grit, p.splay, motion.earL, motion.earR,
+  bone(m, head, kind, shut, p.wide, opens(mouth * (1 - 0.9 * hides), p.pucker * (1 - hides)), clamp(0.62 - p.wide * 1.1 + p.smile, -1.1, 1.2), [
+    ...looks(head, p, tick, foot, viewer, glance), p.low, p.brow, p.arch, p.wry, p.pucker * (1 - hides), p.grit * (1 - hides), p.splay, motion.earL, motion.earR, alp ? shutBy(blinks(tick - BLINKS.later)) - shut : 0, alp ? 1 + hides : 0,
   ])
   const { far, side, down } = cheat(head, viewer)
-  bone(m, lid, undefined, p.cheeks, red, far, side)
+  bone(m, lid, undefined, p.cheeks, red, far, side * (1 - hides))
   const ears = earsOf(head, p, tick, motion, s)
   for (const [i, d] of sides.entries()) {
     const ear = ears[i]!
     const f = hide ? scale(ear, 0) : ear
     if (d < 0) bone(m, f, undefined, box ? 2 : +!!bare, p.dizzy, tick, motion.whisker)
-    else bone(m, f, undefined, down, motion.belly, +!!s?.gear?.goldPaws, bite)
+    else bone(m, f, undefined, down * (1 - hides), motion.belly, +!!s?.gear?.goldPaws, bite)
   }
 }
 
@@ -104,9 +120,10 @@ function earOf(head: Frame, d: number, ears: number, droop: number, swing: numbe
 /** Where what he holds goes through his hand (draw/fit.ts). */
 export const HELD = [0.07, -0.1] as const
 
-function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3) {
+/** `thigh`: how much thicker than an arm of wool it is where it begins. */
+function joint(m: Sink, body: Frame, a: V3, b: V3, length: number, bend: V3, thigh = 0) {
   const mid = elbow(a, b, length, bend), delta = sub(b, a), across = cross(delta, bend)
-  bone(m, within(body, section(a, sub(mid, a), across)))
+  bone(m, within(body, section(a, sub(mid, a), across)), undefined, thigh)
   bone(m, within(body, section(mid, delta, across)))
   bone(m, within(body, section(b, sub(b, mid), across)))
 }
@@ -158,11 +175,21 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   for (const [i, f] of feet.entries()) {
     const high = clamp((p.feet[i]![1] + (rind ? p.feet[i]![0] ** 2 * rind * 0.5 : 0) - 0.12) * 3), curl = (rind && p.curls?.[i]) || 0, bears = (rind && p.bears?.[i]) || 0
     // What carries him is pressed flat, a tenth, and as much broader.
-    bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), (rind || s.fall ? 0.5 * high : 0) + CURLS * curl)
+    bone(m, bears ? { ...f, x: mul(f.x, 1 + 0.05 * bears), y: mul(f.y, 1 - 0.1 * bears), z: mul(f.z, 1 + 0.07 * bears) } : f, undefined, rind * (1 - high), (rind || s.fall ? 0.5 * high : 0) + CURLS * curl, p.spreads?.[i] ?? 0, bears)
   }
-  for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15])
+  // (On the alp its upper end is round, like that of a thigh: thrown back it came out of his chest, and one looked into a tube that is cut off.)
+  for (const d of sides) joint(m, body, shoulder(d), hands[d < 0 ? 0 : 1], p.arms, steers === null ? ELBOW(d) : [-0.3, -1, d * 1.15], s.map === 'alp' ? 0.001 : 0)
+  // His belly is as round below as a ball: his pelvis is which way round it the two hips are.
+  const own = s.map === 'alp', pelvis = clamp(HIPS.goes * wrap(p.yaw - p.hips), -HIPS.most, HIPS.most) + clamp(HIPS.reaches * (p.feet[1][0] - p.feet[0][0]), -HIPS.far, HIPS.far) - wrap(p.yaw - p.hips)
+  const round = ([x, y, z]: V3): V3 => [x * cos(pelvis) + z * sin(pelvis), y, z * cos(pelvis) - x * sin(pelvis)]
   for (const d of sides) {
     const ankle = atIn(feet[d < 0 ? 0 : 1]!, [-0.061, 0.012, 0])
+    if (own) {
+      const hip = round([HIPS.at[0], HIPS.at[1], HIPS.at[2] * d]), to = relative(body, ankle)
+      // His knees go out to both sides and ahead.
+      joint(m, body, hip, to, Math.max(HIPS.long, KNEE * len(sub(to, hip))), round([0.8, 0.3, 0.8 * d]), HIPS.haunch)
+      continue
+    }
     const hip: V3 = [-0.07, -0.16, 0.22 * d], to = relative(body, ankle)
     // However far he reaches over the gap, his knee stays bent a little: a leg that is straight is a stick.
     joint(m, body, hip, to, p.bears ? Math.max(0.47, KNEE * len(sub(to, hip))) : 0.47, [1, p.bears ? 0.9 : 0.25, d * 0.54])

@@ -9,7 +9,7 @@ export const kinds = ['mouse', 'portrait', 'ears', 'wheel', 'whole'] as const
 export type Model = typeof kinds[number]
 
 /** How many more numbers the first bone of a figure brings along: his face (draw/mien.ts says which is which). */
-export const MIEN = 12
+export const MIEN = 14
 const plain: readonly number[] = new Array(MIEN).fill(0)
 
 /** Six corners, written straight into the sink: he has forty bones in every picture. */
@@ -31,7 +31,7 @@ export function bone(m: Sink, { o, x, y, z }: Frame, start?: Model, a = 0, b = 0
     to[i++] = stuff
   }
   corner(null, a, b, c, start ? MARK - kinds.indexOf(start) : 0)
-  corner(x, d, 0, 0, 0)
+  corner(x, d, mien[12]!, mien[13]!, 0)
   corner(x, mien[0]!, mien[1]!, mien[2]!, 0)
   corner(y, mien[3]!, mien[4]!, mien[5]!, 0)
   corner(z, mien[6]!, mien[7]!, mien[8]!, 0)

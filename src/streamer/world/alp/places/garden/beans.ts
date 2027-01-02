@@ -19,16 +19,18 @@ export function three(s: Sink, near: 0 | 1 | 2, at: V3, turn: number, seed: numb
       kind: 'bean', at: wherever(end, turn, [out, 0.02, k * 0.1]), turn: turn + k * 1.45, long: 2.05 * big, wide: 0.86 * big,
       // It sets out upwards and hangs at its tip, folded along its rib and swung a little to one side, its rim in waves: level and flat it had been a cut-out (an art director: "the stiff leaves", 2027-01-01).
       up: (k ? 10 : 18) + 16 * dice(own + 1), over: hangs - 14, bow: 1.5, shape: heartShaped, tip: 0, cup: 0.06 + 0.38 * dice(own + 2), frill: 0.13, many: 4, aside: 0.5 * big * (dice(own + 4) - 0.5),
-      roll: k * 0.3 + 0.3 * (dice(own + 3) - 0.5), net: near === 2 ? [2, 4] : near ? [4, 6] : [8, 9], seed: own, sway: 0.4,
+      roll: k * 0.3 + 0.3 * (dice(own + 3) - 0.5), net: near === 2 ? [2, 4] : near ? [4, 9] : [6, 15], seed: own, sway: 0.4,
       c: (u, v) => { const e = (0.88 + 0.16 * v + 0.05 * Math.abs(u)) * lit; return [c[0] * e, c[1] * e, c[2] * e] },
     })
   }
 }
+/** A petal of it: narrow where it sits, and round at its end. */
+const round = (v: number): number => 1.12 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * v ** 1.15)) ** 0.6
 /** One blossom: a standard bent back, two wings and the keel; it looks towards `turn`. */
 function blossom(s: Sink, near: 0 | 1, at: V3, turn: number, seed: number, k: number): void {
-  const c = mix3(RED, [0.8, 0.2, 0.09], 0.5 * dice(seed)), net: [number, number] = near ? [2, 1] : [4, 3], r = 0.44 * k
-  leaf(s, { kind: 'blossom', at, turn, long: r, wide: r * 0.52, up: 74, over: 118, shape: (v) => 0.3 + 0.8 * Math.sin(Math.min(1, v * 1.1) * 2.6), tip: 0.3, cup: -0.5, c: () => c, net, seed, sway: 0.1 })
-  for (const q of near ? [0] : [1, -1]) leaf(s, { kind: 'blossom', at, turn: turn + q * 0.35, long: r * 0.86, wide: r * 0.3, up: 4, over: -34, shape: (v) => 0.35 + 0.8 * Math.sin(v * 2.7), tip: 0.3, cup: 0.4, roll: q * 0.9, c: () => mix3(c, [0.86, 0.3, 0.16], 0.35), net, seed: seed + q, sway: 0.1 })
+  const c = mix3(RED, [0.8, 0.2, 0.09], 0.5 * dice(seed)), net: [number, number] = near ? [2, 3] : [5, 6], r = 0.44 * k
+  leaf(s, { kind: 'blossom', at, turn, long: r, wide: r * 0.52, up: 74, over: 118, shape: round, tip: 0.1, cup: -0.5, frill: near ? 0 : 0.03, c: () => c, net, seed, sway: 0.1 })
+  for (const q of near ? [0] : [1, -1]) leaf(s, { kind: 'blossom', at, turn: turn + q * 0.35, long: r * 0.86, wide: r * 0.3, up: 4, over: -34, shape: round, tip: 0.1, cup: 0.4, roll: q * 0.9, c: () => mix3(c, [0.86, 0.3, 0.16], 0.35), net, seed: seed + q, sway: 0.1 })
 }
 /** A stalk full of blossoms, the open ones below and buds at its end. */
 export function raceme(s: Sink, near: 0 | 1 | 2, at: V3, turn: number, seed: number, long = 3.2): void {
