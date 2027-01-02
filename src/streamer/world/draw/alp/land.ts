@@ -18,6 +18,12 @@ void main(){
   if(holes&&texelFetch(places,ivec2(floor(g)),0).g>.5) discard;
   vec4 b=texture(bed,(g+.5)/lay.z);
   vec3 n=vec3(b.x,sqrt(max(1.-b.x*b.x-b.y*b.y,.01)),b.y);
+  // Right before an edge it is still level: the slope is known every two metres, and goes over into that of the drop from there on. The last step of turf had been painted as a wall for it, in streaks, and no grass stood on it.
+  vec3 lies_=cross(dFdx(P),dFdy(P));
+  if(n.y<.86){
+    float level_=abs(lies_.y)/max(length(lies_),1e-9);
+    if(level_>n.y+.12) n=vec3(n.xz*sqrt(max(1.-level_*level_,0.)/max(1.-n.y*n.y,1e-4)),level_);
+  }
   vec3 big=blots(P.xz/71.), mid=blots(P.xz/17.);
   float px=sizes.z*far/max(abs(way.y)*.6+.4,.2); // about how wide a pixel is here
   // Nothing grows along a ruler.

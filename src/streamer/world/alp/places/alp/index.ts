@@ -1,5 +1,6 @@
 import type { Place } from '../../../types'
 import { BETWEEN } from '../../flora/between'
+import { cliff } from './cliff'
 import { between as fenced, fence } from './fences'
 import { finches } from './finches'
 import { forest } from './forest'
@@ -48,5 +49,6 @@ export const between: Place = {
     yield* wall(site, DOORS)
     weasel(site, 'alp.weasel', DOORS.map(([along, up]) => holeAt(site, along, up)))
     yield* forest(site)
+    yield* cliff(site)
   },
 }

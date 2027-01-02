@@ -166,6 +166,8 @@ void main(){
   vec4 st=stirred(at);
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
   float up_=sqrt(max(1.-dot(b2,b2),0.));
+  // (Right before an edge it is still level: land.ts.)
+  if(up_<.86){ vec2 rise_=vec2(ground(at+vec2(.3,0.))-ground(at-vec2(.3,0.)),ground(at+vec2(0.,.3))-ground(at-vec2(0.,.3)))/.6; up_=max(up_,1./sqrt(1.+dot(rise_,rise_))); }
   // Where the ground is so steep that it is rock (land.ts, bare_ there: the same sum) none of it stands but along the hem: it had gone on there for five degrees more, as cut slivers on what looked like concrete (an art director, 2027-01-01).
   if(up_<.86&&.775-up_+.22*(textureLod(marks,vec3(at/17.,${BLOTS}.),0.).r-.5)+.12*(textureLod(marks,vec3(at/71.,${BLOTS}.),0.).b-.5)>.012) { none(); return; }
   tall*=mix(.55,1.,smoothstep(.62,.74,up_));
