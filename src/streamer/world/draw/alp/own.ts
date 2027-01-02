@@ -43,8 +43,10 @@ export function ownLight(hour: number, eye: V3, him: V3, lamps: readonly Lamp[])
   for (const a of all) a.part *= lamp / Math.max(lit, 1e-6)
   const sky = (1 - 0.88 * lamp) * (1 - moon), silver = (1 - 0.88 * lamp) * moon
   all.push({ of: SKY, part: sky, round: beside(eye, him, last[0], last[2], SKY.round) }, { of: MOON, part: silver, round: beside(eye, him, MOONSIDE[0], MOONSIDE[2], MOON.round) })
-  const sum = (of: (a: (typeof all)[number]) => number): number => all.reduce((n, a) => n + of(a) * a.part, 0), whole = sum(() => 1) || 1
-  const b = Math.atan2(eye[2] - him[2], eye[0] - him[0]) + sum((a) => a.round) / whole, high = sum((a) => a.of.high) / whole
+  const sum = (of: (a: (typeof all)[number]) => number): number => all.reduce((n, a) => n + of(a) * a.part, 0)
+  // (Which way it comes from the strongest decides, or nearly: between two lanterns, one on each side of him, it had come from the middle and he had no side.)
+  const side = (of: (a: (typeof all)[number]) => number): number => sum((a) => of(a) * a.part ** 3) / (sum((a) => a.part ** 3) || 1)
+  const b = Math.atan2(eye[2] - him[2], eye[0] - him[0]) + side((a) => a.round), high = side((a) => a.of.high)
   const mixed = (k: 'hue' | 'back'): RGB => [0, 1, 2].map((i) => sum((a) => a.of[k][i as 0])) as unknown as RGB
   return { to: [Math.cos(high) * Math.cos(b), Math.sin(high), Math.cos(high) * Math.sin(b)], much, hue: mixed('hue'), back: mixed('back') }
 }

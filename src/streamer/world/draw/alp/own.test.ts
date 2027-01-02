@@ -17,12 +17,17 @@ it('a lantern behind him lights the cheek one sees, hardly less at three wheels 
   // (Nor from the yard whoever rides on the ridge of the roof.)
   expect(ownLight(1, eye(0), him, [lantern(2, 0, -60)])).toEqual(ownLight(1, eye(0), him, []))
 })
+it('between two lanterns he has a side too', () => {
+  const { to } = ownLight(1, eye(0), him, [lantern(-2, -4), lantern(1, 8)])
+  expect(Math.abs(to[2])).toBeGreaterThan(0.4)
+})
 it('by day there is none of it', () => { for (const hour of [0, 0.3, 0.45, 0.6]) expect(ownLight(hour, eye(1), him, [lantern(3, 0)]).much).toBe(0) })
 it('it never jumps: not as the lens goes round him, nor as the evening goes by', () => {
   const far = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
   for (const lamps of [[], [lantern(-4, 3)], [lantern(-4, 3), lantern(2, -7)]]) {
     // (Where the lens goes by straight before the light it changes over to his other cheek: in a third of a second, and not from one picture to the next.)
     for (let a = 0.02; a < 2 * Math.PI; a += 0.02) expect(far(ownLight(0.9, eye(a), him, lamps).to, ownLight(0.9, eye(a - 0.02), him, lamps).to)).toBeLessThan(0.2)
-    for (let h = 0.602; h < 1; h += 0.002) { const [a, b] = [ownLight(h, eye(1), him, lamps), ownLight(h - 0.002, eye(1), him, lamps)]; expect(Math.max(far(a.to, b.to), far(a.hue, b.hue)) * b.much).toBeLessThan(0.08) }
+    // (So much of the day is an eighth of a second of it, at the quickest.)
+    for (let h = 0.6005; h < 1; h += 0.0005) { const [a, b] = [ownLight(h, eye(1), him, lamps), ownLight(h - 0.0005, eye(1), him, lamps)]; expect(Math.max(far(a.to, b.to), far(a.hue, b.hue)) * b.much).toBeLessThan(0.05) }
   }
 })
