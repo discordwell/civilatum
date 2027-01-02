@@ -28,7 +28,7 @@ interface Column { x: number; z: number; out: readonly [number, number]; top: nu
 const LEVEL = -20
 function foot(node: (i: number, j: number) => number): { x: number; z: number; s: number }[] {
   const over = (i: number, j: number): boolean => node(i, j) > LEVEL, key = (i: number, j: number, down: boolean): number => (j * 1000 + i) * 2 + (down ? 1 : 0)
-  const on = (i: number, j: number, di: number, dj: number): [number, number] => { const a = node(i, j), b = node(i + di, j + dj), u = (LEVEL - a) / (Math.max(b, -60) === b ? b - a : -60 - a || 1); return [(i + di * clamp(u)) * CELL - HALF, (j + dj * clamp(u)) * CELL - HALF] }
+  const on = (i: number, j: number, di: number, dj: number): [number, number] => { const a = node(i, j), b = node(i + di, j + dj), u = (LEVEL - a) / (b - a); return [(i + di * u) * CELL - HALF, (j + dj * u) * CELL - HALF] }
   // Each square through which it goes has two sides it crosses: in at the one, out at the other, the land always on the same hand.
   const next = new Map<number, { to: number; at: [number, number] }>(), wide = HALF / CELL
   for (let j = 1; j < wide * 2 - 1; j++) for (let i = 1; i < wide * 2 - 1; i++) {
