@@ -72,7 +72,8 @@ const GOES = { low: 0.32, arms: 0.12, tail: 0.5, side: 0.085, beats: 0.2, /** An
 export function carried(p: Pose, { u, stands, slides, fast, round }: Gait, v: number, much: number): void {
   const pace = clamp(Math.abs(v) / 1.8) * much, low = slides < 0 ? 0 : ease(slides / 0.3) * ease((1 - slides) / 0.4) * fast * much, beat = slides < 0 ? Math.sin(Math.PI * u) * (stands ? 1 : -1) * pace : 0
   p.up -= GOES.low * low
-  const swing = pace * Math.sin(2 * Math.PI * (round - 0.25))
+  // (The wind has his arms behind him then: swung down there as well one saw a hand without its arm.)
+  const swing = pace * (1 - ease((Math.abs(v) - 7.5) / 3)) * Math.sin(2 * Math.PI * (round - 0.25))
   p.side += GOES.side * beat + GOES.sways * swing
   p.cock -= 0.5 * GOES.sways * swing
   p.lift += GOES.tail * low

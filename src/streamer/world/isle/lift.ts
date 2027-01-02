@@ -753,6 +753,8 @@ export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3, { li
   if (s.stays) return
   wishLarge(sink, w, s, shot, drawn)
 }
+/** In a jump: so far he leans, as a part of upright, and so much longer and slimmer he is at both ends of it. */
+const FLIES = { leans: 0.85, long: 0.2 } as const
 /** So many metres over it he has nothing under him any more. */
 const OFF = 0.12
 
@@ -819,6 +821,14 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     const y = c(base.y)
     f = { o: add(add(at, [0, 1, 0], tall * 0.5), y, -tall * 0.5), x: c(base.x), y, z: c(base.z) }
   }
+  // On the alp whoever jumps lies on the way he flies, and is drawn out along it on the way up and on the way down, and round where he sets out, at the top and where he lands: the sleeping dormouse had gone up like a balloon (a stranger, 2027-01-02).
+  const leaps = s.map === 'alp' && (me.does === 'hops' || me.does === 'leaves') && !me.climbs ? Math.min(1, t / (me.does === 'hops' ? T.hop : T.leave)) : -1, pulls = leaps < 0 ? 0 : Math.sin(2 * Math.PI * leaps) * (leaps < 0.5 ? 1 : 0.6)
+  if (leaps >= 0) {
+    const goal = me.does === 'hops' ? add(r.at, [0, 1, 0], 3) : me.lands ?? me.at, way = add(goal, me.from, -1), far = Math.hypot(way[0], way[2]), by = FLIES.leans * pulls * Math.min(1, far)
+    // Head first up, feet first down.
+    const y = far > 0.05 ? unit([(way[0] / far) * by, 1, (way[2] / far) * by]) : f.y, x = unit(add(f.x, y, -dot(f.x, y)))
+    f = { o: add(add(at, [0, 1, 0], tall * 0.5), y, -tall * 0.5), x, y, z: cross(x, y) }
+  }
   // How he came down is still in him for a moment: he rolls up out of that and does not jump out of it.
   const rolls = me.does === 'sits' ? 1 - smooth(t / 0.26) : 0
   if (rolls) {
@@ -848,7 +858,8 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
   }
   part.clear()
   l.draw(part, pose)
-  stampIn(sink, part, f, size, asleep ? asleep * (0.12 + 0.12 * Math.sin(s.tick * 0.035 + me.at[0])) : me.squash)
+  if (leaps >= 0) stamp(sink, part, f, [size * (1 - 0.5 * FLIES.long * Math.abs(pulls)), size * (1 + FLIES.long * Math.abs(pulls)), size * (1 - 0.5 * FLIES.long * Math.abs(pulls))])
+  else stampIn(sink, part, f, size, asleep ? asleep * (0.12 + 0.12 * Math.sin(s.tick * 0.035 + me.at[0])) : me.squash)
   if ((me.does === 'waits' || me.does === 'there') && !l.awake && !me.dark) {
     const lit = Math.min(1, Math.max(0, ((s.night ?? 0) - 0.5) * 3))
     if (lit) nightLight(sink, s, shot, at, me.yaw, l.tall, lit, asleep, me.nth + at[0])

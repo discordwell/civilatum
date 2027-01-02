@@ -104,7 +104,7 @@ function poseOf(me: Me, t: number): GregPose {
   const swallows = me.stops > t ? Math.sin(clamp((me.stops - t - 20) / 60) * Math.PI) : 0
   return {
     now: t / 60, breath: breathes(t), chew: 0.15 * swallows + open, slide,
-    turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.46 * round + FACE.nods * round * Math.sin(goesOn), tilt: 0.06 * round * me.to + FACE.sways * round * Math.sin(goesOn * 0.5 + 0.6),
+    turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.46 * round + FACE.nods * mix(Math.sin(u * Math.PI * 2), Math.sin(goesOn), turned_), tilt: 0.06 * round * me.to + FACE.sways * turned_ * Math.sin(goesOn * 0.5 + 0.6),
     // To look at him he opens his eyes a little more; and once, in the middle of it, he shuts them slowly.
     lids: Math.max(0.5 - 0.4 * round - 0.26 * pricks * (1 - round) + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - T.shuts) / T.lids), 0.95 * Math.sqrt(nowAndThen(t, FACE.blinks, FACE.shuts))),
     left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR * (1 - pricks) + 1.15 * pricks + 0.35 * shiver(fly - 4) - (ear ? 1.1 * flick : 0), earL: me.earL * (1 - pricks) + 1.15 * pricks - 0.35 * shiver(fly - 9) - (ear ? 0 : 1.1 * flick), hang: 0.25 * (1 - round) * (1 - pricks) - 0.3 * pricks,

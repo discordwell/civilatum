@@ -203,7 +203,12 @@ function gesture(a: Act, t: number, foot: Frame, eye: number, pitch: number, p: 
       return { ...face, yaw: eye * 0.26, turn: eye * 0.05, nod: -0.23 * k, roll: -0.78 * k, shut: k, low: 0.5 * k,
         hands: pair(0, -0.46, 0.53), lift: k * 0.62, ears: -k }
     }
-    case 'cheer': return { ...front, ...chest, hands: pair(0.42, 1.2 + wave * 0.24, 1.24), ...FACES.joy, ears: 1,
+    // (On the alp he hops for joy, one arm up and then the other: both up at once he had stood there like a signpost for a second, two strangers, 2027-01-02.)
+    case 'cheer': if (s.map === 'alp') {
+      const beat = Math.sin(t * 9.5), hop = Math.abs(beat), both = between(t % 1.35, 0.95, 1.35, 0.12)
+      return { ...front, ...chest, ...FACES.joy, hands: [-1, 1].map((d): V3 => [0.4, 0.62 + 0.34 * both + 0.5 * beat * d * (1 - both), d * 1.18]) as [V3, V3], up: p.up + 0.16 * hop, side: 0.11 * beat, cock: -0.15 * beat, ears: 0.55 + 0.45 * hop,
+        nod: pitch + 0.1 + 0.1 * both, shell: 0.12 * hop, mouth: 0.72 + 0.28 * hop, lift: 0.3 + 0.4 * beat }
+    } else return { ...front, ...chest, hands: pair(0.42, 1.2 + wave * 0.24, 1.24), ...FACES.joy, ears: 1,
       nod: pitch + 0.15, shell: Math.abs(wave) * 0.13 }
     case 'cry': return { ...face, ...FACES.sad, nod: pitch + 0.1, hands: pair(0.59, -0.03, 0.14), ears: -0.2, droop: 1, wag: 0 }
     case 'yawn': {
