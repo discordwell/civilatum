@@ -57,7 +57,9 @@ vec3 felt_(vec3 q,float lower){
   d.y+=(1.-lower)*middle*(.03*g+.022*GRIT);
   // The cheeks go along: apples under the eyes when he laughs, and long ones when the jaw is down.
   float apple=exp(-sq((z-.37)/.15)-sq((y+.15)/.13))*front, joy=up*(.45+.75*g);
-  d.x+=.06*apple*joy; d.y+=.05*apple*joy; d.z+=side*.03*apple*joy;
+${once ? `  // Shut, they come up under his eyes and hold them.
+  joy+=.55*HIGH_UP*smoothstep(.6,1.,face.x);
+` : ''}  d.x+=.06*apple*joy; d.y+=.05*apple*joy; d.z+=side*.03*apple*joy;
   // Cheeks full of air.
   float puff=colour.x*exp(-sq((y+.238)*4.6)-sq((z-.433)*4.8));
   d.z+=side*z*.211*puff; d.x+=.107*puff*smoothstep(.16,.56,q.x); d.y+=.034*puff;

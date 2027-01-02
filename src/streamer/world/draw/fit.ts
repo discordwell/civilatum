@@ -229,6 +229,8 @@ ${own.lean ? '    feelsFor(q,n);\n' : ''}    if(K==Face){
       q*=1.-.075*smoothstep(.72,1.,abs(q.z));
 ${own.lean ? `      // Half open it goes down to the middle of the eye at both corners, and at the one by his nose that made him angry, whatever he felt: that one is higher, but for where his brows are down.
       tilt-=.72*d*(1.-lower)*HIGH_UP*smoothstep(.0,.45,a)*(1.-smoothstep(.9,1.35,a))*clamp(1.+BROW,0.,1.);
+      // Shut, both lie the same way: tilted still the upper one gaped at his nose when he laughed, and one looked at the ball in there (2027-01-02).
+      tilt*=1.-smoothstep(.72,.95,face.x)*HIGH_UP;
       a+=bowed(a)*(1.-lower)*max(0.,1.-q.z*q.z);
 ` : ''}      q.y*=1.-2.*lower; n.y*=1.-2.*lower;
       mat2 turn=mat2(cos(a),sin(a),-sin(a),cos(a)), lean=mat2(cos(tilt),sin(tilt),-sin(tilt),cos(tilt));

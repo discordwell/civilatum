@@ -61,7 +61,8 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
     if(off>-.02&&r.y<.3) h.long_=min(h.long_,max(.012,off*mix(1.,1.2,jowl)+mix(-.028,.06+.12*j+.03*chin,jowl)));
     h.long_*=1.-.7*press; h.lift*=1.-.8*press;
     float snout=.065-r.y-.105*smoothstep(.14,.42,z)+j*.17;
-    h.cream=smoothstep(-.05,.045,snout)*smoothstep(.03,.27,r.x+j*.13);
+    // (His lids are of his forehead and not of his muzzle: cream as they were the moon made two eggs of them.)
+    h.cream=K==Lid?0.:smoothstep(-.05,.045,snout)*smoothstep(.03,.27,r.x+j*.13);
     h.wide=mix(.0078,.0052,max(smoothstep(.3,.66,r.x),1.-k));
   }else if(K==Collar){
     h.way=vec3(.12,-1.,0.); h.long_=.13; h.lift=.5; h.cream=smoothstep(.1,.24,r.x+j*.14);
@@ -165,8 +166,13 @@ const BARE = `
   if(K==Tooth) q+=vec3(-.012,.013,0.);
   if((K==Glass||K==Lid)&&face.x>.5){
     // Shut, an eye is no ball that stands out: it lies flat under its lids.
+    // And it is lit as flat as it is: with the light of a ball on it it had stayed one, smooth and bare (two art directors, 2027-01-02).
     Bead e=bead_(K==Glass?sign(point.z):sign(data.x));
-    q-=e.out_*max(dot(q-e.o,e.out_),0.)*.42*smoothstep(.5,1.,face.x);
+    float flat_=.5*smoothstep(.5,1.,face.x);
+    // (So near under them the ball would show through: it draws back.)
+    if(K==Glass) q-=(q-e.o)*.16*smoothstep(.85,.97,face.x);
+    q-=e.out_*max(dot(q-e.o,e.out_),0.)*flat_;
+    n=normalize(n+e.out_*dot(n,e.out_)*flat_/(1.-flat_));
   }
   // Claws, small ones: his fingers end narrower than fingers do.
   if(K==Finger&&data.y>.8) q-=normalize(n)*.013*smoothstep(.8,.97,data.y)*(1.-smoothstep(.975,1.,data.y));
