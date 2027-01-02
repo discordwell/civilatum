@@ -47,8 +47,8 @@ const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: 
 }
 /** In the house whoever goes along behind him has the thrown spruce and the perch behind his head all the time, and the nests before the lens: in all six pictures of a ride (two art directors, 2027-01-02). Both lie from west to east, and whoever looks along them has them beside him. So the lens stands at one end of the room or the
  * other, goes along with him and turns with nobody; which of these it is, ride/seeks.ts says. How far off from him, to the east and to the south, and how high. */
-// (As high as his hat and no higher, and along the boards: from there the beams lie beside him and over him, and from the east the hatch with the day in it is behind him. From a metre farther up each of them had run through his head; and which of them it does not, `bars` says: two art directors, 2027-01-02.)
-const ENDS: readonly V3[] = [[8, 3.3, 0], [-8, 3.3, 0], [7.6, 3.3, 2.5], [-7.6, 3.3, 2.5], [7.6, 3.3, -2.5], [-7.6, 3.3, -2.5], [6.4, 3.3, 4.8], [-6.4, 3.3, 4.8], [3.3, 3.6, 5.7], [-5.6, 4.6, -5.2]]
+// (The last eight are as high as his hat and no higher, and along the boards: from there the beams lie beside him and over him, and from the east the hatch with the day in it is behind him. Two art directors, 2027-01-02.)
+const ENDS: readonly V3[] = [[-8.5, 4.6, 0], [7.6, 3.6, 7.6], [-6.5, 3.4, 0], [3.3, 3.6, 5.7], [-5.6, 4.6, -5.2], [5.2, 4.6, -5.2], [-6.9, 4.8, 4.8], [8, 3.3, 0], [-8, 3.3, 0], [7.6, 3.3, 2.5], [-7.6, 3.3, 2.5], [7.6, 3.3, -2.5], [-7.6, 3.3, -2.5], [6.4, 3.3, 4.8], [-6.4, 3.3, 4.8]]
 /** So near to the walls it may stand, and to the one with the nests, whose lid had filled a quarter of the picture; and nearer to him it is higher, and looks over what stands beside him. */
 const WALL = 1.5, NESTS = 7, LEAST = 7, /** So far from him it is at least. */ ROOM = 4.6
 function home(s: State, shape: number, own: Eye): Eye | null {
