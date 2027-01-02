@@ -23,7 +23,9 @@ vec3 developed(vec3 c, float night){
   }
   // Very bright light runs out into white on every film, but by way of gold.
   float b=bright(c);
-  c=mix(c,b*vec3(1.1,1.,.76),smoothstep(1.4,14.,b)*.7);
+  // And what is brighter still, the sun itself, is white: it had been cream in the middle and paler round that.
+  float burnt_=smoothstep(4.,24.,b);
+  c=mix(c,b*mix(vec3(1.1,1.,.76),vec3(1.),burnt_),smoothstep(1.4,14.,b)*mix(.7,1.,burnt_));
   float most=max(max(c.r,c.g),max(c.b,1e-4));
   c=mix(printed(c),c*(printed(vec3(most)).r/most),.5);
   float g=bright(c);

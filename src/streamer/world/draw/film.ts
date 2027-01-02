@@ -174,9 +174,12 @@ void main(){
     float far=metres(q), k=softly(far);
     k=smoothstep(.4,2.,k)*max(k,.01);
     // Light that is far above white would make balls of single dots.
-    vec3 c=min(unpacked(texture(layer,q).rgb),vec3(6.));
+    vec3 c=unpacked(texture(layer,q).rgb);
 #ifdef TOUCH
-    c=darkened(c,texture(corners,q).r);
+    // But the sun is no dot: cut down to six it was a flat disc, and had no glow.
+    c=darkened(min(c,vec3(far>8e3?40.:6.)),texture(corners,q).r);
+#else
+    c=min(c,vec3(6.));
 #endif
     sum+=vec4(c*k,k);
   }
