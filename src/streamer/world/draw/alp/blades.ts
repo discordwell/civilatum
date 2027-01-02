@@ -396,20 +396,9 @@ void main(){
     // Where a lamp burns an eye has got used to that, and the silver under it is a breath: with all of it the two of them had made pink straw.
     lit=mix(lit,blue*(1.-.8*colours_),moonlight);
   }
-#ifdef HIGH
-  if(moonlight>0.&&fract(own_.y*43.7)<.0034&&far<36.){
-    // A worm stays on the blade that carries it through a gust.
-    float on_=.38+.42*fract(own_.y*6.87);
-    float beat=sin(1.45*time+own_.y)*.5+.5;
-    float pulse=smoothstep(.22,.9,beat)*moonlight*smoothstep(3.,7.,far)*(1.-smoothstep(22.,36.,far));
-    float along_=(u-on_)*own_.x;
-    float body=1.-smoothstep(.017,.041+px*.55,abs(along_));
-    lit+=pulse*vec3(2.,3.3,.44)*(body+.21*exp(-abs(along_)*7.));
-  }
-#endif
   // In the pool of a lantern it is green and gold again, for a lamp shows what a thing is (lamps.ts). Between the others its foot stands in the dark there too.
   // (As bright as all the rest in there it was lemon, for what is very bright goes to yellow on a film, and it outshone him: it is amber, and the brightest thing is he. And it ends sooner than on the path: a breath of orange over blue is mauve.)
-  if(lamps_>0.) lit+=lanterned(own,sieved(own)*.45,n)*vec3(.68,.56,.5)*smoothstep(0.,.9,lamps_)*mix(.2+.4*C_a.a,.88,smoothstep(.1,.85,u));
+  if(lamps_>0.) lit+=lanterned(own,sieved(own)*.45,n)*vec3(.68,.56,.5)*smoothstep(0.,.9,lamps_+.6*worm_.w)*mix(.2+.4*C_a.a,.88,smoothstep(.1,.85,u));
 #ifndef FALLEN
   // Right under his wheel it is dark at night too, or he had hovered over a silver meadow.
   if(moonlight>0.) lit*=mix(1.,underHim(P),moonlight);

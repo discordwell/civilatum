@@ -156,8 +156,8 @@ export function alpAir(gl: GL) {
       d[(o + 8 + RIMS / 4) * 4 + 2] = on ? widthOf(r) : 1
       d.set(eagleAt(s) ?? [0, 0, 0, 0], first + 4)
     },
-    /** The flames that are near him, and who stands before them (lamps.ts). */
-    lamps(at: number, lamps: readonly Lamp[], skins: readonly Skinned[], others: readonly (readonly [V3, number])[]): void { lampsInto(d, LIT, lamps, skins, others, nightAt(at)); },
+    /** The flames that are near him, and who stands before them; and the glow-worm that shines on something (lamps.ts). */
+    lamps(at: number, lamps: readonly Lamp[], skins: readonly Skinned[], others: readonly (readonly [V3, number])[], worm: { at: V3; much: number } | null = null): void { lampsInto(d, LIT, lamps, skins, others, nightAt(at), worm); },
     /** `at`: the hour. `seconds`: how long the clouds have drifted. `eye`: where from. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
     set(at: number, seconds: number, eye: V3, seen: number, size: readonly [number, number] = [0, 0]): void {
       const put = (i: number, v: RGB | readonly number[], last: number): void => { d.set(v, i * 4); d[i * 4 + 3] = last }

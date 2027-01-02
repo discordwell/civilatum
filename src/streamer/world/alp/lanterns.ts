@@ -97,55 +97,30 @@ const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: numb
   tube(sink, Array.from({ length: N + 1 }, (_, i): Ring => { const y = i / N, h = white(y + 0.5 / N), r = thick(y) * k * much; return { o: [o[0] + lick * y * y * 1.3 * k, o[1] + y * 0.88 * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.4 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c: [5 * h * much, 3.75 * h * h * much, 1.05 * h ** 4 * much] } }), { c: [5, 3.6, 1], stuff: ALP.glow, segs: far > 45 ? 6 : 12 })
 }
 
-/** A glow-worm: a point that comes and goes, no larger than a grain: a stranger had seen green hexagons as large as his head (2026-12-31). `own`: which one it is, for it has a beat of its own; `size`: how many times as large. */
-function worm(sink: Sink, s: State, w: World, shot: Shot, px: number, pz: number, much: number, own: number, size = 1): void {
-  const q = (n: number): number => dice(own + n), glows = much * Math.max(0, Math.sin(s.tick * (0.012 + q(3) * 0.01) + q(4) * 6.3)) ** 0.6, r = 0.02 + q(5) * 0.012
-  if (glows < 0.08) return
-  const y0 = heightAt(w.land, px, pz)
-  if (y0 !== y0) return
-  const o: V3 = [px, y0 + 0.25 + q(6) * 0.5, pz], to = sub(shot.at, o), far = Math.hypot(...to), c: RGB = [1.3 * glows, 3.2 * glows, 0.6 * glows]
-  // Right before the lens it would be a lamp.
-  if (far < 9) return
-  // A point of light, turned to whoever looks.
-  const z = unit(to), x = unit(cross([0, 1, 0], z)), y = cross(z, x), wide = Math.max(r, far * 0.0016) * size
-  sink.quad(add(o, x, -wide), add(o, y, -wide), add(o, x, wide), add(o, y, wide), z, c, ALP.glow)
-}
-const WORMS = 190
-/** Between the lanterns, low in the grass. */
-function worms(sink: Sink, s: State, all: readonly V3[], w: World, shot: Shot): void {
-  const [x, , z] = s.ride.at
-  all.forEach((a, i) => {
-    // (The one at home is the last of the way home.)
-    const b = i === WAY_HOME.length - 1 ? all[STAND.length] : i >= STAND.length - 1 - ASIDE.length ? undefined : all[i + 1], much = burns(s, i)
-    if (!b || much < 0.05 || Math.min(Math.hypot(a[0] - x, a[2] - z), Math.hypot(b[0] - x, b[2] - z)) > 110) return
-    for (let k = 0; k < WORMS / all.length * 2; k++) {
-      const own = i * 97 + k * 7, u = dice(own + 1), side = (dice(own + 2) - 0.5) * 9, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
-      worm(sink, s, w, shot, a[0] + (b[0] - a[0]) * u + ((b[2] - a[2]) / l) * side, a[2] + (b[2] - a[2]) * u - ((b[0] - a[0]) / l) * side, much, own)
-    }
-  })
-}
-/** And under the spruces, where the moon does not get to: there they sit along both edges of the round, where the moss begins, closer than anywhere, and that is how one sees where the way goes (the lead, 2027-01-02). */
-const DIM = { from: [-152, -171], to: [-262, -143], wide: 5.4, each: 2.6, seen: 120 } as const
-const edges: { x: number; z: number; own: number }[] = []
-function alongTheWood(): typeof edges {
-  if (edges.length) return edges
+/** Where glow-worms sit (worms.ts): a number of their own, and how many of them shine now, 0 to 1. Between the lanterns of one row low in the grass, as soon as the two burn; and under the spruces, where the moon does not get to, along both edges of the round, where the moss begins, closer than anywhere: that is how one
+ * sees where the way goes (the lead, 2027-01-02). */
+export interface Sitting { x: number; z: number; own: number; much(s: State): number }
+const BETWEEN = 5, DIM = { from: [-152, -171], to: [-262, -143], wide: 5.4, each: 2.6 } as const
+export function alongTheWay(): Sitting[] {
+  const out: Sitting[] = []
+  for (const [i, a] of STAND.entries()) {
+    const b = STAND[i + 1]
+    if (!b || ASIDE.includes(b) || i === WAY_HOME.length - 1) continue
+    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+    for (let k = 0; k < BETWEEN; k++) { const own = i * 97 + k * 7, u = dice(own + 1), side = (dice(own + 2) - 0.5) * 9; out.push({ x: a.x + (b.x - a.x) * u + ((b.z - a.z) / l) * side, z: a.z + (b.z - a.z) * u - ((b.x - a.x) / l) * side, own, much: (s) => burns(s, i) }) }
+  }
   const near = (x: number, z: number): number => ROUND.points.reduce((m, p, i, all) => (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(all[m]![0] - x, all[m]![2] - z) ? i : m), 0)
   let gone = 0, own = 5000
   for (let i = near(...DIM.from); i < near(...DIM.to); i++) {
     const [a, b] = [ROUND.points[i]!, ROUND.points[i + 1]!], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
     for (; gone < l; gone += DIM.each) for (const k of [-1, 1]) {
       own += 11
-      const u = (gone + (dice(own + 8) - 0.5) * DIM.each) / l, out = (k * (DIM.wide + (dice(own + 9) - 0.3) * 1.5)) / l
-      if (dice(own + 10) < 0.8) edges.push({ x: a[0] + (b[0] - a[0]) * u - (b[2] - a[2]) * out, z: a[2] + (b[2] - a[2]) * u + (b[0] - a[0]) * out, own })
+      const u = (gone + (dice(own + 8) - 0.5) * DIM.each) / l, out_ = (k * (DIM.wide + (dice(own + 9) - 0.3) * 1.5)) / l
+      if (dice(own + 10) < 0.8) out.push({ x: a[0] + (b[0] - a[0]) * u - (b[2] - a[2]) * out_, z: a[2] + (b[2] - a[2]) * u + (b[0] - a[0]) * out_, own, much: (s) => smooth(((s.night ?? 0) - 0.3) / 0.4) })
     }
     gone -= l
   }
-  return edges
-}
-function wormsInTheWood(sink: Sink, s: State, w: World, shot: Shot): void {
-  const [x, , z] = s.ride.at, much = smooth(((s.night ?? 0) - 0.3) / 0.4)
-  if (!much || Math.hypot(x - (DIM.from[0] + DIM.to[0]) / 2, z - (DIM.from[1] + DIM.to[1]) / 2) > DIM.seen + 60) return
-  for (const e of alongTheWood()) if (Math.hypot(e.x - x, e.z - z) < DIM.seen) worm(sink, s, w, shot, e.x, e.z, much, e.own, 2.2)
+  return out
 }
 
 export function lanterns(site: Site): void {
@@ -170,8 +145,7 @@ export function lanterns(site: Site): void {
     step(me, _s, w) { me.home ??= gathersAt(w).at },
     lights: (me, s) => { const all = lights(s), k = burns(s, home) * (1 - flameAt(told(s).hour ?? 0)); return me.home && k > 0.02 ? [...all, shines(me.home, k * 1.1)] : all },
     lamps: (me, s) => { const all = lamps(s), k = burns(s, home) * flameAt(told(s).hour ?? 0); return me.home && k > 0.02 ? [...all, flameOf(add(me.home, [0, WICK[0] + 0.02, 0]), 1, k * 1.1, HOME_YAW)] : all },
-    draw(me, sink, s, shot, w) {
-      wormsInTheWood(sink, s, w, shot)
+    draw(me, sink, s, shot) {
       if (burns(s, 0) < 0.02 && !lit(s)) return
       const all = me.home ? [...at, me.home] : at, flames = me.home ? [...wicks, add(me.home, [0, WICK[0] + 0.02, 0])] : wicks
       const night = smooth(((s.night ?? 0) - 0.12) / 0.4)
@@ -184,7 +158,6 @@ export function lanterns(site: Site): void {
         const size = own * (1 + Math.max(0, far - 30) * (lit(s) ? 0.04 - 0.025 * night : 0.01))
         flame(sink, flames[i]!, size, k * (1 - 0.33 * night * smooth((far - 25) / 95)), s.tick / 60, i, far)
       })
-      worms(sink, s, all, w, shot)
     },
   }
   site.actor(actor)
