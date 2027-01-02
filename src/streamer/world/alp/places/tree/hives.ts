@@ -316,5 +316,5 @@ export function* hives(site: Site): Generator<void, void, void> {
   site.spot('hives', ...at2(point(30, 1, 0)), Math.atan2(ROW[2], -ROW[0]))
   site.lens({ id: HONEY, at: point(17, 0, level + 6), half: [9, 14, 9], blend: 0.9, eye: (s, shape) => (s.held === HONEY ? sticks(s, shape) : null) })
 }
-/** From the sunny side, so that one sees the hive from its door to its lid, and the threads against the light. */
-const sticks = (s: State, shape: number) => { const p = s.ride.at, r = shape < 1 ? 13 : 10.5; return { at: add(add(add(p, ROW, r * 0.75), OUT, r * 0.62), [0, 1, 0], 1.6), aim: add(add(p, ROW, -1), [0, 1, 0], 1.2), up: [0, 1, 0] as V3, wide: 0.9, on: add(p, [0, 1, 0], 1) } }
+/** From the sunny side, with the honey running down beside him and his head before the meadow and not before the boards; and it leans over with him by half of the way: upright he hung there head down, off a black box, and one took three looks to find his face (two art directors, 2027-01-02: one of five pictures never to let out of the house). */
+const sticks = (s: State, shape: number) => { const p = s.ride.at, k = shape < 1 ? 1.24 : 1; return { at: add(add(add(p, ROW, 5.9 * k), OUT, 7.4 * k), [0, 1, 0], 1.2), aim: add(add(p, ROW, 1), [0, 1, 0], 0.8), up: add([0, 1, 0], ROW, 0.6), wide: 0.76, on: add(p, [0, 1, 0], 1) } }
