@@ -6,9 +6,9 @@ import type { State, V3 } from '../types'
 // It lives beside the state, as an eye does: only the picture knows of it.
 
 /** So far at the most, in radians, and each comes to it softly (two art directors, 2027-01-02: "at most 12 degrees"; by night his hat had hung in the air before his helmet). */
-export const TIPS = (12 * Math.PI) / 180
+export const TIPS = (11.6 * Math.PI) / 180
 /** How hard the one below pulls, for a tick; how soon it is still; and how much of the way it goes back to upright. */
-const PULLS = 0.055, DAMPS = 0.2, UPRIGHT = 0.3
+const PULLS = 0.055, DAMPS = 0.2, UPRIGHT = 0.55
 /** After so many ticks without a picture it stands where it belongs. */
 const ANEW = 12
 

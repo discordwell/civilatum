@@ -6,7 +6,7 @@ import { top } from '../hats/sunday'
 import { lastSaid } from '../ride/moments'
 import { headway } from '../ride/splat'
 import type { Frame, Hat, HatMove, Profile, State, V3 } from '../types'
-import { domeOf, domeOn, roundOf } from './dome'
+import { domeOf, domeOn, roundOf, touches } from './dome'
 import { lags } from './lags'
 import type { HeroFrames } from './props'
 import { swimming } from './water'
@@ -178,9 +178,11 @@ export function tower(m: Sink, s: State, lid: Frame, frames?: HeroFrames): V3 {
   const n = s.hats.length - Number(!!flying), first = n ? hatOf(s.hats[0]) : null, way = makesWay(s, flying, flies ? s.tick - flies.tick : 0, n ? hatOf(s.hats[n - 1]) : null, first)
   let trail = 0
   const r = s.ride, swims = !s.fall && !s.foot && r.kind === 'wheel' && ((r.ring ?? 0) > 0 || r.wet > 0.8)
-  if (first) o = atIn(head, [0, way.under - sinks(null, first) - (alp && !first.hollow ? STANDS : 0), 0])
-  const stands = leans(s, head, unit(head.y), 0), lowest: Frame = { ...stands, o: alp && first ? add(add(o, head.y, -ROUND), stands.y, ROUND) : o }
-  let next = first ? cocked(lowest, first) : lowest
+  // On the alp it lies on the shell itself, wherever that is tipped to: gear.ts has whatever stands on his helmet stand upright, and as he raised his brows it slipped back under the hat by twenty degrees.
+  const shell = alp && first && frames?.lid ? domeOf(frames.lid) : null, stands = leans(s, head, unit(shell ? shell.y : head.y), 0), down = first ? way.under - sinks(null, first) - (shell && !first.hollow ? STANDS : 0) : 0
+  const lies = (f: Frame): Frame => (shell ? { ...f, o: add(touches(shell, unit(f.y)), unit(f.y), down) } : f)
+  if (!shell && first) o = atIn(head, [0, down, 0])
+  let next = lies(first ? cocked({ ...stands, o }, first) : { ...stands, o })
   o = next.o
   for (let i = 0; i < n; i++) {
     const hat = hatOf(s.hats[i]), guest = alp && !!s.load && i === n - 1

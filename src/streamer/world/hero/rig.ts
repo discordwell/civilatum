@@ -3,6 +3,7 @@ import { local } from '../../roll/head'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import { cries } from '../signs/cry'
+import { lastSaid } from '../ride/moments'
 import type { Frame, Sink, State, V3 } from '../types'
 import { ELBOW, elbow, shoulder } from './arms'
 import { bone, bounds, type Model } from './bones'
@@ -96,7 +97,14 @@ export function portrait(m: Sink, head: Frame, lid: Frame, p: Pose, tick: number
 /** Where his ears are now: what he does with them, the wind, and how far each of them lags behind him. */
 export function earsOf(head: Frame, p: Pose, tick: number, motion: Follow, s?: State): Frame[] {
   const wind = s && !s.foot && !s.fall ? clamp((Math.abs(s.ride.v) - 3) / 13) : 0
-  return sides.map((d) => earOf(head, d, clamp(p.ears - wind * 0.75, -1.2, 1), p.droop, (d < 0 ? motion.earL : motion.earR) + Math.max(0, d * p.lop) * LOP + 0.05 * sin(tick * 0.13 + d) + twitch(tick, d)))
+  return sides.map((d) => earOf(head, d, clamp(p.ears - wind * 0.75, -1.2, 1), p.droop, (d < 0 ? motion.earL : motion.earR) + Math.max(0, d * p.lop) * LOP + 0.05 * sin(tick * 0.13 + d) + twitch(tick, d), s ? makeWay(s) : 0))
+}
+/** With a hat on they lean aside by so much, in radians, or its brim and his ears are in each other (the alp only; two art directors, 2027-01-02: "both ears free"). They go as it comes down. */
+const ASIDE = 0.38
+function makeWay(s: State): number {
+  if (s.map !== 'alp' || !s.hats.length || s.fall) return 0
+  const came = s.hats.length === 1 && lastSaid(s, 'hat')
+  return came ? ASIDE * ease((s.tick - came.tick - 16) / 8) : ASIDE
 }
 
 /** What `swing` turns an ear back by, for one radian (`earOf`). */
@@ -111,9 +119,9 @@ function twitch(tick: number, d: number): number {
 /** Where an ear grows out of his head, seen from its middle. */
 const ROOT = (d: number): V3 => [0, -0.3, -0.24 * d]
 /** An ear turns on its root. Up in alarm at 1, flat back in the wind at -1, and hanging beside his cheek when he is sad; `swing` is how far it lags behind him, + backwards. */
-function earOf(head: Frame, d: number, ears: number, droop: number, swing: number): Frame {
+function earOf(head: Frame, d: number, ears: number, droop: number, swing: number, aside: number): Frame {
   const up = Math.max(0, ears), back = Math.max(0, -ears), root: V3 = [-0.13 - 0.05 * back, 0.142 + 0.04 * up, d * (0.62 - 0.03 * up)]
-  const f = local(head, root, -d * (0.44 - 0.2 * up + 0.62 * back + 0.35 * swing), d * (-0.12 - 0.26 * up + 0.2 * back + 1.75 * droop), 0.2 * up + 0.5 * back + 0.75 * swing + 0.35 * droop)
+  const f = local(head, root, -d * (0.44 - 0.2 * up + 0.62 * back + 0.35 * swing), d * (-0.12 - 0.26 * up + 0.2 * back + 1.75 * droop + aside), 0.2 * up + 0.5 * back + 0.75 * swing + 0.35 * droop)
   return { ...f, o: atIn(f, mul(ROOT(d), -1)) }
 }
 

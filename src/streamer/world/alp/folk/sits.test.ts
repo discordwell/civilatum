@@ -11,6 +11,8 @@ import { buildNow } from '../../land/build'
 import { lens } from '../../land/lens'
 import { create, eyeOf, step } from '../../ride'
 import type { State, V3 } from '../../types'
+import { alpHats } from '../hats/index'
+import { drawn, laid, piled, WHO } from './piled'
 
 const w = buildNow(game.map), his = new Sink(), one = new Sink()
 const begins = (): State => { const s = create(w, { ride: 'wheel', seed: 3, at: w.spots['meadow.view']! }); for (let t = 0; t < 5; t++) step(w, s, { drive: 1 }); return s }
@@ -35,6 +37,49 @@ it.each(['snail', 'dormouse', 'frog', 'hedgehog', 'marmot'])('the %s touches his
     }
     expect(Math.min(...over.values()), 'the nearest of him').toBeLessThan(0.03)
     if (who === 'snail' || who === 'dormouse') for (const at of [-3, 0, 3]) expect(over.get(at), `${at} tenths of a metre before his middle`).toBeLessThan(0.05)
+  }
+})
+
+// The hat had hung on his back as soon as somebody sat up there, and where two of them did the one stood in the air over the other (two art directors, 2027-01-02).
+it.each(WHO)('the %s sits on whatever hat he has on', (who) => {
+  for (const { id } of alpHats) {
+    const d = drawn(w, piled(w, [id], [who], 30)), { gap, on } = laid(d.him, d.each.get(who)!, { ...d.frames.lid!, y: d.frames.seat!.y })
+    expect(gap, `over the ${id}`).toBeLessThan(0.03)
+    expect(on, `on the ${id}`).toBeGreaterThan(0)
+  }
+})
+it('the frog sits on the house of the snail and keeps off her eyes', () => {
+  for (const ticks of [30, 75, 140]) {
+    const s = piled(w, ['felt'], ['snail', 'frog'], ticks), d = drawn(w, s), frog = d.each.get('frog')!, one = new Sink()
+    expect(laid(d.each.get('snail')!, frog, d.frames.lid!).gap).toBeLessThan(0.03)
+    riders(one, { ...w, actors: w.actors.filter((a) => a.id === 'snail') }, s, lens(eyeOf(w, s, 1.7), 1600, 900), draws(s), d.frames)
+    const { it: her, bones } = found(one.data, 0)!
+    for (const eye of ['eyeR', 'eyeL']) {
+      const b = her.names.indexOf(eye) * 12, at: V3 = [bones[b + 3]!, bones[b + 7]!, bones[b + 11]!]
+      let near = Infinity
+      for (let i = 0; i < frog.n; i += FLOATS) near = Math.min(near, len(sub([frog.data[i]!, frog.data[i + 1]!, frog.data[i + 2]!], at)))
+      expect(near, `tick ${ticks}, ${eye}`).toBeGreaterThan(0.1)
+    }
+  }
+})
+// By night it had hung askew in the air before his helmet.
+it('however he rides, his hat tips no more than twelve degrees against his helmet, and touches it all round', () => {
+  const s = piled(w, ['felt'], [], 5)
+  for (let t = 0; t < 420; t++) {
+    step(w, s, { drive: t % 120 < 70 ? 1 : -1, lean: t % 90 > 60 ? 1 : t % 90 > 40 ? -1 : 0, jump: t % 200 === 100 })
+    const frames: HeroFrames = {}
+    draws(s, frames)
+    if (s.fall) continue
+    const { lid, seat } = frames, tips = Math.acos(Math.min(1, dot(unit(lid!.y), unit(seat!.y)))) * 180 / Math.PI
+    expect(tips, `tick ${t}`).toBeLessThan(12.1)
+    if (t % 20) continue
+    // How far the lowest of it is over the shell, in each third of the way round.
+    const shell = domeOf(lid!), skin = fleshed(his, 'outline'), over = [9, 9, 9]
+    for (let i = 0; i < skin.n; i += FLOATS) {
+      const off = sub([skin.data[i]!, skin.data[i + 1]!, skin.data[i + 2]!], shell.o), [x, y, z] = [shell.x, shell.y, shell.z].map((a) => dot(off, a) / dot(a, a)) as [number, number, number], third = Math.floor(((Math.atan2(z, x) / Math.PI + 1) / 2) * 2.999), out = Math.hypot(x, y, z)
+      if (y > 0.3 && out > 0.8) over[third] = Math.min(over[third]!, (1 - 1 / out) * len(off))
+    }
+    expect(Math.max(...over), `tick ${t}: ${over.map((v) => v.toFixed(3)).join(' ')}`).toBeLessThan(0.05)
   }
 })
 

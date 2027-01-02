@@ -43,6 +43,12 @@ export function domeOn(f: Frame, tall: number, { wide, high, low }: Round, ahead
 export interface Back { at: V3; r: V3 }
 export const backIn = (f: Frame, { at, r }: Back): Dome => ({ o: atIn(f, at), x: mul(f.x, r[0]), y: mul(f.y, r[1]), z: mul(f.z, r[2]) })
 
+/** Where something flat lies on it whose way up is `n`. */
+export function touches(d: Dome, n: V3): V3 {
+  const a = [d.x, d.y, d.z], by = a.map((v) => dot(v, n)), k = Math.hypot(...by)
+  return a.reduce<V3>((p, v, i) => add(p, v, by[i]! / k), d.o)
+}
+
 /** Where one comes out of it from `from`, going along `way`, and which way it looks there; null: that line goes past it. */
 export function onDome(d: Dome, from: V3, way: V3): { at: V3; up: V3 } | null {
   const axes = [d.x, d.y, d.z], rel = add(from, d.o, -1), q = axes.map((a) => dot(rel, a) / dot(a, a)), w = axes.map((a) => dot(way, a) / dot(a, a))

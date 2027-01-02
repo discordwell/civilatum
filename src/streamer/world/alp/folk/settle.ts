@@ -201,18 +201,18 @@ const LOOK: Readonly<Record<Who, Lift>> = { snail: SNAIL, frog: FROG, dormouse: 
  * eye, in radians, so that one sees his face, and the snail's house as well; the marmot from the side, or from far off he is a lump on the helmet. `bows`: how far he leans out when he says hello. `clings`: how far he leans as the
  * helmet slopes; who does all the way lies round it, stays on it and turns only his head. `behind`: nearer to its
  * crown than the others (BEHIND), for lying down he had vanished behind it; `along`: his head is on the side to which the mouse looks, or the ear that is nearer to us lay before his face. (rider.md, 2027-01-01)
- * `back`: what the next one sits on, in his own frame as he rides; `sinks`: so far his belly goes into what he sits on, in metres. */
-const UP: Readonly<Record<Who, { small: number; shows: number; bows: number; clings: number; behind?: number; along?: boolean; back: Back; sinks?: number }>> = {
+ * `back`: what the next one sits on, in his own frame as he rides; `sinks`: so far his belly goes into what he sits on, and `belly`: so high it is over his soles, in metres. */
+const UP: Readonly<Record<Who, { small: number; shows: number; bows: number; clings: number; behind?: number; along?: boolean; back: Back; sinks?: number; belly?: number }>> = {
   // The next one sits on his house, and his feelers are before that one's feet.
   snail: { small: 0.4, shows: 0.95, bows: 0.45, clings: 1, back: { at: [-0.34, 0.8, 0], r: [0.72, 0.7, 0.6] } },
   // On his loins, behind his ears.
   dormouse: { small: 0.44, shows: 0.7, bows: 0, clings: 1, behind: 0.08, along: true, back: { at: [-0.4, 0.3, 0], r: [1, 0.87, 0.95] } },
   // Behind his eyes, and those look out under whoever sits there.
-  frog: { small: 0.55, shows: 0.7, bows: 0.28, clings: 0.45, back: { at: [-0.3, 0.5, 0], r: [0.62, 0.6, 0.5] }, sinks: 0.03 },
+  frog: { small: 0.55, shows: 0.7, bows: 0.28, clings: 0.45, back: { at: [-0.3, 0.5, 0], r: [0.62, 0.6, 0.5] }, sinks: 0.03, belly: 0.085 },
   // A hand deep in his spines: pricks().
   hedgehog: { small: 0.45, shows: 0.75, bows: 0.35, clings: 0.45, back: { at: [-0.3, 0.95, 0], r: [0.95, 0.9, 1] }, sinks: 0.03 },
-  // On his skull.
-  marmot: { small: 0.345, shows: 1.15, bows: 0.45, clings: 0.15, back: { at: [0, 2.2, 0], r: [0.6, 0.52, 0.55] }, sinks: 0.02 },
+  // On his skull, which is flatter for whoever lies on it: round it they had lain over both his eyes.
+  marmot: { small: 0.345, shows: 1.15, bows: 0.45, clings: 0.15, back: { at: [-0.14, 2.45, 0], r: [0.72, 0.34, 0.6] }, sinks: 0.02 },
 }
 /** So far behind the crown of the helmet they sit, in metres: a head's depth behind his face, and not yet where it goes down steeply. */
 const BEHIND = 0.22
@@ -280,7 +280,7 @@ export function passengers(site: Site): void {
     // (`awake`: he sleeps at night as everybody does, but nobody up here has a lamp of his own for it.)
     site.spot(`${id}.home`, x, z, yaw)
     site.spot(id, ...(does.at ?? LOOK[id].at))
-    const it = guest({ ...LOOK[id], ...does, ...HANGS[id], small: UP[id].small, clings: UP[id].clings, behind: UP[id].behind ?? BEHIND, back: UP[id].back, sinks: UP[id].sinks, clear: CLEAR, rests: 0, to: `alp.${id}.home`, step(me, s, w) { finds(w); shakes(me, s); does.step?.(me, s, w) } })
+    const it = guest({ ...LOOK[id], ...does, ...HANGS[id], small: UP[id].small, clings: UP[id].clings, behind: UP[id].behind ?? BEHIND, back: UP[id].back, sinks: UP[id].sinks, belly: UP[id].belly, clear: CLEAR, rests: 0, to: `alp.${id}.home`, step(me, s, w) { finds(w); shakes(me, s); does.step?.(me, s, w) } })
     it.lift.draw = onHim(id, it.lift.draw)
     site.actor(it)
   }

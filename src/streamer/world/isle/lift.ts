@@ -54,8 +54,9 @@ export interface Lift {
   behind?: number
   /** What the next one sits on, in his own frame: his back, his house, his skull (default: as high up as he is tall). */
   back?: Back
-  /** So far he sinks into what he sits on, for his belly is soft, in metres (default 0). */
+  /** So far he sinks into what he sits on, for his belly is soft, in metres (default 0); and so high that is over his soles: on what is pointed he sits down on it, a leg to each side. */
   sinks?: number
+  belly?: number
   /** How far he leans with what he sits on, 1 all the way: a snail lies as a helmet slopes, a marmot stands upright on it (default 0). */
   clings?: number
   /** There is room over the mouse in every picture: the eye steps back only for what reaches higher than so many metres over his hats (default 0), and he keeps his place. */
@@ -695,10 +696,13 @@ const ON_HATS = 0.4
 interface Under { dome: Dome; y: V3; behind: number }
 /** Halfway between straight up and the way the pile leans: there he sits, for he would like to keep upright. */
 const between = (y: V3): V3 => unit(add(y, [0, 1, 0]))
+/** Rounder than the first number on top, as the radius there in metres, and his feet go down beside it; from the second on he sits on his belly altogether. */
+const POINTED = [0.5, 0.28] as const
 /** Where somebody sits on that, which way is up for him there, and how round it is under him. */
 function seated(s: State, { dome, y, behind }: Under, rule: Seat, me: LiftMe, l: Lift, ahead: V3): { top: Seat; up: V3 } {
   const by = between(y), from = add(add(dome.o, ahead, -behind), by, -2), on = onDome(dome, from, by) ?? { at: add(dome.o, dome.y), up: unit(dome.y) }, [a, b] = me.sway ?? [0, 0], hung = lags(s, l.id, y, mul(add(mul(rule.x, a), rule.z, b), HANGS))
-  return { top: { ...rule, y: hung, o: add(add(on.at, hung, rule.gap), on.up, -(l.sinks ?? 0)) }, up: on.up }
+  const round = dot(dome.x, dome.x) / Math.hypot(...dome.y), low = (l.sinks ?? 0) + (l.belly ?? 0) * clamp((POINTED[0] - round) / (POINTED[0] - POINTED[1]))
+  return { top: { ...rule, y: hung, o: add(add(on.at, hung, rule.gap), on.up, -low) }, up: on.up }
 }
 
 /** Those who sit on top of his hats, drawn with him: `top` is the point where the last hat ends in the picture, `lid` the crown of his helmet there, and `seat` what is round on top of it all. */
