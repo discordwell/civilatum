@@ -7,7 +7,7 @@ import { bodyOf } from '../../ride/body'
 import { notices } from '../../ride/mind'
 import { composes, himOf } from '../../ride/compose'
 import { fit } from '../../ride/lent'
-import { skyline } from '../../ride/level'
+import { skyline, wears } from '../../ride/level'
 import { sightOf, type Sight } from '../../ride/sight'
 import { DT } from '../../ride/tuning'
 import { heightAt } from '../../solid'
@@ -74,7 +74,7 @@ const PARTS: Partial<Record<Kind, Part>> = {
   side: [[0, 0.84, 0.62, 140], [0.9, 0.6, 0.42, 34], [1.5, 0.5, 0.36, 25], [2.6, 0.46, 0.42, 25], [3.2, 0.5, 0.54, 60], [3.8, 0.56, 0.66, 150]],
 }
 /** And once she comes down out of the sun right behind him, so near that her claws are at his ear, and he has not seen her: the one time that she does not keep off ("keep the near miss as a single exception"). */
-const MISSES: Part = [[0, -0.5, 0.07, 130], [0.7, -0.42, 0.16, 32], [1.1, -0.36, 0.1, 16.8], [1.35, -0.27, 0.2, 15.8], [1.85, 0.02, 0.56, 18], [2.5, 0.34, 0.5, 36], [3.4, 0.42, 0.34, 78]]
+const MISSES: Part = [[0, -0.5, 0.07, 130], [0.7, -0.42, 0.16, 32], [1.1, -0.42, 0.2, 16.8], [1.35, -0.31, 0.31, 15.8], [1.85, 0.02, 0.56, 18], [2.5, 0.34, 0.5, 36], [3.4, 0.42, 0.34, 78]]
 /** She has one no more often than that, in ticks; not by night, for she is black; and so long after one sees her come he sees her too, a quarter of a second. */
 const DAW = { again: 60 * 40, until: 0.8, seen: 0.45, sees: 0.25 } as const
 /** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. `falls`: it sees him come down there, from so high up to so low. `rail`: it goes along with him on that one, and `at` is from him. */
@@ -157,14 +157,17 @@ function good(w: World, s: State, see: Sight, k: Shot, lead: number): number {
   const v = Math.max(5, Math.abs(s.ride.v)), last = (k.way.length - 1) * STEP, all = v * k.long * DT + 2, n = Math.max(7, Math.round(k.long / 32)), on_ = (i: number): number => lead + (all * i) / n
   if (lead + all + Math.max(0, standOf(k).ahead) > last + 1) return 0
   for (let i = 0; i <= n; i++) { const o = place(k, on_(i)); if (!room(w, o) || !sees(w, see, o, on(k.way, on_(i)))) return 0 }
+  // A post behind his head for a moment is no matter; for half of it he wears it.
+  let worn = 0
+  for (const u of [0.15, 0.4, 0.65, 0.9]) worn += wears(s, see, place(k, lead + all * u), sub(on(k.way, lead + all * u), s.ride.at)) / 4
   // From above one has to see where the way goes, and by day: in the evening what is bright is the sky, and there is none in it; and from the side what lies under the alp, or it is a picture of a slope.
   const o = place(k, on_(n / 2)), him = on(k.way, on_(n / 2)), line = skyline(w, o, Math.atan2(o[2] - him[2], him[0] - o[0])), open = clamp((0.03 - line) / 0.12)
   const hour = (s.game as Rules).hour
   if (k.kind === 'above') return hour > DAY.late ? 0 : winds(k.way, 2, 34) < 0.7 ? POOR.much : 0.2
-  if (k.kind === 'side' && open < 0.35) return POOR.much
+  if (worn > 0.4 || (k.kind === 'side' && open < 0.35)) return POOR.much
   // The sun on him, and best of all from the side.
   const sun = lightAt(hour).light.sun as V3, d = unit(sub(him, o)), bright = d[0] * sun[0]! + d[2] * sun[2]!
-  return 0.5 + 0.3 * (1 - Math.abs(bright + 0.35)) + 0.7 * open
+  return 0.5 + 0.3 * (1 - Math.abs(bright + 0.35)) + 0.7 * open - 0.5 * worn
 }
 
 // ---- when
