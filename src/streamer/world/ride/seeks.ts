@@ -3,7 +3,7 @@ import { heightAt } from '../solid'
 import { meetsFor, sightOf, type Sight } from './sight'
 import { cheeseOf } from './skid'
 import { clamp, wrap } from './tuning'
-import { touched } from './level'
+import { bars, touched } from './level'
 
 // Where the lens stands level (level.ts) it waits for him who falls where it was. As a rule one sees him from there. But he had hung by his paws and the lens below him, and then he lay on the stone over it: two seconds of the underside of a cheese, and a post before it (two art directors, 2027-01-01: "a post hangs in the air, he in
 // the corner, from behind"). So it asks whether one does see him, and if not, from where round him: a few places in every look, and the best of them is a cut. Nobody flies through a stone to get there.
@@ -25,7 +25,7 @@ export const calm = (): Seeking => ({ bad: 0, next: 0, best: null, since: -1e6 }
 /** The same for a place that offers several (Eye.or): which of them, by its number; it stays with the one it has unless another is much better, and not at once again. `was`: null, it has none yet. */
 export function picks(w: World, s: State, all: readonly V3[], was: { i: number; since: number } | null): { i: number; since: number } {
   if (was && (s.tick - was.since < SOONEST || s.tick % 6)) return was
-  const see = sightOf(w, s), meets = meetsFor(w, s), f = s.fall, rides = s.ride.kind === 'wheel' && !f && s.tick - (s.ride.fell ?? -1e6) > FELL, him: V3 = f ? f.him.at : [s.ride.at[0], s.ride.at[1] + 2.2, s.ride.at[2]], it: V3 = f ? cheeseOf(s, f).at : [him[0], him[1] - 50, him[2]], bad = (i: number): number => badly(w, see, all[i]!, him, it) + i * 0.02 + (!rides ? 0 : LINED * touched(s, meets, all[i]!) + BEFORE * faces(s, all[i]!))
+  const see = sightOf(w, s), meets = meetsFor(w, s), airy = meetsFor(w, s, true), f = s.fall, rides = s.ride.kind === 'wheel' && !f && s.tick - (s.ride.fell ?? -1e6) > FELL, him: V3 = f ? f.him.at : [s.ride.at[0], s.ride.at[1] + 2.2, s.ride.at[2]], it: V3 = f ? cheeseOf(s, f).at : [him[0], him[1] - 50, him[2]], bad = (i: number): number => badly(w, see, all[i]!, him, it) + i * 0.02 + (!rides ? 0 : Math.max(LINED * touched(s, meets, all[i]!), EDGED * bars(s, airy, all[i]!, [0, 0, 0])) + BEFORE * faces(s, all[i]!))
   const now = was && all[was.i] ? bad(was.i) : Infinity
   // Hidden there he is looked for at once.
   if (now < BAD || (now < HIDDEN && s.tick - was!.since < STAYS)) return was!
@@ -34,7 +34,7 @@ export function picks(w: World, s: State, all: readonly V3[], was: { i: number; 
 }
 
 /** As long as he rides: something that runs on behind his head; and a place before him, for there his left is not the picture's left. */
-const LINED = 0.36, BEFORE = 0.45, /** For so many ticks after a fall he is still what one looks at, from wherever that was. */ FELL = 240
+const LINED = 0.36, /** And an edge in the box round his head and his hats. */ EDGED = 0.42, BEFORE = 0.45, /** For so many ticks after a fall he is still what one looks at, from wherever that was. */ FELL = 240
 /** How much he rides at a point, from 0 where it is beside him to 1. */
 const faces = ({ ride: { at, yaw } }: State, p: V3): number => { const x = p[0] - at[0], z = p[2] - at[2]; return clamp(((Math.cos(yaw) * x - Math.sin(yaw) * z) / (Math.hypot(x, z) || 1) - 0.3) / 0.6) }
 /** He runs for his cheese and looks at it: from beyond 72 degrees round from there one sees his back. So much that counts. */
