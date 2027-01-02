@@ -278,7 +278,7 @@ void leathered(vec3 n,vec3 V,float px){
   vec2 q=strap?vec2(detail.x*.32,detail.y*3.4):Q.xz*1.4;
   vec4 a=texture(pelt,q*1.7,again.w), b=texture(pelt,q*.6+.4,again.w);
   float fine=1.-smoothstep(.002,.008,px);
-  vec3 c=mix(vec3(.072,.031,.0145),vec3(.155,.074,.034),sat(b.b*1.2-.1+.3*(a.a-.5)*fine))*(strap?1.5:1.);
+  vec3 c=mix(vec3(.072,.031,.0145),vec3(.155,.074,.034),sat(b.b*1.2-.1+.3*(a.a-.5)*fine))*(strap?.95:1.);
   float edge_=strap?abs(detail.x-.5)*2.:0., seam=0.;
   vec3 m=safe(n+(vec3(a.a,a.b,b.b)-.5)*.16*fine);
   if(strap){
@@ -502,7 +502,7 @@ void main(){
       // Against the sun small things are red at their edge.
       plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8*(1.-.7*moonlight);
       // And a flame comes through them, as through a hand that is held before it: the one that went by it had stayed mauve (two art directors, 2027-01-02).
-      if(lamps_>0.) plus_+=lanterned(vec3(0.),skin_*vec3(.6,.3,.16),n);
+      if(lamps_>0.) plus_+=lanterned(vec3(0.),skin_*vec3(.6,.4,.2),n);
       over_=bald;
     }
   }else if(K==Thread){ skin_=mix(vec3(.12,.062,.052),vec3(.085,.041,.035),mood.w); rough=.42; shine_=.8; over_=1.; }
