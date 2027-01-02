@@ -25,7 +25,7 @@ const MAKES = { least: 12, letter: 0.0028, most: 130_000 }, READS = { least: 6, 
 const ROOM = 64
 
 /** `knew`: it had all of them from another day. `now`: its clock. `aside`: does something that is not to be counted on it, for reading a shader takes us a while, and not the page. `called`: what the lower halves are called of which one knows that, by their text. */
-export function card({ knew = false, now = () => performance.now(), aside = (f) => f(), called = new Map() }: { knew?: boolean; now?: () => number; aside?: <T>(f: () => T) => T; called?: ReadonlyMap<string, string> } = {}) {
+export function card({ knew = false, now = () => performance.now(), aside = (f) => f(), called = new Map(), sees = () => {} }: { knew?: boolean; now?: () => number; aside?: <T>(f: () => T) => T; called?: ReadonlyMap<string, string>; /** Told of each as it is drawn: for whoever asks who it was. */ sees?: (f: First) => void } = {}) {
   const firsts: First[] = [], all: Program[] = [], names = new Map<number, string>()
   /** Until then it is at something, and hears nobody; and until then the browser reads what it has been given. */
   let busy = 0, reads = 0
@@ -52,6 +52,7 @@ export function card({ knew = false, now = () => performance.now(), aside = (f) 
     if (!other && program.layouts.has(lies)) return
     const first = !program.kinds.size, at = now(), ms = other ? program.ms : 2
     firsts.push({ at, who: program.who, kind: first ? 'program' : other ? 'state' : 'layout', what: kind, ms })
+    sees(firsts.at(-1)!)
     busy = Math.max(busy, at, program.ready) + ms
     program.kinds.add(kind)
     program.layouts.add(lies)

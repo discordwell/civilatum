@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Sink } from '../deadwatch/ending/mesh'
+import { between } from './between'
 import { useThrows } from './breaks'
 import { beats, painter as paint, steps } from './draw'
 import { besides } from './land/beside'
@@ -89,7 +90,7 @@ export function borrow(world: World): Loan {
  * The world in a box of any size. Whoever holds the run steps it in `frame` and hands the state back; `eye` says where one
  * looks from. What lies over the picture is drawn by `children`, with the state and the shot it was drawn from.
  */
-export function WorldView({ world, next, grown, waits, naps, indoors, opened, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, rests, lever, children }: {
+export function WorldView({ world, next, grown, waits, looks, indoors, opened, frame, eye, look = {}, more, him, sound, talking = false, hear, drawn, still = false, hurry = false, rests, lever, children }: {
   /** Another one begins a new picture; the same island with more on it (land/build.ts `grown`) goes on in this one. */
   world: World
   /** That island, to be made ready while this one is shown; and it is, and may be handed in as `world`. */
@@ -97,8 +98,8 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
   grown?: () => void
   /** Nothing moves until that is done: then it has nearly all of the time. */
   waits?: () => boolean
-  /** Next to nothing moves for a moment: a picture may take longer, for the sake of what has still to come. */
-  naps?: () => boolean
+  /** Whoever plays only looks on, and next to nothing moves: what has still to come has all the time between two pictures (between.ts). */
+  looks?: () => boolean
   /** One sees nothing of what is outside yet: the first picture does not wait for it, and `opened` is told when it is there (draw/paint.ts `warm`). */
   indoors?: () => boolean
   opened?: () => void
@@ -127,8 +128,8 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
   children?: (s: State, shot: Shot, look: Look) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
-  const now = useRef({ world, next, grown, waits, naps, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests })
-  now.current = { world, next, grown, waits, naps, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests }
+  const now = useRef({ world, next, grown, waits, looks, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests })
+  now.current = { world, next, grown, waits, looks, indoors, opened, frame, eye, look, more, him, sound, talking, hear, drawn, still, hurry, rests }
   const [shown, show] = useState<{ s: State; shot: Shot } | null>(null)
   const [cannot, setCannot] = useState(false)
   const throws = useThrows()
@@ -242,6 +243,8 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
       const until = performance.now() + (now.current.hurry ? 70 : 10)
       if (warming && steps(warming, until)) warming = null
       if (warming) {
+        // While that waits for the card the other places can be got ready.
+        if (now.current.looks?.()) idle.goes()
         id = requestAnimationFrame(loop)
         return
       }
@@ -260,19 +263,20 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
         last = time
         asked = false
       }
-      const naps = !!now.current.naps?.(), drew = performance.now()
-      if (!painter.opened) {
-        const until = drew + (waits || naps ? WAITS : Math.max(LOOKS, long * PART.looks))
+      const looks = !waits && !!now.current.looks?.(), drew = performance.now()
+      if (looks) idle.goes()
+      else if (!painter.opened) {
+        const until = drew + (waits ? WAITS : Math.max(LOOKS, long * PART.looks))
         painter.opens(until)
         // While the card is at the next programs the other places go onto it: two seconds had gone by with nothing to do (2027-01-01).
         const left = until - performance.now()
         if (!waits && left > 2) grow(left)
-      } else if (!waits) grow(naps ? WAITS : Math.max(SPARE, long * PART.grows))
+      } else if (!waits) grow(Math.max(SPARE, long * PART.grows))
       // Where each picture takes longer than from one to the next there is nothing in between, and whoever paused before the rest of the world was there waited for it for good (smoke-page.mjs `pause`, 2027-01-01).
       else if (long >= STILL) grow(WAITS)
       tells()
-      // While he naps the world is built between two pictures, too (cheese/parts.ts).
-      painter.busy(naps ? Infinity : performance.now() - drew)
+      // (The world is built between two pictures, too: cheese/parts.ts.)
+      painter.busy(looks ? Infinity : performance.now() - drew)
       id = requestAnimationFrame(loop)
     })
     let said = false
@@ -282,17 +286,26 @@ export function WorldView({ world, next, grown, waits, naps, indoors, opened, fr
       said = true
       now.current.opened?.()
     }
-    const grow = (ms: number): void => {
+    /** True: there is more that can be done now. */
+    const grow = (ms: number): boolean => {
       const { next, grown } = now.current
-      if (!next || next === now.current.world) return
+      if (!next || next === now.current.world) return false
       if (growing?.w !== next) growing = { w: next, work: painter.grow(next) }
-      if (steps(growing.work, performance.now() + ms)) grown?.()
+      const until = performance.now() + ms, done = steps(growing.work, until)
+      if (done) grown?.()
+      return !done && performance.now() >= until
     }
+    const idle = between((until) => {
+      if (lent) return false
+      const opens = !painter.opened && painter.opens(until), left = until - performance.now()
+      return (left > 0 && grow(left)) || opens
+    })
     start()
     if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(now.current.world), has: () => painter.parts, signs: () => painter.signs(now.current.world) }
     id = requestAnimationFrame(loop)
     return () => {
       cancelAnimationFrame(id)
+      idle.stops()
       ear.close()
       canvas.removeEventListener('webglcontextlost', lost)
       if (lenders.get(world.land) === lend) lenders.delete(world.land)

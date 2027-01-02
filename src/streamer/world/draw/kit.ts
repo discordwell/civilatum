@@ -23,7 +23,7 @@ import { cover } from './cover'
 import { crowd } from './crowd'
 import { CUT_GROUND, CUT_SHADOW, cutter } from './cuts'
 import { FILM } from './film'
-import { FULL, pass, piecemeal, readyWhole, target, troubles, type GL, type Pass } from './gpu'
+import { FULL, pass, piecemeal, readyWhole, target, together, troubles, type GL, type Pass } from './gpu'
 import { ground } from './ground'
 import { lens } from './lens'
 import { hidden } from './hidden'
@@ -118,7 +118,8 @@ export function mapped(gl: GL, w: World, was?: { ground: ReturnType<typeof groun
     ...parts, crowds, brook, grove, w,
     /** `indoors`: of the ground there is only its shadow (paint.ts `rest`). Without that the sun had shone into the cellar right through the hill (a stranger, 2027-01-01). */
     *load(indoors = false): Generator<unknown, void, void> {
-      for (const p of [...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])]) yield* (p === parts.ground ? parts.ground.load(indoors) : p.load())
+      // (Side by side: while one waits for the card the others go on.)
+      yield* together(gl, ...[...Object.values(parts), ...(brook ? [brook] : []), ...(grove ? [grove] : [])].map((p) => (p === parts.ground ? parts.ground.load(indoors) : p.load())))
       if (was) yield* parts.ground.fills(w.waters)
     },
     dispose(ground = true) {

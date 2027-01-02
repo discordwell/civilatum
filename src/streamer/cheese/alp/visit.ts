@@ -1,5 +1,6 @@
 // Somebody opens the finished game for the first time, in Node and without a card: the land is built, the painter draws, the rest comes, all in the order and the slices of the page (../Page.tsx, ../parts.ts, world/view.tsx), for a card that
 // does nothing but write down what it would have had to compile (world/draw/card.ts). While that is at it the clock goes on, as the page would stand still for it. Built with the page's own plugins (vite build --ssr) it is the very code of the page, in its pieces. Who reads this has put a page there before (`page` in card.ts).
+import { AT_ONCE } from '../../world/between'
 import { Moving } from '../../world/land/kept'
 import { alp } from '../../world/alp/map'
 import { painter as paint, steps } from '../../world/draw'
@@ -11,7 +12,7 @@ import { live } from '../../world/land/stage'
 import { eyeOf } from '../../world/ride'
 import type { Input, State, World } from '../../world/types'
 import { since, TICK, ticked } from '../clock'
-import { begun, game, outside, rulesOf, sleeps, sleepsOnNow } from './game'
+import { begun, game, outside, rulesOf, sleeps } from './game'
 import { FIRST, ours, PLACES } from './places'
 import { fetchRest } from './rest'
 
@@ -33,8 +34,8 @@ export interface Picture {
 }
 /** A screen shows sixty pictures a second. Slices and turns: view.tsx and ../parts.ts. */
 const BEAT = 1000 / 60, W = 3456, H = 1944
-const HURRY = 70, WAITS = 80, LOOKS = 8, SPARE = 4, PART = { looks: 0.4, grows: 0.25 }, BUILDS = { first: 40, looks: 8, share: 0.6, plays: 5, its: 0.3, most: 120 }
-/** So long after the first picture the rest of the page has come. */
+const HURRY = 70, LOOKS = 8, SPARE = 4, PART = { looks: 0.4, grows: 0.25 }, PLAYS = { ms: 5, its: 0.3, most: 120 }
+/** So long after the cellar stands the rest of the page has come. */
 const COMES = 300
 
 /** Picture after picture, for as long as anybody asks; he holds W from when he stands. `clock`: what time it is there, and how one lets some of it go by. */
@@ -47,13 +48,25 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
   outside.there = !sleeps(s)
   const painter = paint(canvas), sink = new Moving(), beside = besides()
   let warming: Generator<unknown, void> | null = painter.warm(world, 'alp', true), next: World | null = null, growing: Generator<unknown, void, void> | null = null, rest: Generator<string, World, void> | null = null, told = false
-  let time = now(), last = 0, ticks = 0, first = 0, seen = 0
-  const grow = (ms: number): void => {
-    if (!next || next === world) return
+  const began = now()
+  let time = began, last = 0, ticks = 0, first = 0, seen = 0
+  const grow = (ms: number): boolean => {
+    if (!next || next === world) return false
     growing ??= painter.grow(next)
-    if (!steps(growing, now() + ms)) return
+    const until = now() + ms
+    if (!steps(growing, until)) return now() >= until
     s.of = next.mark
     ;[world, next, growing] = [next, null, null]
+    return false
+  }
+  /** The rest of the land, as soon as the rest of the page has come. */
+  const builds = (until: number): boolean => {
+    const work = rest
+    if (!work) return false
+    for (let r = work.next(); ; r = work.next()) {
+      if (r.done) [next, rest] = [r.value, null]
+      if (r.done || now() >= until) return !r.done
+    }
   }
   const draw = (): boolean => {
     const w = world!, look = game.look!(rulesOf(s), s, w), full = { style: 'alp' as const, ...look }
@@ -66,8 +79,23 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
     const due = Math.max(time + BEAT, Math.ceil(Math.max(now(), on.busy) / BEAT) * BEAT)
     clock.skip(Math.max(0, due - now()))
     time = now()
+    const own = (): void => {
+      // What has still to be done goes on until the next picture comes (world/between.ts), the painter's and the land's by turns; and that waits for the card.
+      for (let more = true; more && now() < Math.max(time + BEAT, on.busy); ) {
+        const until = now() + AT_ONCE, opens = !painter.opened && painter.opens(until), left = until - now()
+        more = (left > 0 && grow(left)) || opens
+        more = builds(now() + AT_ONCE) || more
+      }
+    }
+    if (!rest && !next && world.map.places.some((p) => p.later) && time - began > COMES) {
+      // (However long that takes here: on the page it comes over the line meanwhile.)
+      const from = now(), [{ PLACES: all }] = await Promise.all([import('../../world/alp/places'), fetchRest()])
+      clock.skip(from - now())
+      rest = grown(world, ours(all))
+    }
     if (warming) {
       if (steps(warming, now() + HURRY)) warming = null
+      own()
       yield { at: time, is: 'warms', shown: false, firsts: on.firsts.slice(seen), has: 0, whole: false, own: now() - time }
       seen = on.firsts.length
       continue
@@ -81,28 +109,18 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
     }
     const shown = draw(), is = rulesOf(s).first?.is ?? 'rides'
     if (shown) first ||= time
-    const naps = sleepsOnNow(s), drew = now()
-    if (!painter.opened) {
-      const until = drew + (naps ? WAITS : Math.max(LOOKS, long * PART.looks))
-      painter.opens(until)
-      if (until - now() > 2) grow(until - now())
-    } else grow(naps ? WAITS : Math.max(SPARE, long * PART.grows))
-    if (!told && painter.opened && !world.map.places.some((p) => p.later)) outside.there = told = true
-    painter.busy(naps ? Infinity : now() - drew)
-    // And after each picture the rest of the land.
-    if (first && time - first > COMES && (rest || world.map.places.some((p) => p.later)) && !next) {
-      if (!rest) {
-        // (However long that takes here: on the page it comes over the line while he sleeps.)
-        const from = now(), [{ PLACES: all }] = await Promise.all([import('../../world/alp/places'), fetchRest()])
-        clock.skip(from - now())
-        rest = grown(world, ours(all))
-      }
-      const work: Generator<string, World, void> = rest, until = now() + (naps ? BUILDS.first : sleeps(s) ? Math.max(BUILDS.looks, Math.min(BUILDS.most, long * BUILDS.share)) : Math.max(BUILDS.plays, Math.min(BUILDS.most, long * BUILDS.its)))
-      for (let r = work.next(); ; r = work.next()) {
-        if (r.done) [next, rest] = [r.value, null]
-        if (r.done || now() >= until) break
-      }
+    const looks = sleeps(s), drew = now()
+    if (looks) own()
+    else {
+      if (!painter.opened) {
+        const until = drew + Math.max(LOOKS, long * PART.looks)
+        painter.opens(until)
+        if (until - now() > 2) grow(until - now())
+      } else grow(Math.max(SPARE, long * PART.grows))
+      builds(now() + Math.max(PLAYS.ms, Math.min(PLAYS.most, long * PLAYS.its)))
     }
+    if (!told && painter.opened && !world.map.places.some((p) => p.later)) outside.there = told = true
+    painter.busy(looks ? Infinity : now() - drew)
     const picture: Picture = { at: time, is, shown, firsts: on.firsts.slice(seen), has: painter.parts === 'all' ? 'all' : painter.parts.length, whole: !world.map.places.some((p) => p.later), own: now() - time }
     seen = on.firsts.length
     yield picture

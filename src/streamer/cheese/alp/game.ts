@@ -28,8 +28,6 @@ function heavy(r: Rules, s: State, w: World, i: Input): Input {
  */
 const NAP = { from: EYES - 44, eyes: EYES - 2, late: 120, most: 6000, gives: 0.05 } as const
 const naps = new WeakMap<State, { last: number; late: boolean; until: number; pace: number }>()
-/** He does, and next to nothing moves: then whatever has still to be built and made ready gets nearly all of each picture's time, and not what is left over. */
-export const sleepsOnNow = (s: State): boolean => sleeps(s) && (naps.get(s)?.pace ?? 1) < 0.5
 function sleepsOn(r: Rules, s: State, w: World): void {
   const f = r.first
   if (f?.is !== 'sleeps') return

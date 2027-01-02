@@ -131,15 +131,19 @@ function inPieces(data: Uint8Array, from: Uint32Array): Pieces | null {
   for (let f = 0; f <= REST; f++) {
     let many = PIECE, b = 0
     for (let t = from[f]! / 3; t < from[f + 1]! / 3; t++) {
-      // The box with this one in it.
-      let [x0, y0, z0, x1, y1, z1] = many < PIECE ? [box[b]!, box[b + 1]!, box[b + 2]!, box[b + 3]!, box[b + 4]!, box[b + 5]!] : [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
-      const o = t * W, [u0, v0, w0, u1, v1, w1] = [Math.min(p[o]!, p[o + STRIDE]!, p[o + STRIDE * 2]!), Math.min(p[o + 1]!, p[o + STRIDE + 1]!, p[o + STRIDE * 2 + 1]!), Math.min(p[o + 2]!, p[o + STRIDE + 2]!, p[o + STRIDE * 2 + 2]!), Math.max(p[o]!, p[o + STRIDE]!, p[o + STRIDE * 2]!), Math.max(p[o + 1]!, p[o + STRIDE + 1]!, p[o + STRIDE * 2 + 1]!), Math.max(p[o + 2]!, p[o + STRIDE + 2]!, p[o + STRIDE * 2 + 2]!)]
+      // The box with this one in it. (Number by number: there are two million of them.)
+      const goes = many < PIECE
+      let x0 = goes ? box[b]! : Infinity, y0 = goes ? box[b + 1]! : Infinity, z0 = goes ? box[b + 2]! : Infinity, x1 = goes ? box[b + 3]! : -Infinity, y1 = goes ? box[b + 4]! : -Infinity, z1 = goes ? box[b + 5]! : -Infinity
+      const o = t * W, u0 = Math.min(p[o]!, p[o + STRIDE]!, p[o + STRIDE * 2]!), v0 = Math.min(p[o + 1]!, p[o + STRIDE + 1]!, p[o + STRIDE * 2 + 1]!), w0 = Math.min(p[o + 2]!, p[o + STRIDE + 2]!, p[o + STRIDE * 2 + 2]!), u1 = Math.max(p[o]!, p[o + STRIDE]!, p[o + STRIDE * 2]!), v1 = Math.max(p[o + 1]!, p[o + STRIDE + 1]!, p[o + STRIDE * 2 + 1]!), w1 = Math.max(p[o + 2]!, p[o + STRIDE + 2]!, p[o + STRIDE * 2 + 2]!)
       const more = Math.max(Math.max(x1, u1) - Math.min(x0, u0), Math.max(y1, v1) - Math.min(y0, v0), Math.max(z1, w1) - Math.min(z0, w0))
       if (many >= PIECE || (many >= LITTLE && more > wide && more > 1.01 * Math.max(x1 - x0, y1 - y0, z1 - z0))) {
         b = box.length
         at.push(t * 3)
-        ;[x0, y0, z0, x1, y1, z1, many] = [u0, v0, w0, u1, v1, w1, 0]
-      } else [x0, y0, z0, x1, y1, z1] = [Math.min(x0, u0), Math.min(y0, v0), Math.min(z0, w0), Math.max(x1, u1), Math.max(y1, v1), Math.max(z1, w1)]
+        x0 = u0; y0 = v0; z0 = w0; x1 = u1; y1 = v1; z1 = w1; many = 0
+      } else {
+        x0 = Math.min(x0, u0); y0 = Math.min(y0, v0); z0 = Math.min(z0, w0)
+        x1 = Math.max(x1, u1); y1 = Math.max(y1, v1); z1 = Math.max(z1, w1)
+      }
       many++
       box[b] = x0; box[b + 1] = y0; box[b + 2] = z0; box[b + 3] = x1; box[b + 4] = y1; box[b + 5] = z1
     }
