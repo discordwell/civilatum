@@ -169,6 +169,8 @@ export const snail = fits(hat('snail', 0.885, 0.45, 0.05, {
   // Each axis of his: so much longer the way he goes, so much broader, and so much flatter.
   const axis = (v: V3): V3 => inHat(add(add(mul(goes, dotted(v, ahead) * long), up, v[1] * lerp(1.45, 0.86, out)), side, dotted(v, side) * lerp(1.5, 1.2, out)))
   const body: Frame = { o: spot(add(from, goes, ends[0] + 0.32 * long)), x: axis([1, 0, 0]), y: axis([0, 1, 0]), z: axis([0, 0, 1]) }
-  const face = at({ ...hat, o: spot(add(from, goes, ends[1] - 0.04)) }, [0, 0, 0], -Math.atan2(OUT[2], OUT[0])), feeler = (k: 1 | -1): Frame => { const f = at(face, [0.04, 0.07, 0.062 * k], 0, k * (0.3 + 0.16 * Math.sin(t * 1.3 + k)), -0.3 + 0.22 * Math.sin(t * 1.7 + k * 2)), s = Math.max(0.02, eyes); return { ...f, y: [f.y[0] * s, f.y[1] * s, f.y[2] * s] } }
+  // Somebody sits on his house: then he holds his feelers out before him and short, or an eye of his stood on the cheek of the sleeping dormouse, and the frog trod on it (two art directors, 2027-01-02).
+  const bows = !!m.under
+  const face = at({ ...hat, o: spot(add(from, goes, ends[1] - 0.04)) }, [0, 0, 0], -Math.atan2(OUT[2], OUT[0])), feeler = (k: 1 | -1): Frame => { const f = at(face, [0.04, 0.07, 0.062 * k], 0, k * (bows ? 0.55 : 0.3) + k * 0.16 * Math.sin(t * 1.3 + k), (bows ? -1 : -0.3) + 0.22 * Math.sin(t * 1.7 + k * 2)), s = Math.max(0.02, eyes * (bows ? 0.66 : 1)); return { ...f, y: [f.y[0] * s, f.y[1] * s, f.y[2] * s] } }
   return { bones: { tenant: body, eyeR: eyes > 0.03 ? feeler(1) : gone, eyeL: eyes > 0.03 ? feeler(-1) : gone } }
 }), { crown: [[0, 0.03], [0.065, 0.085], [0.135, 0.17], [0.215, 0.27], [0.325, 0.4], [0.465, 0.55]] })
