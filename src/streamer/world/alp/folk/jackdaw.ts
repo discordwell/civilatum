@@ -28,7 +28,7 @@ const BODY: readonly Lump<Bone>[] = [
 /** A row of flight feathers: from where to where their roots are, which way the first and the last of them go, and how long they are. */
 const row = (n: number, from: V3, to: V3, first: V3, last: V3, long: (u: number) => number, wide: number, up: V3 = [0, 1, 0], droops = 0.05, more: Pick<Vane, 'ends'> = {}): Vane[] =>
   Array.from({ length: n }, (_, i) => { const u = i / (n - 1), a = add(mix3(from, to, u), up, 0.012 * i); return { at: a, to: add(a, unit(mix3(first, last, u)), long(u)), up: unit(add(up, [0.1, 0, 0.12])), wide, droops, ...more } })
-const lie: NonNullable<Part['hair']> = { many: 2100, long: (p) => 0.42 - 0.16 * clamp((p[0] - 0.9) * 1.4) - 0.1 * clamp((p[0] - 1.6) * 3), wide: 0.24, stands: 0.13, wild: 0.16, bends: 0.2, form: 'feather', way: (p) => [-1, -0.42 + 0.3 * clamp(p[0] - 1), 0] }
+const lie: NonNullable<Part['hair']> = { many: 2100, long: (p) => 0.42 - 0.16 * clamp((p[0] - 0.9) * 1.4) - 0.1 * clamp((p[0] - 1.6) * 3), wide: 0.24, stands: 0.13, wild: 0.16, bends: 0.2, left: 0.6, form: 'feather', way: (p) => [-1, -0.42 + 0.3 * clamp(p[0] - 1), 0] }
 /** The five outer ones: how far round from straight back each goes, in radians, and how long it is. */
 const FINGERS = [[0.84, 2.62], [1.0, 2.78], [1.17, 2.84], [1.34, 2.74], [1.52, 2.42]] as const
 const DARK = ['black', 'black', 'gloss'] as const, UP: V3 = [0, 1, 0]
@@ -57,14 +57,14 @@ const wing: Part[] = [
   ] },
   // The other one, folded: back along her side, the long ones crossed over her tail.
   { stuff: 'plume', paint: DARK, bone: 'foldR', pair: true, table: 'fold', soft: 0.2, cell: 1.2, lumps: [{ at: [0.35, 2.74, 0.68], r: [0.86, 0.5, 0.2], turn: [0.1, 0, 0.32] }, { at: [-0.5, 2.44, 0.66], r: [0.7, 0.34, 0.15], turn: [0.06, 0, 0.3] }],
-    hair: { many: 330, long: 0.58, wide: 0.26, stands: 0.1, wild: 0.1, form: 'feather', way: () => [-1, -0.36, -0.05] } },
+    hair: { many: 330, left: 0.6, long: 0.58, wide: 0.26, stands: 0.1, wild: 0.1, form: 'feather', way: () => [-1, -0.36, -0.05] } },
   { stuff: 'plume', paint: DARK, bone: 'foldR', pair: true, table: 'fold', vanes: row(9, [-0.15, 2.62, 0.84], [-0.85, 2.18, 0.8], [-1, -0.2, -0.12], [-1, -0.34, -0.2], (u) => 1.5 + 0.75 * Math.sin(u * 2.6), 0.36, [0.1, 0.35, 1], 0.02) },
 ]
 const toes = (bone: Bone): Part[] => [[1, 0.42, 0.66], [1, 0, 0.8], [1, -0.42, 0.66], [-1, 0.05, 0.6]].map(([x, z, l]) => { const d = unit([x!, 0, z!])
   return { stuff: 'chitin', paint: 'horn', worn: 0.8, bone, pair: true, table: 'foot', near: 1, line: { path: (t) => { const u = Math.min(1, t * 1.2); return [d[0] * l! * u, 0.1 + 0.05 * Math.sin(u * 3.1) - 0.09 * clamp((t - 0.8) * 5), d[2] * l! * u] }, r: (t) => 0.075 * (1 - 0.35 * t) * (t > 0.84 ? 1 - (t - 0.84) * 5.4 : 1), steps: 12, sides: 7 } } as Part })
 const JACKDAW = figure({
   // She keeps out of his way by herself (staged.ts), and with him in her bill she is before him: out of the clouds he had flown home by himself, his arms up.
-  id: 'alp.jackdaw', cell: 0.13, reach: 5.6, stays: true,
+  id: 'alp.jackdaw', cell: 0.13, reach: 5.6, stays: true, close: 13,
   bones: { body: [0, 0, 0], neck: [0.95, 3.02, 0], head: HEAD, bill: [2.0, 3.48, 0], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail: [-1.55, 2.0, 0], foldR: [0.75, 2.9, 0.6], foldL: [0.75, 2.9, -0.6],
     rootR: WING[0]!, rootL: left(WING[0]!), w1R: WING[0]!, w1L: left(WING[0]!), w2R: WING[1]!, w2L: left(WING[1]!), w3R: WING[2]!, w3L: left(WING[2]!), thighR: [0, 0, 0], thighL: [0, 0, 0], shankR: [0, 0, 0], shankL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
   paints: { black: 0x2c2938, grey: 0x5f7299, gloss: 0x42567c, horn: 0x45434f, pale: 0xb4c3d2, pupil: 0x08080a, lid: 0x454954, gape: 0x8a4a4a },
@@ -80,7 +80,7 @@ const JACKDAW = figure({
     { stuff: 'pearl', paint: ['lid', 'pale', 'pupil'], bone: 'eyeR', pair: true, table: 'eye', bead: { at: EYE, r: [0.16, 0.16, 0.1], out: [0.42, 0.06, 0.9] } },
     { stuff: 'plume', paint: DARK, bone: 'tail', table: 'tail', vanes: [...row(6, [-1.5, 2.06, 0.05], [-1.45, 1.98, 0.32], [-1, -0.28, 0.03], [-1, -0.3, 0.2], () => 1.95, 0.44, [-0.2, 1, 0], 0.03), ...row(6, [-1.5, 2.05, -0.05], [-1.45, 1.97, -0.32], [-1, -0.28, -0.03], [-1, -0.3, -0.2], () => 1.95, 0.44, [-0.2, 1, 0], 0.03)] },
     ...wing,
-    { stuff: 'plume', paint: 'black', bone: 'thighR', pair: true, table: 'leg', soft: 0.1, lumps: [{ at: [0, 0, 0], to: [THIGH * 0.92, 0, 0], r: 0.38, thin: 0.15 }], hair: { many: 190, long: 0.42, wide: 0.17, stands: 0.2, wild: 0.3, form: 'feather', way: () => [1, 0, 0] } },
+    { stuff: 'plume', paint: 'black', bone: 'thighR', pair: true, table: 'leg', soft: 0.1, lumps: [{ at: [0, 0, 0], to: [THIGH * 0.92, 0, 0], r: 0.38, thin: 0.15 }], hair: { many: 190, left: 0.6, long: 0.42, wide: 0.17, stands: 0.2, wild: 0.3, form: 'feather', way: () => [1, 0, 0] } },
     { stuff: 'chitin', paint: 'horn', worn: 0.8, bone: 'shankR', pair: true, table: 'shank', line: { path: (t) => [SHANK * t, 0, 0], r: (t) => 0.095 - 0.02 * Math.sin(t * 3.1), steps: 6, sides: 8 }, seam: (p) => ((p[0] * 7) % 1) * 0.14 - 0.07 },
     ...toes('footR'),
   ],

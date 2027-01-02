@@ -1,6 +1,6 @@
 // tsx src/streamer/world/alp/folk/face.check.ts [v] [seconds] [name]: whose picture is it? The autopilot's ride from the cellar door on, as far as it goes (default 176 s), from the eye one plays with. In every picture with somebody on his
 // hats or on the way up there: does he lie before one of the mouse's eyes, is he in one of his ears, does he turn his back to us, and how large is he beside him? And does he ever jump from one tick to the next: getting on, up there, thrown, getting off? What is drawn is asked, corner by corner, and not the pose. `v`: every picture in which an eye is not free.
-// With a name only this one is asked, from where he waits: he gets on, rides along for six seconds, and falls off with him.
+// With a name only this one is asked, from where he waits: he gets on, rides along for six seconds, and falls off with him. `hats=felt,snail`: with these on his head.
 import { add, cross, dot, FLOATS, len, mul, Sink, sub, unit } from '../../../deadwatch/ending/mesh'
 import { game } from '../../games/alp'
 import { fleshed, found, lengthOf } from '../../cast/craft/flesh'
@@ -13,7 +13,7 @@ import { create, eyeOf, step } from '../../ride'
 import { beginFall } from '../../ride/fall'
 import type { Eye, Frame, State, V3 } from '../../types'
 
-const args = process.argv.slice(2), loud = args.includes('v'), seconds = Number(args.find((a) => /^\d+$/.test(a)) ?? 176), only = args.find((a) => /^[a-z]{2,}$/.test(a)), w = buildNow(game.map), lifts = liftsOf(w).filter((a) => !only || a.id === only)
+const args = process.argv.slice(2), loud = args.includes('v'), seconds = Number(args.find((a) => /^\d+$/.test(a)) ?? 176), only = args.find((a) => /^[a-z]{2,}$/.test(a)), worn = args.find((a) => a.startsWith('hats='))?.slice(5).split(',') ?? [], w = buildNow(game.map), lifts = liftsOf(w).filter((a) => !only || a.id === only)
 /** Where on his skull (hero/face.check.ts) an eye is, how large, and the points of it that are asked. */
 const DOTS = [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const
 function eyesOf(head: Frame, at: V3): V3[][] {
@@ -50,14 +50,18 @@ function jumping(s: State): void {
   for (const a of moving) {
     const me = meOf(s, a.id)!
     one.clear()
-    if (me.does === 'rides' || me.climbs) riders(one, { ...w, actors: [a] }, s, shot, top, frames.lid)
+    if (me.does === 'rides' || me.climbs) riders(one, { ...w, actors: [a] }, s, shot, top, frames)
     else a.draw(me, one, s, shot, w)
     if (!one.n) continue
     // He himself goes to the card as the bones of a figure (cast/craft/figure.ts), his slice of wood as triangles.
-    for (const [name, his, most] of [[a.id, true, jumps], [`${a.id}'s slice`, false, slices]] as const) {
-      const sum: [number, number, number] = [0, 0, 0]
-      let [n, low, high] = [0, Infinity, -Infinity]
-      for (let i = 0; i < one.n; i += FLOATS) if (one.data[i + 9]! < 0 === his) { n++; low = Math.min(low, one.data[i + 1]!); high = Math.max(high, one.data[i + 1]!); for (let k = 0; k < 3; k++) sum[k]! += one.data[i + k]! }
+    const his: V3[] = [], other: V3[] = []
+    for (let i = 0; i < one.n;) {
+      const f = found(one.data, i), d = f ? f.bones : one.data, step = f ? 12 : FLOATS, from = f ? 0 : i, to = f ? f.bones.length : i + FLOATS
+      for (let k = from; k < to; k += step) (f ? his : other).push(f ? [d[k + 3]!, d[k + 7]!, d[k + 11]!] : [d[k]!, d[k + 1]!, d[k + 2]!])
+      i += f ? lengthOf(f.it) : FLOATS
+    }
+    for (const [name, all, most] of [[a.id, his, jumps], [`${a.id}'s slice`, other, slices]] as const) {
+      const sum = all.reduce<V3>((q, p) => add(q, p), [0, 0, 0]), n = all.length, high = Math.max(...all.map((p) => p[1])), low = Math.min(...all.map((p) => p[1]))
       // As small as a pea it is out of sight (guest.ts).
       if (!n || high - low < 0.08) { was.delete(name); continue }
       const at: V3 = [sum[0] / n, sum[1] / n, sum[2] / n], beside = sub(at, s.fall?.him.at ?? s.ride.at), over = sub(at, frames.lid?.o ?? at), before = was.get(name), far = before ? Math.min(len(sub(at, before.at)), len(sub(beside, before.beside)), len(sub(over, before.over))) : 0
@@ -83,7 +87,7 @@ function look(s: State): void {
   him.ears = Math.max(him.ears, ...[-1, 1].flatMap((a) => [-1, 1].map((b) => len(sub(ear(2, a), ear(3, b))))))
   one.clear()
   for (const a of up) a.draw(meOf(s, a.id)!, one, s, shot, w)
-  riders(one, w, s, shot, top, frames.lid)
+  riders(one, w, s, shot, top, frames)
   const all = fleshed(one, 'outline'), right = unit(cross(e.up, unit(sub(e.at, e.aim)))), on = (d: Float32Array, n: number, way: V3): number => { let [low, high] = [Infinity, -Infinity]; for (let i = 0; i < n; i += FLOATS) { const v = d[i]! * way[0] + d[i + 1]! * way[1] + d[i + 2]! * way[2]; low = Math.min(low, v); high = Math.max(high, v) } return high - low }
   const facing = dot(unit(head[0]!.x), unit(sub(shot.at, head[0]!.o))) > 0.1, hid = facing ? Math.max(...eyesOf(head[0]!, shot.at).map((dots) => dots.filter((p) => covers(all.data, all.n, shot.at, p)).length / DOTS.length)) : 0
   const id = up.map((a) => a.id).join('+'), t = told.get(id) ?? { ear: 0, back: 0, pictures: 0, hidden: 0, faces: 0, worst: 0, sat: 0, high: 0, wide: 0 }
@@ -102,7 +106,7 @@ function look(s: State): void {
   if (up.every(({ id: n }) => meOf(s, n)?.does === 'rides')) { t.sat++; t.high += on(all.data, all.n, [0, 1, 0]); t.wide += on(all.data, all.n, right) }
   if (loud && hid) console.log(`  ${s.tick} ${id}: ${(hid * 100).toFixed(0)} % of an eye, ${up.map((a) => { const me = meOf(s, a.id)!; return `${me.does} ${s.tick - me.since}` }).join(', ')}`)
 }
-const s: State = create(w, { ride: 'wheel', seed: 1, bugs: [], at: w.spots[only ? `alp.${only}` : 'start'] ?? w.map.start, found: [] })
+const s: State = create(w, { ride: 'wheel', seed: 1, bugs: [], at: w.spots[only ? `alp.${only}` : 'start'] ?? w.map.start, found: worn })
 const rules = game.begin(s, w, 0, undefined)
 s.game = rules
 if (only) { const at = w.spots[`alp.${only}`]!.at; Object.assign(s.ride, { at: [at[0] + 9, (w.solid.under(at[0] + 9, at[1] + 20, at[2] + 9)?.y ?? at[1]), at[2] + 9], yaw: Math.atan2(9, -9) }) }

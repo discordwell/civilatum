@@ -17,8 +17,8 @@ export interface Leaf {
   up: number
   over: number
   bow?: number
-  /** Half its breadth along it, 0 to 1. */
-  shape: (v: number) => number
+  /** Half its breadth along it, 0 to 1; on its one side (-1) and on the other (1), if they differ. */
+  shape: (v: number, side: 1 | -1) => number
   /** How round its end is: by so much its edges stay behind its middle. */
   tip?: number
   /** Its edges stand so much higher than its rib (less than 0: they hang), for each metre of its breadth. */
@@ -52,7 +52,7 @@ export function leaf(s: Sink, l: Leaf): void {
   const { at, turn, wide, shape, tip = 0.2, cup = 0, frill = 0, many = 9, roll = 0, aside = 0, seed, net, kind, c, sway = 0 } = l, rib = ribOf(l), [ct, st] = [Math.cos(turn), Math.sin(turn)]
   const [p1, p2, p3] = [dice(seed) * 6.28, dice(seed + 0.37) * 6.28, dice(seed + 0.71) * 6.28], [cr, sr] = [Math.cos(roll), Math.sin(roll)]
   sheet(s, (u, v) => {
-    const a = Math.abs(u), along = v * (1 - tip * a ** 2.2 * v), w = wide * shape(v), [r, y, slope] = rib(along)
+    const a = Math.abs(u), along = v * (1 - tip * a ** 2.2 * v), w = wide * shape(v, u < 0 ? -1 : 1), [r, y, slope] = rib(along)
     // Its edge is longer than its middle: that is what stands in waves, along the sides as well as at the end.
     const edge = Math.max(a ** 2.2 * rise(0.12, 0.7, v), v ** 7 * 0.9), q = many * (u * (0.35 + 0.65 * v)) + many * 0.55 * v * (u < 0 ? 1.13 : 1)
     const wave = frill * edge * (Math.sin(q + p1) * 0.72 + Math.sin(q * 2.17 + p2) * 0.36 * edge), curl = frill * edge * 0.55 * Math.cos(q * 1.03 + p3)

@@ -101,7 +101,7 @@ const cut = (p: V3): number => {
   for (const [x, y, z, r] of EYES) d = meets(d, r - Math.hypot(p[0] - x, p[1] - y, p[2] - z), 0.03)
   return d
 }
-export const wedge: Hat = { ...fits(hat('gruyere', 1.02, 0.9, 0.3, {
+export const wedge = fits(hat('gruyere', 1.02, 0.9, 0.3, {
   reach: 1.2, cell: 0.042, easy: 1, paints: { paste: 0xeedca6, dry: 0xd6b068, rind: 0x5e3419 },
   skins: [{
     stuff: 'rind', paint: ['paste', 'dry', 'rind'], soft: 0.012, carve: cut,
@@ -110,4 +110,4 @@ export const wedge: Hat = { ...fits(hat('gruyere', 1.02, 0.9, 0.3, {
     seam: (p) => { const y = p[1] - 0.44 - 0.05 * Math.sin(p[2] * 4 + 1); return Math.abs(p[2]) < 0.28 ? Math.abs(y) + 0.012 * smooth(Math.abs(p[2] + 0.02) / 0.3) * 2 : 9 },
     lumps: [{ at: [0, LENGTH / 2, 0], r: [THIN + 0.05, LENGTH / 2 + 0.06, 0.56], box: 0.02 }],
   }],
-}), { crown: [[0, 0.02], [0.3, 0.12], [1, 0.45]] }), /* On his back it hangs flat, its point down. */ hangs: 2.85 }
+}), { crown: [[0, 0.02], [0.3, 0.12], [1, 0.45]] })

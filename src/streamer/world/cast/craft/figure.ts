@@ -139,6 +139,8 @@ export interface Plan<B extends string, P extends string> {
   worn?: boolean
   /** So many times wider than others' its meshes may be in the picture before it gets its finer net: what is turned and cut out is round in a coarse one too. */
   easy?: number
+  /** Within so many metres it is in its finest net, however small the picture is, and keeps that as long as one sees it; and it gets its nets before anybody else. For who comes so near in the first minute that one counts the feathers. */
+  close?: number
   /** Its fur is there from so many times as far on as the size of its meshes asks for: the coarsest net has none, and who is first seen from forty metres was a smooth peg there. The finest net comes no sooner for it. */
   soon?: number
   /** Its folds are so many times as deep as a toy's of four metres, and so far one looks for what shades them. */

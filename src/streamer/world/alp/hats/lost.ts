@@ -1,4 +1,4 @@
-import type { Frame } from '../../types'
+import type { Frame, Hat } from '../../types'
 import { each, edge, hat, round } from '../../hats/millinery'
 import { add, at, bump, clamp, cross, dice, fits, hilly, lerp, mul, smooth, spot, tau, through, unit, type V3 } from './make'
 
@@ -98,7 +98,7 @@ const rosette = each(round(8, 0.19), (a, i) => {
       thick: 0.011, bulge: 0.012,
       outline: [[0, -length], [0.02, -0.019], [0.025, 0.01], [0.015, length * 0.6], [0, length], [-0.018, length * 0.54], [-0.025, 0], [-0.015, -0.036]] } } as const
 })
-export const felt = fits(hat('felt', 0.802, 0.47, 0.77, {
+export const felt: Hat = { ...fits(hat('felt', 0.802, 0.47, 0.77, {
   reach: 2.04, bends: [0.15, 0.8], cell: 0.042,
   paints: { loden: 0x3a5941, dark: 0x223e31, band: 0x772f32, edge: 0x43232a, pewter: 0xd4cbb0, gold: 0xc89545, jay: 0x428db5, bone: 0xecd5a6 }, bones: { feather: root },
   skins: [
@@ -130,7 +130,8 @@ export const felt = fits(hat('felt', 0.802, 0.47, 0.77, {
     ...each(round(5, tau / 8), (a) => ({ stuff: 'wire', paint: 'gold', near: 1, warp: block,
       lathe: { at: spot(stud + 0.04 * Math.cos(a), 0.655, 0.271 + 0.024 * Math.sin(a)), axis: spot(stud, 1, 0.12), sides: 5, rows: [[0, 0.012], [0.011, 0.01], [0.015, 0]] } } as const)),
   ],
-}, ({ hat, t, m }) => ({ bones: { feather: at(hat, root, 0, -0.22 * (m.lean ?? 0) + 0.03 * Math.sin(t * 3.1) + 0.01 * (m.speed ?? 0) * Math.sin(t * 17), 0.014 * (m.speed ?? 0) + 0.02 * Math.sin(t * 2.3) - 0.26 * (m.lands ?? 0)) } })), { hollow: [[0, 0.338], [0.25, 0.33], [0.51, 0.31], [0.58, 0]], crown: [[0, 0.429], [0.12, 0.514], [0.37, 0.571], [0.57, 0.629], [0.75, 1]] })
+  // Somebody sits on it: it bends aside, or it stood before her head.
+}, ({ hat, t, m }) => ({ bones: { feather: at(hat, root, 0, (m.under ? 0.42 : 0) - 0.22 * (m.lean ?? 0) + 0.03 * Math.sin(t * 3.1) + 0.01 * (m.speed ?? 0) * Math.sin(t * 17), (m.under ? 0.15 : 0) + 0.014 * (m.speed ?? 0) + 0.02 * Math.sin(t * 2.3) - 0.26 * (m.lands ?? 0)) } })), { hollow: [[0, 0.54], [0.1, 0.54], [0.36, 0.46], [0.5, 0.4], [0.56, 0.3], [0.58, 0]], crown: [[0, 0.429], [0.12, 0.514], [0.37, 0.571], [0.57, 0.629], [0.75, 1]] }), turns: 70 }
 
 /** The house of a snail, yellow, with five bands, as they sit in every hedge. It is empty. Or not (alp/hats/live.ts). */
 const TURNS = 4.6, coil = (t: number): { o: V3; r: number; a: number } => { const k = Math.exp(2.45 * (t - 1)), a = t * TURNS * tau + 0.55 - TURNS * tau, R = 0.335 * k, r = 0.262 * k * (1 + 0.1 * smooth((t - 0.965) / 0.035)); return { o: [R * Math.cos(a), 1.03 - 0.77 * k ** 0.95 - 0.02 * smooth((t - 0.9) / 0.1), R * Math.sin(a)], r, a } }
@@ -140,6 +141,8 @@ const gone: Frame = { o: [0, 0, 0], x: [0, 0, 0], y: [0, 0, 0], z: [0, 0, 0] }
 /** The way out of the coil at `t`, half as wide as the tube: the sweep lays its frame by it, or that would twist by four radians on its way down, and the bands with it. */
 const beside = (t: number): V3 => { const { a, r } = coil(t); return [Math.cos(a) * r, 0, Math.sin(a) * r] }
 const MOUTH = coil(1), OUT: V3 = [-Math.sin(MOUTH.a), 0.02, Math.cos(MOUTH.a)]
+/** Which way whoever lives there looks, and how far his lips are from the middle of his head. */
+const AHEAD: V3 = unit([OUT[0], 0, OUT[2]]), LIPS = 0.127
 /** The tube's end: which way it goes there, and the two ways across it. */
 const WAY: V3 = unit([0, 1, 2].map((k) => coil(1).o[k]! - coil(0.9985).o[k]!) as unknown as V3), ROUNDWAYS: V3 = [Math.cos(MOUTH.a), 0, Math.sin(MOUTH.a)], ACROSS: V3 = unit(add(ROUNDWAYS, WAY, -(ROUNDWAYS[0] * WAY[0] + ROUNDWAYS[2] * WAY[2]))), OVER: V3 = cross(WAY, ACROSS)
 export const snail = fits(hat('snail', 1.04, 0.45, 0.05, {
@@ -152,6 +155,8 @@ export const snail = fits(hat('snail', 1.04, 0.45, 0.05, {
     { stuff: 'shelled', paint: ['lip'], worn: 1, band: () => 9, line: { path: (t) => { const a = t * tau, r = MOUTH.r; return add(add(MOUTH.o, ACROSS, Math.cos(a) * r), OVER, Math.sin(a) * r) }, r: 0.026, steps: 36, sides: 8, closed: true } },
     { stuff: 'shelled', paint: 'pale', worn: 1, band: () => 9, bead: { at: [0, 0.965, 0], r: [0.034, 0.034, 0.034], out: [1, 0, 0] } },
     { stuff: 'berry', paint: ['skin', 'back'], worn: -1, bone: 'tenant', aside: true, soft: 0.1, cell: 0.8, rough: (p) => 0.008 * Math.sin(p[0] * 60) * Math.sin(p[1] * 55) * Math.sin(p[2] * 60), patch: (p) => 1.2 - (p[1] - MOUTH.o[1]) * 9, lumps: [{ at: [MOUTH.o[0] - OUT[0] * 0.32, MOUTH.o[1] - 0.04, MOUTH.o[2] - OUT[2] * 0.32], to: [MOUTH.o[0] + OUT[0] * 0.02, MOUTH.o[1] - 0.03, MOUTH.o[2] + OUT[2] * 0.02], r: 0.165, thin: 0.125 }] },
+    // And a mouth, or he was a plug in his own door (two strangers, 2027-01-02).
+    { stuff: 'berry', paint: 'eye', worn: -1, bone: 'tenant', aside: true, patch: () => 9, near: 1, line: { path: (t: number): V3 => { const a = (t - 0.5) * 2.1, up = -0.3 + 0.2 * (2 * t - 1) ** 2, flat = Math.sqrt(1 - up * up), [x, z] = [AHEAD[0] * Math.cos(a) - AHEAD[2] * Math.sin(a), AHEAD[2] * Math.cos(a) + AHEAD[0] * Math.sin(a)]; return [MOUTH.o[0] + OUT[0] * 0.02 + x * flat * LIPS, MOUTH.o[1] - 0.03 + up * LIPS, MOUTH.o[2] + OUT[2] * 0.02 + z * flat * LIPS] }, r: (t: number) => 0.011 * Math.sqrt(Math.sin(Math.PI * Math.min(0.97, Math.max(0.03, t)))), steps: 16, sides: 6 } },
     ...each(['eyeR', 'eyeL'] as const, (bone) => ({ stuff: 'berry', paint: ['skin', 'back'], worn: -1, aside: true, bone, patch: () => 0.8, table: 'hand', line: { path: (t: number): V3 => [0, t * 0.46, 0.02 * Math.sin(t * 3)], r: (t: number) => 0.042 - 0.016 * t, steps: 7, sides: 8 } } as const)),
     ...each(['eyeR', 'eyeL'] as const, (bone) => ({ stuff: 'berry', paint: 'eye', worn: -1, aside: true, bone, patch: () => 9, table: 'hand', bead: { at: [0, 0.475, 0], r: 0.056, out: [1, 0, 0] } } as const)),
   ],

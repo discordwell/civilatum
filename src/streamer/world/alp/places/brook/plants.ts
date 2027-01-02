@@ -70,22 +70,27 @@ export interface Bur { o: V3; out: V3; leans: number; size: number; hangs: numbe
 /** The angle from its tip to where its two lobes meet behind the stalk, and how many ribs run out into its teeth from there. */
 const OPEN = 2.83, RIBS = 7
 /**
- * A heart as large as a boat: seven ribs run out from its stalk, its skin is swollen between them, its rim stands in teeth and slow waves, one side hangs lower than the other, and a hand's breadth of it has turned up again. Each half is one bent sheet: cut off in straight lines, with a post for a stalk, it had been a roof of cardboard (two art directors, 2027-01-01).
+ * A heart as large as a boat: seven ribs run out from its stalk, its skin is swollen between them, and its rim is one round line, in shallow teeth, that stands in slow waves a hand high, and hangs by its own weight, on one side lower than on the other. Each half is one bent sheet: cut off in straight lines, with a post for a stalk, it had been a roof of cardboard (two art
+ * directors, 2027-01-01); and with the waves as steep as folds it had corners of ninety degrees (two others, 2027-01-02).
  */
 export function burLeaf(s: Sink, near: 0 | 1 | 2, { o, out, leans, size, hangs, domes, seed, ribs = true }: Bur): void {
-  const d = (k: number): number => dice(seed * 2.7 + k), n = unit(add(up, out, leans)), x = unit(cross(n, cross(out, n))), z = cross(x, n), [p1, p2] = [d(2) * 6.28, d(3) * 6.28], side = (d(5) - 0.5) * 1.6, turned = Math.sign(side) * (0.9 + 0.8 * d(6))
+  const d = (k: number): number => dice(seed * 2.7 + k), n = unit(add(up, out, leans)), x = unit(cross(n, cross(out, n))), z = cross(x, n), [p1, p2, p3] = [d(2) * 6.28, d(3) * 6.28, d(4) * 6.28], side = (d(5) - 0.5) * 1.6, many = 6 + Math.floor(3 * d(6))
   /** 1 on a rib and 0 between two of them. */
   const onRib = (a: number): number => 0.5 + 0.5 * Math.cos((a / OPEN) * Math.PI * (RIBS - 1))
-  const edge = (a: number): number => size * (0.86 + 0.24 * Math.cos(a)) * (0.965 + 0.07 * onRib(a) + (near === 2 ? 0 : 0.015 * Math.sin(a * 14 + 1.3 * Math.sin(a * 3 + p1)) + 0.007 * Math.sin(a * 25 + p2)))
+  /** Its teeth: blunt, each of its own width and depth, thirty and a few of them. */
+  const tooth = (a: number): number => { const t = a * 5.6 + 0.9 * Math.sin(a * 2.3 + p1) + 0.35 * Math.sin(a * 7 + p2); return Math.abs(Math.sin(t)) ** 0.7 * (0.72 + 0.28 * Math.sin(a * 3.1 + p3)) }
+  const edge = (a: number): number => size * (0.88 + 0.2 * Math.cos(a)) * (1 - 0.2 * Math.exp(-(((OPEN - Math.abs(a)) / 0.24) ** 2))) * (0.97 + 0.035 * onRib(a) + 0.02 * Math.sin(a * 4 + p2) + (near === 2 ? 0 : 0.034 * (tooth(a) - 0.6)))
   /** A point of it: which way from its tip, and how far out to its rim. */
   const at = (a: number, k: number): V3 => {
-    const r = edge(a) * k * (1 - 0.12 * k * k), heavy = hangs * k ** 2.3 * (0.62 - 0.38 * Math.cos(a * 2) + 0.3 * Math.sin(a) * side)
-    const h = size * (domes * k * (1 - 0.72 * k) - heavy - 0.05 * onRib(a) * k * (1 - k ** 3) + 0.045 * k ** 4 * Math.sin(a * 5 + p1) + 0.02 * k ** 6 * Math.sin(a * 11 + p2) + 0.16 * k ** 7 * Math.max(0, Math.cos(a - turned)) ** 6)
+    const r = edge(a) * k * (1 - 0.1 * k * k), heavy = hangs * k ** 2.6 * (0.86 - 0.2 * Math.cos(a * 2 + 0.4) + 0.34 * Math.sin(a + 0.3) * side + 0.11 * Math.sin(a * 5 + p3))
+    // (Where its rim stands in waves it is longer than its leaf is wide: they grow out of nothing over the last third of the way.)
+    const waves = k ** 4 * (0.062 * Math.sin(a * many * 0.5 + p1) + 0.034 * Math.sin(a * many + p3 + 2 * k)) + 0.009 * k ** 9 * Math.sin(a * 23 + p2)
+    const h = size * (domes * k * (1 - 0.62 * k) - heavy - 0.055 * onRib(a) * k * (1 - k ** 3) + waves)
     return add(add(add(o, x, Math.cos(a) * r), z, Math.sin(a) * r * 0.96), n, h)
   }
   const rows = [[0.02, 0.24, 0.46, 0.66, 0.82, 0.93, 1], [0.03, 0.45, 0.8, 1], [0.04, 0.6, 1]][near]!, row = (v: number): number => rows[Math.round(v * (rows.length - 1))]!, own = 0.92 + 0.16 * d(7)
   grown(s, (u, v) => at(u * OPEN, row(v)), {
-    kind: 'bur', net: [[112, 40, 16][near]!, rows.length - 1], sway: (_, v) => 0.1 + 0.08 * v, as: (u, v) => [Math.sin(u * OPEN) * row(v), 0.5 + 0.5 * Math.cos(u * OPEN) * row(v)],
+    kind: 'bur', net: [[116, 48, 16][near]!, rows.length - 1], sway: (_, v) => 0.1 + 0.08 * v, as: (u, v) => [Math.sin(u * OPEN) * row(v), 0.5 + 0.5 * Math.cos(u * OPEN) * row(v)],
     c: (u, v) => mul(mix3(mix3([0.22, 0.37, 0.12], [0.36, 0.5, 0.17], 0.3 + 0.7 * row(v)), [0.56, 0.66, 0.34], 0.6 * onRib(u * OPEN) ** 14), own) as RGB,
   })
   if (near < 2 && ribs) for (let i = 0; i < RIBS; i++) stalk(s, [0.02, 0.2, 0.42, 0.66, 0.86].map((k) => add(at(((i / (RIBS - 1)) * 2 - 1) * OPEN * (i % (RIBS - 1) ? 1 : 0.94), k), n, -0.025 * size * (1 - k))), (u) => size * 0.017 * (1 - 0.86 * u), [0.5, 0.61, 0.3], { round: near ? 3 : 5, bits: near ? 1 : 2, sway: 0.1 })
@@ -97,7 +102,7 @@ const butterbur = (seed: number): Prop => {
     for (let i = 0; i < 5; i++) {
       const a = i * 1.9 + r(i), d = 0.8 + 2.6 * r(i + 10), high = 3.2 + 4.6 * r(i + 20), out: V3 = [Math.cos(a), 0, Math.sin(a)], o: V3 = [out[0] * d, high, out[2] * d]
       stalk(s, [0, 0.3, 0.62, 0.88, 1].map((u): V3 => [o[0] * u ** 1.6, high * u - 0.1 * (1 - u), o[2] * u ** 1.6]), (u) => 0.1 - 0.035 * u + 0.05 * Math.exp(-((u / 0.08) ** 2)), (u) => mix3([0.44, 0.34, 0.22], [0.4, 0.52, 0.22], rise(0, 0.35, u)), { round: [8, 5, 3][near]!, bits: near ? 1 : 3, sway: (u) => 0.1 * u * u })
-      burLeaf(s, near, { o, out, leans: 0.3 + 0.2 * r(i + 40), size: 2.1 + 1.8 * r(i + 30), hangs: 0.2 + 0.16 * r(i + 50), domes: 0.2, seed: seed * 5 + i })
+      burLeaf(s, near, { o, out, leans: 0.3 + 0.2 * r(i + 40), size: 2.1 + 1.8 * r(i + 30), hangs: 0.34 + 0.18 * r(i + 50), domes: 0.3, seed: seed * 5 + i })
     }
   }
   return { id: `butterbur.${seed}`, draw: draw(0), between: { upto: 80, draw: draw(1) }, far: draw(2), plain: 24, seen: 220 }
@@ -117,8 +122,8 @@ const reed = (seed: number): Prop => {
   const draw = (plain: boolean) => (s: Sink): void => {
     for (let i = 0; i < 9; i++) {
       const a = i * 2.4 + seed, d = 1.5 * Math.sqrt(dice(seed + i)), h = 7.5 + 4.5 * dice(seed + i * 3), o: V3 = [Math.cos(a) * d, -0.6, Math.sin(a) * d], bow = (u: number): V3 => add(add(o, up, h * u), [0.5 + 0.3 * dice(i + seed), 0, 0.3], u * u), dry = dice(seed + i * 5) < 0.35, c: RGB = dry ? [0.6, 0.5, 0.3] : [0.35, 0.5, 0.17]
-      tube(s, [0, 0.33, 0.66, 1].map((u) => ({ o: bow(u), x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.09 - 0.05 * u, rz: 0.09 - 0.05 * u })), { c, stuff: ALP.stalk, segs: plain ? 3 : 5, caps: false })
-      for (let k = 0; k < 4; k++) { const v0 = 0.28 + 0.17 * k, p = bow(v0), t = a + k * 2.2, out = unit([Math.cos(t) + 0.9, 0, Math.sin(t) + 0.4]), side: V3 = [-out[2], 0, out[0]], l = 2.6 + 1.2 * dice(seed + i + k); sheet(s, (u, v) => add(add(add(p, out, l * v * 0.8), up, l * (0.55 * v - 0.75 * v * v)), side, u * 0.13 * Math.sin(Math.PI * (0.18 + 0.82 * v))), 1, plain ? 2 : 5, (_, v) => mix3(c, dry ? [0.68, 0.6, 0.4] : [0.5, 0.62, 0.25], v), ALP.leaf) }
+      tube(s, [0, 0.33, 0.66, 1].map((u) => ({ o: bow(u), x: [1, 0, 0] as V3, z: [0, 0, 1] as V3, rx: 0.09 * (1 - 0.85 * u), rz: 0.09 * (1 - 0.85 * u) })), { c, stuff: ALP.stalk, segs: plain ? 3 : 5, caps: false })
+      for (let k = 0; k < 4; k++) { const v0 = 0.28 + 0.17 * k, p = bow(v0), t = a + k * 2.2, out = unit([Math.cos(t) + 0.9, 0, Math.sin(t) + 0.4]), side: V3 = [-out[2], 0, out[0]], l = 2.6 + 1.2 * dice(seed + i + k); sheet(s, (u, v) => add(add(add(p, out, l * v * 0.8), up, l * (0.55 * v - 0.75 * v * v)), side, u * 0.13 * Math.sin(Math.PI * (0.18 + 0.82 * v))), 1, plain ? 3 : 7, (_, v) => mix3(c, dry ? [0.68, 0.6, 0.4] : [0.5, 0.62, 0.25], v), ALP.leaf) }
       if (dry || i % 3 === 0) for (let k = 0; k < (plain ? 4 : 12); k++) { const p = bow(0.9 + 0.012 * k), t = k * 2.4, l = 0.9 - 0.04 * k; sheet(s, (u, v) => add(add(p, [Math.cos(t) * 0.5 + 0.35, 0.2 - 0.6 * v, Math.sin(t) * 0.5 + 0.1], l * v), [-Math.sin(t), 0, Math.cos(t)], u * 0.05 * (1 - v)), 1, 2, () => [0.42, 0.29, 0.2], ALP.straw) }
     }
   }

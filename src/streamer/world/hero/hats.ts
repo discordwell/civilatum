@@ -1,14 +1,16 @@
-import { add, atIn, dot, mix3, Sink, stamp, turned, unit, within, WORLD } from '../../deadwatch/ending/mesh'
+import { add, atIn, cross, dot, mix3, mul, Sink, stamp, turned, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import { clamp, ease, mix, TAU } from '../../roll/math'
 import { squashed, wobble } from '../cast/craft/alive'
 import { hats } from '../hats'
 import { top } from '../hats/sunday'
 import { lastSaid } from '../ride/moments'
 import { headway } from '../ride/splat'
-import type { Frame, Hat, HatMove, Profile, State } from '../types'
+import type { Frame, Hat, HatMove, Profile, State, V3 } from '../types'
+import { domeOf, domeOn, roundOf, touches, type Dome } from './dome'
+import { lags } from './lags'
+import type { HeroFrames } from './props'
 import { swimming } from './water'
 import { scale, size, zero } from './frame'
-import { between, hangs, onBack, rimOf, string } from './slung'
 
 /** The top hat is the beetle's own and none of the thirty: he gives it away (places/heap/beetle.ts). */
 let [byName, known]: [Map<string, Hat>, readonly Hat[]] = [new Map(), []]
@@ -104,15 +106,13 @@ function loose(f: Frame, s: State, i: number, k: number) {
     roll * (1 - off) + TAU * hop + rocks * 0.35 * Math.cos(gone * 0.09 + i)), k)
 }
 
-/** On the alp felt gives under the hat that stands on it: that one has sunk in by so many metres, a thirtieth of a wheel, and the felt is a little flatter as long as it stands there, and much flatter for a tenth of a second as it arrives (two art directors, 2027-01-01: "a hat that does not give").
- * (Whoever rides along sits on his helmet, and the hats hang on his back then.) */
-const DEEP = 0.07
-function carries(s: State, soft: number, i: number, n: number): number {
-  if (s.map !== 'alp' || s.fall || i >= n - 1) return 0
+/** On the alp felt gives under whatever stands on it, a hat or somebody: that one has sunk in by so many metres, and the felt is a little flatter as long as it stands there, and much flatter for a tenth of a second as it arrives (two art directors, 2027-01-01: "a hat that does not give"). */
+const DEEP = { hat: 0.07, guest: 0 } as const
+function carries(s: State, soft: number, i: number, n: number, guest: boolean): number {
+  if (s.map !== 'alp' || s.fall || (i >= n - 1 && !guest)) return 0
   const last = lastSaid(s, 'hat'), came = last && i === n - 2 ? (s.tick - last.tick - landsIn(last.what!)) / 60 : 9
   return soft * (0.05 + (came >= 0 && came < 0.5 ? 0.16 * Math.exp(-came * 9) * Math.cos(came * 17) : 0))
 }
-
 /** What his hats notice of him. */
 function moveOf(s: State): HatMove {
   const { ride } = s
@@ -125,54 +125,86 @@ function moveOf(s: State): HatMove {
     : { speed: ride.v, lean: ride.lean, turn: ride.turn, thunk: lately('thunk', 26), squeak: lately('squeak', 22) }
 }
 
+/** What the pile feels from above: somebody comes down on it, and it gives, hat after hat from the top down; he is off, and it springs up. How hard, 0 to 1; and in so many ticks it has gone down, for all at once whoever sits there was a hand and a half lower from one tick to the next. */
+const GIVES = 4
+const FEELS: Readonly<Record<string, number>> = { 'lift-on': 0.62, 'lift-back': 0.5, 'frog-lands': 0.5, plop: 0.3, 'lift-there': -0.45 }
+function fromAbove(s: State, i: number): number {
+  if (s.map !== 'alp' || s.fall) return 0
+  let by = 0
+  for (let k = s.moments.length - 1; k >= 0; k--) { const m = s.moments[k]!, t = (s.tick - m.tick) / 60, hard = FEELS[m.kind]; if (t > 1.4) break; if (hard) by += wobble(t - (s.hats.length - 1 - i) * 0.035, hard) * clamp((s.tick - m.tick + 1) / GIVES) }
+  return by
+}
+
 /** How flat the hat is pressed whose place in the tower is `i`: he lands, and it goes through them from the bottom up; and on every thunk a little. */
 function pressed(s: State, i: number, soft: number, thunk = 0): number {
   const hit = lastSaid(s, 'land'), n = s.hats.length
   const lands = hit && !s.fall ? wobble((s.tick - hit.tick) / 60 - i * 0.022, clamp(hit.power * 1.6)) * (0.5 + 0.03 * (n - i)) : 0
-  return clamp(soft * (lands + 0.04 * thunk * Math.cos((1 - thunk) * 13 - i * 0.55)), -0.25, 0.3)
+  return clamp(soft * (lands + fromAbove(s, i) + 0.04 * thunk * Math.cos((1 - thunk) * 13 - i * 0.55)), -0.25, 0.3)
 }
 
+/** So round is the crown of his helmet, in metres: whatever tips or slides on it goes round that middle, and touches it all the while. */
+const ROUND = 0.5
 /** Askew: it has slid down the round of his helmet to one side, by so many degrees. */
 function cocked(f: Frame, hat: Hat): Frame {
   if (!hat.cocks) return f
   const it = within(f, turned(zero, 0, (hat.cocks * Math.PI) / 180))
   return { ...it, o: add(atIn(f, [0, -ROUND, 0]), it.y, ROUND) }
 }
-/** So round is the crown of his helmet, in metres. */
-const ROUND = 0.5
+/** How hat `i` stands over `below`, as large as his head: on the island all of them lean against his head itself, on the alp each goes after the one below it (lags.ts). Each is turned a little otherwise. */
+function leans(s: State, head: Frame, below: V3, i: number): Frame {
+  const turn = Math.sin(i * 4) * 0.35 + ((i && s.hats[i] && hatOf(s.hats[i - 1]).turns) || 0) * Math.PI / 180, [x, z] = s.sway[i] ?? [0, 0]
+  if (s.map !== 'alp') return within(head, turned(zero, turn, clamp(z, -1, 1), clamp(-x, -1, 1)))
+  const [a, b] = s.sway[i - 1] ?? [0, 0], k = Math.hypot(...head.x), y = lags(s, `hat ${s.hats[i] ?? ''}`, i, below, head, [x - a, z - b])
+  const way = add(mul(head.x, Math.cos(turn)), head.z, -Math.sin(turn)), ahead = unit(add(way, y, -dot(way, y)))
+  return { o: head.o, x: mul(ahead, k), y: mul(y, k), z: mul(cross(ahead, y), k) }
+}
+/** What is not hollow stands on the top of his helmet, which is round: so far into it, or one sees daylight under its edge. */
+const STANDS = 0.035
+/** So high over the top of his helmet the lowest has its foot, and so high over its own foot that of the next one on it. */
+const foot = (s: State, hat: Hat): number => -sinks(null, hat) - (s.map === 'alp' && !hat.hollow ? STANDS : 0), step = (s: State, hat: Hat, next?: Hat): number => rises(hat, next) - (s.map === 'alp' && next ? DEEP.hat * (hat.soft ?? 0) : 0)
+/** When he lays the lowest down all the others come down by that, in so many ticks: so high they are still. */
+const DROPS = 11
+function comesDown(s: State, first: Hat): number {
+  const laid = s.map === 'alp' && !s.fall && Object.values(s.laid ?? {}).find((l) => s.tick - l.tick < DROPS)
+  if (!laid) return 0
+  const was = hatOf(laid.hat), t = (s.tick - laid.tick) / DROPS
+  return (1 - t * t) * (foot(s, was) + step(s, was, first) - foot(s, first))
+}
+/** Somebody sits up there and a hat comes flying: he jumps so high, and it slides in under him. `seat` is where he sits, `there` where he will, and `u` how much of its way it has come. */
+const JUMPS = 0.45
+const jumps = (seat: Dome, there: Dome, u: number): Dome => ({ o: add(mix3(seat.o, there.o, u), unit(seat.y), JUMPS * 4 * u * (1 - u)), x: mix3(seat.x, there.x, u), y: mix3(seat.y, there.y, u), z: mix3(seat.z, there.z, u) })
 const work = new Sink()
-/** All of them, from the bottom up; `body` is his chest, for while they hang on his back. Gives the place on top of his head: that of the last hat, or of his helmet. */
-export function tower(m: Sink, s: State, lid: Frame, body?: Frame) {
-  const head = scale(lid, 1 / size), u = body && s.hats.length ? hangs(s) : 0
-  // The lowest stands on his helmet or hangs on his back, or is on its way; the others stand on it, wherever that is.
-  const first = s.hats.length ? hatOf(s.hats[0]) : null, back = u && first ? (u === 1 ? onBack(s, scale(body!, 1 / size), first) : between(s, cocked(head, first), scale(body!, 1 / size), first, u)) : null
-  const base = back ?? head
-  let o = base.o
+/** The round of a hat for whoever sits on it: that one has sunk in a little. */
+const seatOn = (hat: Hat, f: Frame, ahead: V3): Dome | null => (hat.crown ? domeOn({ ...f, o: atIn(f, [0, -DEEP.guest * (hat.soft ?? 0), 0]) }, hat.tall, roundOf(hat.crown), ahead) : null)
+/** All of them, from the bottom up. Gives the place on top of his head: that of the last hat, or of his helmet; and `frames.seat`, how round it is there. */
+export function tower(m: Sink, s: State, lid: Frame, frames?: HeroFrames): V3 {
+  const head = scale(lid, 1 / size), alp = s.map === 'alp'
+  if (frames?.lid) frames.seat = domeOf(frames.lid)
+  let o = head.o
   if (s.act?.kind === 'ears' && s.tick - s.act.tick >= 9) return o
   const move = moveOf(s)
-  const flies = lastSaid(s, 'hat')
-  const n = s.hats.length - Number(!!flies && s.tick - flies.tick < landsIn(flies.what!) && s.hats.at(-1) === flies.what)
+  const flies = lastSaid(s, 'hat'), flying = flies && s.tick - flies.tick < landsIn(flies.what!) && s.hats.at(-1) === flies.what ? flies.what : undefined
+  const n = s.hats.length - Number(!!flying), first = n ? hatOf(s.hats[0]) : null
   let trail = 0
   const r = s.ride, swims = !s.fall && !s.foot && r.kind === 'wheel' && ((r.ring ?? 0) > 0 || r.wet > 0.8)
-  if (n && !back) o = atIn(base, [0, -sinks(null, first!), 0])
-  const leans = (i: number): Frame => {
-    // On his back the lowest swings by itself (slung.ts), and the others lean against it.
-    const [x, z] = s.sway[i] ?? [0, 0], [bx, bz] = back ? s.sway[0]! : [0, 0]
-    return within(base, turned(zero, Math.sin(i * 4) * 0.35 * (1 - u), clamp(z - bz, -1, 1), clamp(bx - x, -1, 1)))
-  }
-  let next = back || !first ? leans(0) : cocked({ ...leans(0), o }, first)
+  // On the alp it lies on the shell itself, wherever that is tipped to: gear.ts has whatever stands on his helmet stand upright, and as he raised his brows it slipped back under the hat by twenty degrees.
+  const shell = alp && first && frames?.lid ? domeOf(frames.lid) : null, stands = leans(s, head, unit(shell ? shell.y : head.y), 0), down = first ? foot(s, first) + comesDown(s, first) : 0
+  const lies = (f: Frame): Frame => (shell ? { ...f, o: add(touches(shell, unit(f.y)), unit(f.y), down) } : f)
+  if (!shell && first) o = atIn(head, [0, down, 0])
+  let next = lies(first ? cocked({ ...stands, o }, first) : { ...stands, o })
+  let last: Frame | null = null
   o = next.o
   for (let i = 0; i < n; i++) {
-    const hat = hatOf(s.hats[i])
+    const hat = hatOf(s.hats[i]), guest = alp && !!s.load && i === n - 1
     const k = 1 / (1 + 0.052 * i), axis = next
-    next = leans(i + 1)
+    next = i < n - 1 || !alp ? leans(s, head, unit(axis.y), i + 1) : axis
     // What is soft bends to where the next one leans; the uppermost lags behind itself.
     const [vx, vz] = s.swayV[i] ?? [0, 0]
     const gives = (v: number) => clamp(v, -0.45, 0.45), bend = i < n - 1 ? [gives(dot(next.y, axis.x)), gives(dot(next.y, axis.z))] as const : [gives(-vx * 0.09), gives(-vz * 0.09)] as const
-    const here = squashed(scale({ ...axis, o }, k), pressed(s, i, hat.soft ?? 0, move.thunk) + carries(s, hat.soft ?? 0, i, n)), lies = s.fall ? loose(here, s, i, k) : here
+    const here = squashed(scale({ ...axis, o }, k), pressed(s, i, hat.soft ?? 0, move.thunk) + carries(s, hat.soft ?? 0, i, n, guest)), lies = s.fall ? loose(here, s, i, k) : here
     const up = unit([lies.x[1], lies.y[1], lies.z[1]])
     work.clear()
-    hat.draw(work, s.tick / 60, { ...move, ...hat.knows?.(s), up, under: i < n - 1, bend: s.fall || swims ? undefined : bend, works: i === s.hats.length - 1 && s.top ? s.top.on : undefined })
+    hat.draw(work, s.tick / 60, { ...move, ...hat.knows?.(s), up, under: i < n - 1 || guest, bend: s.fall || swims ? undefined : bend, works: i === s.hats.length - 1 && s.top ? s.top.on : undefined })
     if (swims && r.kind === 'wheel') {
       const width = 1.42 * k
       stamp(m, work, swimming(s, r, i, k, hat.tall, trail + width / 2), k)
@@ -180,10 +212,15 @@ export function tower(m: Sink, s: State, lid: Frame, body?: Frame) {
       continue
     }
     stamp(m, work, lies)
-    if (back && !i && !s.fall) string(m, scale(body!, 1 / size), here, rimOf(hat), s.sway[0]?.[1])
     // And what stands on felt has sunk into it.
-    o = atIn(here, [0, rises(hat, i < n - 1 ? hatOf(s.hats[i + 1]) : undefined) - (s.map === 'alp' && i < n - 1 ? DEEP * (hat.soft ?? 0) : 0), 0])
+    o = atIn(here, [0, step(s, hat, i < n - 1 ? hatOf(s.hats[i + 1]) : undefined), 0])
+    last = here
+    if (frames && !hat.ring) frames.seat = seatOn(hat, here, head.x) ?? frames.seat
   }
-  // Whoever rides along sits on his helmet then.
-  return s.slung?.back ? head.o : o
+  const on = n ? hatOf(s.hats[n - 1]) : null
+  if (alp && flying && s.load && frames?.seat) {
+    const hat = hatOf(flying), y = unit(frames.seat.y), f: Frame = on && last ? { ...last, o: atIn(last, [0, step(s, on, hat), 0]) } : { ...head, o: add(touches(frames.seat, y), y, foot(s, hat)) }, there = (!hat.ring && seatOn(hat, f, head.x)) || frames.seat
+    frames.seat = jumps(frames.seat, there, clamp((s.tick - flies!.tick) / landsIn(flying)))
+  }
+  return o
 }

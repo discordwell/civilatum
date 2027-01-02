@@ -540,10 +540,12 @@ export interface Hat {
   /** How far it is open from below, and what its top is like: so many metres up from its rim, or down from its top, it is so wide. What is hollow comes down over what fits into it (hero/hats.ts `sinks`). By alp/hats/ */
   hollow?: Profile
   crown?: Profile
+  /** It is a ring: whoever sits in it sits on what lies under it. By alp/hats/, asked by hero/hats.ts. */
+  ring?: true
+  /** The next one on it is turned by so many degrees to his left: the feather of the felt lay across the face of whoever looks out of the snail's house. By alp/hats/, asked by hero/hats.ts. */
+  turns?: number
   /** It sits askew on his helmet, by so many degrees: below 0 over his left ear. By alp/hats/, asked by hero/hats.ts. */
   cocks?: number
-  /** How far its crown has turned from up to behind him and down while it hangs on his back, in radians (default: its brim lies against his back, or it droops, if it has none). Asked by hero/slung.ts. */
-  hangs?: number
 }
 /** Metres up or down, and half the width there; from the rim or the top on. */
 export type Profile = readonly (readonly [far: number, r: number])[]
@@ -1239,8 +1241,6 @@ export interface State {
   /** How fast the tower sways. ride/hats.ts */
   swayV: [number, number][]
   found: string[]
-  /** Since that tick his hats hang on his back by their string, for somebody sits on his helmet; or (`back` false) they have been on his head again. `free`: since when nobody has sat up there. Only where the map says so (MapDef.wears). By ride/hats.ts */
-  slung?: { back: boolean; tick: number; free?: number }
   /** What lies now where he has found a hat, by the name of that one: the one he has laid down for it. `near`: he has not been away from it since. By ride/hats.ts, drawn by alp/hats.ts */
   laid?: Record<string, { hat: string; tick: number; near: boolean }>
   /** Who sits on top of it all. */

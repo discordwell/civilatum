@@ -20,15 +20,23 @@ const needles = (p: Plant, n: P3, [foot, end]: Lit, flex: number, own: number, p
   return (q: P3, look: P3, by: number, u: number, v: number): void => { const c = blend(blend(DEEP, GREEN, Math.min(1, mix(foot, end, v))), FRESH, v * v * end * mix(0.25, 0.85, own)); p.data.push(...q, flex, ...unit(add(up, look, by)), part, c[0] * k, c[1] * k, c[2] * k, long, u, v + sign) }
 }
 /**
- * A shoot, with as many needles round it as it has: a finger, all but as broad towards its end as where it begins, and then round. `to` is where it goes, `side` which way it is broad; its two sides look away from each other, or it were a strip of paper. (Broad before their middle or pointed from their foot on, they had been the leaves of ivy, of holly and of bamboo.)
- * `cut`: near by, its needles are cut out of its rim, and its end with them (draw/alp/grove/cut.ts).
+ * A shoot from near by, with as many needles round it as it has: a strip, and the painter cuts them out of its rim, and its end with them (draw/alp/grove/cut.ts). `to` is where it goes, `side` which way it is broad; its two sides look away from each other, or it were a strip of paper.
  */
-const finger = (p: Plant, o: P3, to: P3, side: P3, long: number, wide: number, lit: Lit, flex: number, own: number, cut = false): void => {
-  const put = needles(p, cross(side, to), lit, flex, own, cut ? M.shoot : M.needle, long), on = (v: number): P3 => add(add(o, to, v * long), DOWN, 0.07 * v * v * long), last = cut ? 1 : 0.74
-  const at = (e: number, v: number): void => put(add(on(v), side, e * wide * (cut ? 1 : v ? 0.9 : 0.72)), side, 0.75 * e, e, v)
-  at(-1, 0); at(1, 0); at(1, last)
-  at(-1, 0); at(1, last); at(-1, last)
-  if (!cut) { at(-1, last); at(1, last); put(on(1), to, 0.4, 0, 1) }
+const finger = (p: Plant, o: P3, to: P3, side: P3, long: number, wide: number, lit: Lit, flex: number, own: number): void => {
+  const put = needles(p, cross(side, to), lit, flex, own, M.shoot, long)
+  for (const [e, v] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]] as const) put(add(add(add(o, to, v * long), DOWN, 0.07 * v * v * long), side, e * wide), side, 0.75 * e, e, v)
+}
+/**
+ * The same from across the path: its needles in bunches, forwards and out to both sides, no two as long, and one at its end. So its rim is ragged for an eye that no longer sees a single needle. (As one smooth piece with a point it had been a leaf, and a bough of them a garland of ivy: two art directors, 2027-01-02.)
+ */
+const tufts = (p: Plant, o: P3, to: P3, side: P3, long: number, wide: number, lit: Lit, flex: number, own: number, n = long > 1.7 ? 3 : long > 1 ? 2 : 1): void => {
+  const put = needles(p, cross(side, to), lit, flex, own, M.needle, long), on = (v: number, e = 0): P3 => add(add(add(o, to, v * long), DOWN, 0.07 * v * v * long), side, e * wide)
+  // A thin core from its foot to its end, and from that the tufts, long and swept forwards: short and broad they were the teeth of a leaf of holly.
+  put(on(0, -0.3), side, -0.3, -0.3, 0.1); put(on(0, 0.3), side, 0.3, 0.3, 0.1); put(on(1.06), to, 0.4, 0, 1)
+  for (let i = 0; i < n * 2; i++) {
+    const e = i % 2 ? 1 : -1, die = (own * (17.3 + i * 5.1)) % 1, v = (i * 0.5 + 0.35 * die) / (n + 0.6), far = (1 - 0.45 * v) * (0.72 + 0.56 * die)
+    put(on(v, -0.24 * e), side, -0.34 * e, -0.34 * e, v); put(on(Math.min(0.97, v + 1.1 / (n + 0.6)), 0.06 * e), side, 0, 0, Math.min(1, v + 0.3)); put(on(Math.min(1.04, v + (1.45 + 0.5 * die) / (n + 0.6)), e * far), side, 0.8 * e, e, Math.min(1, v + 0.4))
+  }
 }
 /** What is so far off that one sees no end of it: one triangle, broad where it begins. */
 const spike = (p: Plant, o: P3, to: P3, side: P3, long: number, wide: number, lit: Lit, flex: number, own: number): void => {
@@ -36,75 +44,70 @@ const spike = (p: Plant, o: P3, to: P3, side: P3, long: number, wide: number, li
   for (const e of [-1, 1]) put(add(o, side, e * wide), side, 0.7 * e, e, 0)
   put(add(add(o, to, long), DOWN, 0.08 * long), to, 0.4, 0, 1)
 }
-/** And what hangs from a bough there, or stands out of it: a brush, narrow where it begins and broad at its end, and that end is ragged, one side of it longer than the other. (With a point it had been a thorn, and a hundred of them barbed wire.) */
-const brush = (p: Plant, o: P3, to: P3, side: P3, long: number, wide: number, lit: Lit, flex: number, own: number): void => {
-  // (Its end is broad: as light as that of a shoot, a wood far away is full of sparks.)
-  const put = needles(p, cross(side, to), [lit[0], 0.72 * lit[1]], flex, 0.45 * own, M.needle, long), e = own * 10 % 1 > 0.5 ? 1 : -1, sags = add([0, 0, 0], DOWN, 0.1 * long)
-  const on = (u: number, v: number): void => put(add(add(add(o, to, v * long), side, u * wide * (v ? 1 : 0.42)), sags, v * v), side, 0.75 * u, u, v)
-  on(-1, 0); on(1, 0); on(e, 1)
-  on(-e, 0); on(e, 1); on(-e, 0.62 + 0.2 * own)
-}
 /** How a twig is made, by how near one is: metres from one pair of shoots to the next, half of how broad each is, and how long at the most. */
-const TWIGS = [{ apart: 0.64, wide: 0.25, most: 2.3 }, { apart: 1.12, wide: 0.3, most: 2.7 }] as const
+const TWIGS = [{ apart: 0.64, wide: 0.25, most: 2.3 }, { apart: 1.1, wide: 0.48, most: 3 }] as const
 /** `size`: of all its shoots. `lit`: how much light there is at its foot and at its end. `hangs`: so many sprays hang from it. */
 interface Twig { long: number; size: number; lit: Lit; flex: number; hangs?: number; dice: () => number; near: 0 | 1 }
 /** A twig with its shoots: from `o` along `to`, `up` the side that lies on top. It is a fan: the farther out the shorter they are, all of them forwards, and each close beside the next. */
 const twig = (p: Plant, o: P3, to: P3, up: P3, { long, size, lit: [from, till], flex, hangs = 0, dice: d, near }: Twig): void => {
-  const { apart, wide, most } = TWIGS[near], across = unit(cross(up, to)), sags = mix(0.08, 0.22, d()), at = (t: number): P3 => add(add(o, to, t * long), DOWN, sags * t * t * long), cut = near === 0, half = wide * size
-  const light = (t: number): number => mix(from, till, t)
+  const { apart, wide, most } = TWIGS[near], across = unit(cross(up, to)), sags = mix(0.08, 0.22, d()), at = (t: number): P3 => add(add(o, to, t * long), DOWN, sags * t * t * long), half = wide * size
+  const light = (t: number): number => mix(from, till, t), shoot = near ? tufts : finger
   if (!near) stick(p, [o, at(0.45), at(0.95)], (v) => 0.075 * Math.min(1, 0.4 + long / 9) * (1 - 0.75 * v), TWIG, M.bark, () => flex, 3)
   // The spaces differ by two fifths, and of each pair one is longer than the other.
   for (let t = (apart * (0.4 + 0.5 * d()) * size) / long, big = d() > 0.5 ? 1 : -1; t < 0.95; t += (apart * size * mix(0.5, 1.5, d())) / long, big = d() > 0.35 ? -big : big) for (const e of [-1, 1]) {
     const l = Math.min(most * size, 0.48 * (1 - t) * long + 0.6 * size) * (e === big ? 1.12 : 0.7) * mix(0.72, 1.18, d()), way = toward([to, 0.8], [across, e * mix(0.45, 0.85, d())], [up, 0.6 * (d() - 0.45)], [DOWN, 0.06])
-    finger(p, at(t), way, toward([unit(cross(up, way)), 1], [up, 1.1 * (d() - 0.5)]), l, half, [light(t), Math.min(1, light(t) + 0.35)], flex, d(), cut)
+    shoot(p, at(t), way, toward([unit(cross(up, way)), 1], [up, 1.1 * (d() - 0.5)]), l, half, [light(t), Math.min(1, light(t) + 0.35)], flex, d())
   }
   // Its own end goes on. From farther off it is one shoot from end to end.
   const own = near ? 0.06 : 0.8
-  finger(p, at(own), toward([to, 1], [DOWN, near ? sags * 0.9 : 2 * sags]), toward([across, 1], [up, 0.4 * (d() - 0.5)]), near ? long * 0.97 : 0.2 * long + 0.7 * size, half * (near ? 0.8 : 1), [light(own), till], flex, 0.5 + 0.5 * d(), cut)
+  shoot(p, at(own), toward([to, 1], [DOWN, near ? sags * 0.9 : 2 * sags]), toward([across, 1], [up, 0.4 * (d() - 0.5)]), near ? long * 0.97 : 0.2 * long + 0.7 * size, half * (near ? 0.8 : 1), [light(own), till], flex, 0.5 + 0.5 * d())
   // (From one that hangs itself nothing hangs.)
   for (let k = to[1] < -0.45 ? hangs : 0; k < hangs; k++) {
     const a = d() * 6.28, side: P3 = [Math.cos(a), 0, Math.sin(a)], q = at(0.12 + (0.66 * (k + d())) / hangs), way = toward([DOWN, 1], [to, 0.35 * d()], [across, 0.4 * (d() - 0.5)]), l = size * mix(1.4, 3.6, d()), lit: Lit = [0.35 * light(0.5), 0.75 * light(0.7)]
-    finger(p, q, way, side, l, half * 0.9, lit, flex, d(), cut)
-    if (!near) for (const e of [-1, 1]) finger(p, add(q, way, l * mix(0.2, 0.6, d())), toward([way, 1], [side, 0.5 * e]), side, l * mix(0.25, 0.45, d()), half * 0.8, lit, flex, d(), cut)
+    shoot(p, q, way, side, l, half * 0.9, lit, flex, d())
+    if (!near) for (const e of [-1, 1]) shoot(p, add(q, way, l * mix(0.2, 0.6, d())), toward([way, 1], [side, 0.5 * e]), side, l * mix(0.25, 0.45, d()), half * 0.8, lit, flex, d())
   }
 }
 /** The line of its stem, from the trunk out: it sinks, and lifts its tip again. */
 const stem = (v: number): P3 => [LONG * v * (1 - 0.06 * v), -LONG * (0.3 * v - 0.235 * v ** 3), 1.2 * Math.sin(v * 5)]
 const TURN = (20 * Math.PI) / 180
-/** A bough as one sees it from across the pasture: its twigs have grown together into a roof over its stem; some stand out of that, and the others hang from it side by side, each as long as it likes. (As triangles, broad where they begin, they had been the teeth of a shark.) */
-const fringed = (p: Plant, plain: boolean): void => {
-  const d = dice(1409), wide = (v: number): number => LONG * mix(0.09, 0.025, v) * step(-0.12, 0.14, v) * (plain ? 1.35 : 1), rows = plain ? [0.05, 0.5, 1] : [0.05, 0.34, 0.68, 1], broader = plain ? 1.5 : 1, at = (v: number, e: number): P3 => { const o = stem(v), w = wide(v) * e; return [o[0] + 0.3 * Math.abs(w), o[1] - 0.45 * Math.abs(w), o[2] + w] }
-  const lit = (v: number): number => mix(0.12, plain ? 0.6 : 0.8, v), put = (v: number, e: number): void => { p.data.push(...at(v, e), v, ...unit([0.15, 0.9, 0.5 * e]), M.needle, ...blend(DEEP, GREEN, lit(v)), LONG, e, v) }
-  for (const e of [-1, 1]) for (let i = 1; i < rows.length; i++) { const [a, b] = [rows[i - 1]!, rows[i]!]; put(a, 0); put(b, 0); put(b, e); put(a, 0); put(b, e); put(a, e) }
-  for (let i = 0, many = plain ? 11 : 20; i < many; i++) {
-    // (In twos and threes, and between them nothing: thin strands, a few of them long and most of them short. Side by side and all of a length they had been teeth.)
-    const v = Math.min(0.98, 0.06 + (0.9 * (Math.floor(i / 2.5) * 2.5 + 1.2 + 1.5 * (d() - 0.5))) / many), e = i % 2 ? 1 : -1, long = mix(8.6, 3, v) * mix(0.22, 1.15, d() ** 1.8)
-    brush(p, at(v, e * d()), toward([DOWN, 1], [[1, 0, 0], 0.7 * (d() - 0.4)], [[0, 0, e], 0.4 * d()]), toward([[1, 0, 0], 1], [[0, 0, 1], 1.6 * (d() - 0.5)]), long, (0.27 + 0.03 * long) * broader, [0.4 * lit(v), 0.8 * lit(v)], v, d())
+/**
+ * A bough from so far off that a twig is one ragged spray, and what hangs from it another one or two: so many twigs, each of so many pairs of tufts. (A roof over the stem with a row of strands below it had been a comb, and a tree of them against the sky a saw: two art directors, 2027-01-02.)
+ */
+const sprayed = (p: Plant, many: number, tufted: number, broader: number, hanging: number): void => {
+  const pieces = many > 12 ? 4 : 2
+  stick(p, Array.from({ length: pieces + 1 }, (_, i) => stem(i / pieces)), (v) => 0.42 * (1 - 0.9 * v), [0.25, 0.19, 0.14], M.bark, (v) => v, 3)
+  twigs(many, (o, to, up, long, v, lit, d, i, aside) => {
+    tufts(p, o, to, toward([unit(cross(up, to)), 1], [up, 0.9 * (d() - 0.5)]), long, (0.165 * long + 0.46) * broader, lit, v, d(), tufted)
+    for (let k = i % 2; k < hanging; k++) {
+      const a = d() * 6.28, far = mix(0.1, 0.75, d())
+      tufts(p, add(add(o, to, far * long), DOWN, 0.1 * far * far * long), toward([DOWN, 1], [to, 0.35 * d()], [aside, 0.3 * (d() - 0.5)]), [Math.cos(a), 0, Math.sin(a)], mix(2, 5.4, d() ** 1.4) * mix(1, 0.7, v), 0.52 * broader, [0.3 * lit[0], 0.7 * lit[1]], v, d(), tufted - 1)
+    }
+  })
+  tufts(p, stem(0.8), toward([[1, 0.16, 0], 1]), [0, 0, 1], LONG * 0.22, 1.3 * broader, [0.7, 1], 1, 0.4, tufted)
+}
+/** Where the twigs of a bough are, `many` of them: from where, which way, which side of it lies on top, how long it is, how far out on the bough, in what light; its dice, the how manieth it is, and to which side it goes. */
+function twigs(many: number, each: (o: P3, to: P3, up: P3, long: number, v: number, lit: Lit, dice: () => number, nth: number, aside: P3) => void): void {
+  for (let i = 0; i < many; i++) {
+    const d = dice(211 + i * 7), v = 0.09 + (0.87 * (i + 0.5 + 0.8 * (d() - 0.5))) / many, e = i % 2 ? 1 : -1, o = stem(v), fore = unit(add(stem(Math.min(1, v + 0.03)), stem(v - 0.03), -1)), roll = ((i % 3) - 1) * TURN + 0.25 * (d() - 0.5)
+    // (Its broadest place lies before its middle, as that of a hand does; and no two twigs are of one length.)
+    const long = LONG * mix(0.36, 0.1, v) * step(-0.16, 0.2, v) * mix(0.68, 1.22, d()), aside: P3 = [0, Math.sin(roll), e * Math.cos(roll)]
+    each(o, toward([fore, mix(0.5, 0.95, v)], [aside, 1], [DOWN, mix(0.3, 0.05, v)]), toward([[0, 1, 0], 1], [aside, -Math.sin(roll)]), long, v, [mix(0, 0.6, v), mix(0.45, 1, v)], d, i, aside)
   }
-  for (let i = 0, many = plain ? 7 : 10; i < many; i++) {
-    const v = 0.08 + (0.9 * (i + 0.5 + 0.8 * (d() - 0.5))) / many, e = i % 2 ? 1 : -1, long = LONG * mix(0.3, 0.09, v) * step(-0.2, 0.2, v) * mix(0.55, 1.25, d()), fore = mix(0.5, 1, v) * mix(0.7, 1.3, d())
-    brush(p, at(v, 0.5 * e), toward([[0, 0, e], 1], [[1, 0, 0], fore], [DOWN, mix(0.75, 0.25, v) + 0.5 * (d() - 0.4)]), toward([[1, 0, 0], 1], [[0, 0, e], -fore], [[0, 1, 0], 0.5 * (d() - 0.5)]), long, (0.34 + 0.035 * long) * broader, [0.6 * lit(v), Math.min(1, lit(v) + 0.2)], v, d())
-  }
-  for (const e of [-0.5, 0.35]) brush(p, stem(0.93), toward([[1, 0.2, e], 1]), toward([[-e, 0, 1], 1]), 3.6, 0.4, [0.7, 1], 1, 0.5 + e)
 }
 export const bough: Kind = {
-  near: [95, 125, 230], limp: 0.5,
+  // (Farther than sixty metres its needles are finer than a pixel, and cut out of a strip they run together into the lobes of an oak leaf.)
+  near: [60, 125, 230], limp: 0.5,
   draw(p, near) {
-    if (near === 2) return fringed(p, false)
-    const many = near ? 14 : 20
-    stick(p, Array.from({ length: near ? 4 : 7 }, (_, i) => stem(i / (near ? 3 : 6))), (v) => 0.42 * (1 - 0.9 * v), [0.25, 0.19, 0.14], M.bark, (v) => v, near ? 3 : 5)
-    for (let i = 0; i < many; i++) {
-      const d = dice(211 + i * 7), v = 0.09 + (0.87 * (i + 0.5 + 0.8 * (d() - 0.5))) / many, e = i % 2 ? 1 : -1, o = stem(v), fore = unit(add(stem(Math.min(1, v + 0.03)), stem(v - 0.03), -1)), roll = ((i % 3) - 1) * TURN + 0.25 * (d() - 0.5)
-      // (Its broadest place lies before its middle, as that of a hand does; and no two twigs are of one length.)
-      const long = LONG * mix(0.36, 0.1, v) * step(-0.16, 0.2, v) * mix(0.68, 1.22, d()), aside: P3 = [0, Math.sin(roll), e * Math.cos(roll)]
-      twig(p, o, toward([fore, mix(0.5, 0.95, v)], [aside, 1], [DOWN, mix(0.3, 0.05, v)]), toward([[0, 1, 0], 1], [aside, -Math.sin(roll)]), { long, size: mix(1.1, 0.85, v), lit: [mix(0, 0.6, v), mix(0.45, 1, v)], flex: v, hangs: near ? 2 : 3, dice: d, near })
-    }
-    const d = dice(997)
-    twig(p, stem(0.86), toward([[1, 0.16, 0], 1]), [0, 1, 0], { long: LONG * 0.17, size: 0.85, lit: [0.7, 1], flex: 1, dice: d, near })
+    if (near === 2) return sprayed(p, 22, 3, 1, 2)
+    const bits = near ? 5 : 7
+    stick(p, Array.from({ length: bits + 1 }, (_, i) => stem(i / bits)), (v) => 0.42 * (1 - 0.9 * v), [0.25, 0.19, 0.14], M.bark, (v) => v, near ? 3 : 5)
+    twigs(near ? 14 : 20, (o, to, up, long, v, lit, d) => twig(p, o, to, up, { long, size: mix(1.1, 0.85, v), lit, flex: v, hangs: near ? 2 : 3, dice: d, near }))
+    twig(p, stem(0.86), toward([[1, 0.16, 0], 1]), [0, 1, 0], { long: LONG * 0.17, size: 0.85, lit: [0.7, 1], flex: 1, dice: dice(997), near })
   },
 }
 /** The same from farther off, with fewer and broader of them. */
-export const branch: Kind = { near: [0, 0, 420], limp: 0.5, draw: (p) => fringed(p, true) }
+export const branch: Kind = { near: [0, 0, 420], limp: 0.5, draw: (p) => sprayed(p, 12, 2, 1.7, 1) }
 /**
  * The same bough from so far off that a shoot is thinner than a pixel: whole, and closed, for through needles that fine the sky had sparkled. It hangs to both sides of its stem like a roof. `u` is how far out from the stem a corner lies, 1 at its rim, `v` how far along: by these the painter frays the rim
  * into tufts, each as large as his wheel (draw/alp/grove/stuffs.ts, `frayed`). Which of the two it is, the painter says for each (grove/index.ts, `AFAR`).
@@ -170,7 +173,7 @@ export const stub: Kind = {
 export const young: Kind = {
   near: [30, 85, 420], limp: 0.6,
   draw(p, near) {
-    const d = dice(503), high = 15, WHORLS = 8, fine = near ? 1 : 0, from = p.data.length, axis = (y: number): P3 => [0.1 * Math.sin(y * 0.4), y, 0.08 * Math.sin(y * 0.5 + 1)], top = high * 0.87
+    const d = dice(503), high = 15, WHORLS = 8, fine = near ? 1 : 0, shoot = near ? tufts : finger, from = p.data.length, axis = (y: number): P3 => [0.1 * Math.sin(y * 0.4), y, 0.08 * Math.sin(y * 0.5 + 1)], top = high * 0.87
     stick(p, [[0, -0.5, 0], axis(high * 0.45), axis(top)], (v) => 0.3 * (1 - 0.88 * v), [0.33, 0.25, 0.19], M.bark, (v) => v * v, near ? 4 : 6)
     let turn = 0
     for (let j = 0; j < WHORLS; j++) {
@@ -186,9 +189,9 @@ export const young: Kind = {
         for (let k = 0, many = long > 3.4 ? 4 : long > 2 ? 2 : 0; k < many; k++) { const t = 0.2 + 0.15 * k + 0.08 * d(), e = k % 2 ? 1 : -1; twig(p, add(o, to, t * long), toward([to, 1], [side, e * mix(0.7, 1, d())], [DOWN, 0.1]), [0, 1, 0], { long: long * mix(0.55, 0.3, k / 4), size: size * 0.92, lit: [light * 0.7, 1], flex: v * 0.75, dice: d, near: fine }) }
       }
       // The stem has needles of its own from one whorl to the next.
-      for (let k = 0; k < [6, 3, 1][near]!; k++) { const a = d() * 6.28, out: P3 = [Math.cos(a), 0, Math.sin(a)]; finger(p, axis(y + (high * 0.1 * k) / 6), toward([[0, 1, 0], 1], [out, 0.5]), [-out[2], 0, out[0]], near ? 1.5 : 0.95, near ? 0.3 : 0.17, [0.8 * light, light], v * v, d(), near === 0) }
+      for (let k = 0; k < [6, 3, 1][near]!; k++) { const a = d() * 6.28, out: P3 = [Math.cos(a), 0, Math.sin(a)]; shoot(p, axis(y + (high * 0.1 * k) / 6), toward([[0, 1, 0], 1], [out, 0.5]), [-out[2], 0, out[0]], near ? 1.5 : 0.95, near ? 0.3 : 0.17, [0.8 * light, light], v * v, d()) }
     }
-    for (let k = 0; k < 5; k++) { const a = k * 1.2566, out: P3 = [Math.cos(a), 0, Math.sin(a)]; finger(p, axis(top - 0.05), k ? toward([[0, 1, 0], 1], [out, 0.95]) : [0, 1, 0], [-out[2], 0, out[0]], k ? 1 : 2.1, 0.17, [0.7, 1], 0.9, 0.5 + 0.5 * d(), near === 0) }
+    for (let k = 0; k < 5; k++) { const a = k * 1.2566, out: P3 = [Math.cos(a), 0, Math.sin(a)]; shoot(p, axis(top - 0.05), k ? toward([[0, 1, 0], 1], [out, 0.95]) : [0, 1, 0], [-out[2], 0, out[0]], k ? 1 : 2.1, 0.17, [0.7, 1], 0.9, 0.5 + 0.5 * d()) }
     // It is of a lighter green than the old ones, or it is black in their shade.
     for (let i = from; i < p.data.length; i += CORNER) if (p.data[i + 7] === M.needle || p.data[i + 7] === M.shoot) for (let k = 8; k < 11; k++) p.data[i + k]! *= 1.75
   },

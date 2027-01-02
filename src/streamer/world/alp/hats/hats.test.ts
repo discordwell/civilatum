@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { FLOATS, Sink } from '../../../deadwatch/ending/mesh'
+import { dot, FLOATS, Sink, sub } from '../../../deadwatch/ending/mesh'
 import { FIGURES } from '../../cast/craft/figure'
 import { fleshed } from '../../cast/craft/flesh'
 import { game } from '../../games/alp'
@@ -7,10 +7,10 @@ import { hats } from '../../hats'
 import { hatOf, rises, sinks } from '../../hero/hats'
 import { buildNow } from '../../land/build'
 import type { LiftMe } from '../../isle/lift'
-import { crownOf, topOf } from '../../isle/tower'
+import { crownOf } from '../../isle/tower'
 import { create, step } from '../../ride'
 import { beginFall } from '../../ride/fall'
-import { onHead, towerHigh, WAITS } from '../../ride/hats'
+import { towerHigh } from '../../ride/hats'
 import type { State } from '../../types'
 import { alpHats } from './index' // not '.': that is hats.ts beside this folder
 import { HELMET_WIDE, roundness, shapeOf } from './shape'
@@ -91,21 +91,15 @@ it('two at most: for the third he lays the lowest down where that lay, and has i
   expect([later.hats, later.sway.length, later.laid]).toEqual([['acorn', 'walnut'], 2, { cork: { hat: 'cork', tick: -1e6, near: false } }])
 })
 
-it('whoever rides along has his helmet to himself: his hats hang on his back till then, and are back on his head a moment after', () => {
+// As soon as somebody sat on his helmet his hat had hung on his back, a green slab as large as he is over ear, shoulder and arm, in 11 of 66 pictures (two art directors, 2027-01-02).
+it('whoever rides along sits on his hats, and those stay on his head', () => {
   const w = buildNow(game.map), o = w.spots['alp.frog']!.at, s = create(w, { ride: 'wheel', seed: 1, at: { at: [o[0] - 4, o[1] + 0.5, o[2]], yaw: 0 }, found: ['acorn', 'walnut'] }), frog = (): LiftMe => s.cast.frog as LiftMe
   s.game = game.begin(s, w, 0)
-  const bare = towerHigh({ ...s, hats: [] }), goes = (ticks: number, until: () => boolean): void => { for (let i = 0; i < ticks && !until(); i++) step(w, s, { drive: s.ride.v < 2 ? 1 : 0, lean: 0, jump: false, squeak: false }) }
-  expect(towerHigh(s)).toBeGreaterThan(bare + 0.5)
-  goes(600, () => frog()?.does === 'rides')
-  expect(frog().does).toBe('rides')
-  expect([s.hats, onHead(s), s.slung?.back]).toEqual([['acorn', 'walnut'], [], true])
-  // He sits on the helmet, and nothing of the hats is counted there.
-  expect(frog().up).toBe(0)
-  expect(topOf(s).o).toEqual(crownOf(s).o)
-  Object.assign(frog(), { does: 'there' })
-  goes(WAITS + 5, () => false)
-  expect(s.slung?.back).toBe(false)
-  expect(onHead(s)).toEqual(['acorn', 'walnut'])
+  const high = towerHigh(s), up = (): number => dot(sub(frog().at, crownOf(s).o), crownOf(s).y)
+  for (let i = 0; i < 600 && frog()?.does !== 'rides'; i++) step(w, s, { drive: s.ride.v < 2 ? 1 : 0, lean: 0, jump: false, squeak: false })
+  expect([frog().does, s.hats]).toEqual(['rides', ['acorn', 'walnut']])
+  expect(up(), 'over his helmet').toBeGreaterThan(high - 0.2)
+  expect(towerHigh(s)).toBeGreaterThanOrEqual(high)
 })
 
 it('no bead looks straight up or down: clay.ts cannot turn one that way, and it is nowhere (the eyes of the snail were, and the clapper of the bell, 2027-01-01)', () => {

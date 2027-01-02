@@ -410,6 +410,8 @@ export interface Hair {
   dense?: (p: V3) => number
   /** Only in the finest net, and it throws no shadow: on somebody smaller than a hand it would lie on himself. */
   sheer?: boolean
+  /** How many of them are left in the second net, 0 to 1 (a third), each so much broader that they cover as much. One whose feathers are as large as a hand needs more: of a third of them every one was a chip. */
+  left?: number
   /** `hair` a blade that ends in a point, `quill` round and stiff, `feather` broad with a round end.
    * A short `strand` carries the marks of its root like a planted lock, all on one triangle. */
   form?: 'hair' | 'quill' | 'feather' | 'strand'
@@ -446,7 +448,7 @@ function strandRoot(d: Float32Array, corners: V3, w: V3, half: number) {
 
 const ROOT = 0.34
 /** Lets hair grow on the triangles `from` to `till` of a net that is finished and shaded. */
-export function* sprout(into: Heap, from: number, till: number, { many, long, wide, way, stands = 0.35, wild = 0.25, bends = 0.4, dense, form = 'hair' }: Hair, level: number): Generator<void> {
+export function* sprout(into: Heap, from: number, till: number, { many, long, wide, way, stands = 0.35, wild = 0.25, bends = 0.4, dense, left, form = 'hair' }: Hair, level: number): Generator<void> {
   const d = into.data, { ix } = into, n = (till - from) / 3, areas = new Float32Array(n), at = (i: number, k: number): V3 => [d[i * NUMBERS + k]!, d[i * NUMBERS + k + 1]!, d[i * NUMBERS + k + 2]!]
   let sum = 0
   for (let i = 0; i < n; i++) {
@@ -456,7 +458,7 @@ export function* sprout(into: Heap, from: number, till: number, { many, long, wi
   if (!sum) return
   let seed = 7331 + from
   const dice = (): number => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
-  const all = level > 1 ? many : Math.round(many / 3), broad = wide * (level > 1 ? 1 : 1.75), plain = level < 2 && form !== 'feather'
+  const all = level > 1 ? many : Math.round(many * (left ?? 1 / 3)), broad = wide * (level > 1 ? 1 : left ? 1 / Math.sqrt(left) : 1.75), plain = level < 2 && form !== 'feather'
   for (let k = 0; k < all; k++) {
     if (k % 300 === 299) yield
     // Spread evenly along the skin, and only then left to chance: a coat has no bald places.
@@ -493,7 +495,7 @@ export function* sprout(into: Heap, from: number, till: number, { many, long, wi
       into.corner(tip, unit(add(out, go, 0.14)), joints, held, coat, [0, 1, own], dye, light)
       ix.push(start, start + 1, start + 2)
     } else if (form === 'feather') {
-      for (const [t, b] of level > 1 ? [[0, 0.3], [0.45, 0.95], [0.8, 0.92], [0.95, 0.5]] as const : [[0, 0.4], [0.7, 1]] as const) { put(t, -1, half * b); put(t, 1, half * b) }
+      for (const [t, b] of level > 1 ? [[0, 0.3], [0.45, 0.95], [0.8, 0.92], [0.95, 0.5]] as const : left ? [[0, 0.32], [0.55, 1], [0.88, 0.78]] as const : [[0, 0.4], [0.7, 1]] as const) { put(t, -1, half * b); put(t, 1, half * b) }
       put(1.02, 0, half)
       const rows = (into.next - start - 1) / 2
       for (let i = 0; i < rows - 1; i++) { const a = start + i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2) }
