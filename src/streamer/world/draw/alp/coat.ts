@@ -177,7 +177,7 @@ const BARE = `
     // Shut, an eye is no ball that stands out: it lies flat under its lids.
     // And it is lit as flat as it is: with the light of a ball on it it had stayed one, smooth and bare (two art directors, 2027-01-02).
     Bead e=bead_(K==Glass?sign(point.z):sign(data.x));
-    float flat_=.74*smoothstep(.5,1.,face.x);
+    float flat_=mix(.74,.3,clamp(-BROW*1.4,0.,1.))*smoothstep(.5,1.,face.x);
     // (So near under them the ball would show through: it draws back.)
     if(K==Glass) q-=(q-e.o)*.3*smoothstep(.85,.97,face.x);
     q-=e.out_*max(dot(q-e.o,e.out_),0.)*flat_;

@@ -64,7 +64,7 @@ ${once ? `  // Screaming: the upper lip is a bow as well, and the corners come i
 ` : ''}  // The cheeks go along: apples under the eyes when he laughs, and long ones when the jaw is down.
   float apple=exp(-sq((z-.37)/.15)-sq((y+.15)/.13))*front, joy=up*(.45+.75*g);
 ${once ? `  // Shut, they come up under his eyes and hold them.
-  joy+=.55*HIGH_UP*smoothstep(.6,1.,face.x);
+  joy+=.55*HIGH_UP*smoothstep(.6,1.,face.x)*(1.-clamp(-BROW*1.4,0.,1.));
 ` : ''}  d.x+=.06*apple*joy; d.y+=.05*apple*joy; d.z+=side*.03*apple*joy;
   // Cheeks full of air.
   float puff=colour.x*exp(-sq((y+.238)*4.6)-sq((z-.433)*4.8));
@@ -157,7 +157,8 @@ ${once ? `  // On the alp they go with his eyes, down when he looks down; and un
   // In a blink the lower one waits, and comes to meet the other only in the last third.
   shut=clamp(shut+max(d,0.)*LATER,0.,1.);
   // Shut they meet high enough that his cheek does not hide where: a bow, as when he laughs.
-  meet=mix(meet,max(meet,.36),smoothstep(.6,1.,shut)*HIGH_UP);
+  // (With his brows down there is little room between them and the cheek: it is a little lower, and the lid stands out more, coat.ts; or he has no eye at all.)
+  meet=mix(meet,mix(max(meet,.36),.27,clamp(-BROW*1.4,0.,1.)),smoothstep(.6,1.,shut)*HIGH_UP);
   // Open as wide as he can there is still a rim of lid over the ball, or it stands before his head and not in it (a stranger, 2027-01-02). From above one sees more of the lid than of the eye, and he was sullen: there it is higher.
   return vec2(mix(mix(1.28+.25*face.y,1.02+.12*face.y,HIGH_UP)+.1*ARCH-goes_*(1.-.6*TUCKED)+.28*TUCKED,meet-.07,smoothstep(0.,1.,shut)),mix(mix(-1.22,-1.13,HIGH_UP)-.2*face.y*(1.-.5*HIGH_UP)+.1*WRY*d,meet+.07,max(lower*mix(.5,.57,HIGH_UP),mix(shut,smoothstep(.62,1.,shut),HIGH_UP))));
 }
