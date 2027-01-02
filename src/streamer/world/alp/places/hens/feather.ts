@@ -45,9 +45,9 @@ function feather(s: Sink, f: Frame, long: number, seed: number, [c, tip]: readon
   sheet(s, (i, v) => { const o = shaft(v), r = long * 0.0125 * (v < 0.06 ? 0.55 + 7.5 * v : 1 - 0.82 * v ** 0.8), a = i * Math.PI; return place(f, [o[0], o[1] + Math.sin(a) * r + 0.004, o[2] + Math.cos(a) * r]) }, { kind: 'stalk', net: [near ? 3 : 6, [12, 6, 3][near]!], round: true, c: (_, v) => mix3(QUILL, c, v) })
 }
 
-/** Two of each hen, one that lies on its belly and a smaller one on its back; each touches the ground (y = 0) and goes nowhere below it. */
-export const LOST: readonly Prop[] = [0, 1, 2, 0, 1, 2].map((coat, i) => {
-  const back = i > 2, f: Frame = back ? { o: [0, 0.17, 0], x: [1, 0, 0], y: [0, -1, 0], z: [0, 0, -1] } : { ...WORLD, o: [0, 0.11, 0] }
+/** Most of them white, for brown ones nobody sees on the earth: three that lie on their bellies and three smaller ones on their backs; each touches the ground (y = 0) and goes nowhere below it. */
+export const LOST: readonly Prop[] = [0, 1, 2, 0, 2, 0].map((coat, i) => {
+  const back = i > 2, f: Frame = back ? { o: [0, 0.125, 0], x: [1, 0, 0], y: [0, -1, 0], z: [0, 0, -1] } : { ...WORLD, o: [0, 0.11, 0] }
   const draw = (near: 0 | 1 | 2) => (s: Sink): void => feather(s, f, LONGEST * (back ? 0.8 : 1), i + 1, COATS[coat]!, near)
   return { id: `hens.feather${i}`, plain: 12, seen: 90, between: { upto: 34, draw: draw(1) }, draw: draw(0), far: draw(2) }
 })
