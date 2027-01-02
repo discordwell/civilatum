@@ -19,9 +19,9 @@ const heads = (seed: number, more: Omit<Salad, 'seed'> = {}): Prop => plant(`let
 const SALAD = [heads(1), heads(2, { red: 0.95 }), heads(3), heads(4, { red: 0.4 }), heads(5, { open: 0.8 })]
 const CABBAGE = several(3, (i) => plant(`cabbage ${i}`, (s, near) => cabbage(s, near, i + 1), 20, 60))
 // (Red on every pole had been confetti from the path: every second storey blooms, and with one stalk.)
-const STOREY = several(8, (i) => plant(`beans ${i}`, (s, near) => storey(s, near, i + 1, i === 7 ? { many: 3, r: 0.26 } : { many: 9 + (i % 3), blooms: i % 2, pods: i % 2 ? 2 : i % 3 ? 0 : 1, r: 0.26 }), 15, 42, 380))
+const STOREY = several(8, (i) => plant(`beans ${i}`, (s, near) => storey(s, near, i + 1, i === 7 ? { many: 3, r: 0.26 } : { many: 9 + (i % 3), blooms: i % 2, pods: i % 2 ? 2 : i % 3 ? 0 : 1, r: 0.26 }), 12, 42, 380))
 /** Where somebody picks: leaves on one side only. */
-const PICKED = several(3, (i) => plant(`picked ${i}`, (s, near) => storey(s, near, i + 31, { many: 7, open: 2.3, blooms: i ? 0 : 1, r: 0.26 }), 15, 42, 380))
+const PICKED = several(3, (i) => plant(`picked ${i}`, (s, near) => storey(s, near, i + 31, { many: 7, open: 2.3, blooms: i ? 0 : 1, r: 0.26 }), 12, 42, 380))
 const BERRIES = several(4, (i) => plant(`strawberry ${i}`, (s, near) => strawberry(s, near, i + 1, 3 + (i % 3)), 13, 38))
 const CARROT = several(4, (i) => plant(`carrot ${i}`, (s, near) => carrot(s, near, i + 1), 13, 36))
 const ONION = several(4, (i) => plant(`onion ${i}`, (s, near) => onion(s, near, i + 1, 12.5 + 1.4 * i, [1, 0.3, 0.92, 0.7][i]), 15, 46))
