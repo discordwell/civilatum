@@ -154,7 +154,7 @@ void main(){
   vec4 how=vec4(1.,74.,0.,0.);
   float openA=1., beamA=1.;
   // What lies between the blades and creeps out over the path is moss and short grass: from near by it has a nap, and ends where the last of its cushions end. Without that it was a smear of green.
-  float turf_=smoothstep(.4,.9,lush_), nap_=mat_<.003||film.y<.5?0.:1.-smoothstep(10.,24.,far);
+  float turf_=smoothstep(.4,.9,lush_), nap_=mat_<.003?0.:1.-smoothstep(10.,24.,far);
   vec3 flat_=n;
   if(nap_>0.){
     vec2 mx_=dFdx(P.xz), my_=dFdy(P.xz);
