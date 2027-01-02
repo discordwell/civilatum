@@ -94,7 +94,7 @@ void main(){
   // When the sun has gone there is none: what was left of it stood as dark bars before the bright clouds (two art directors, 2027-01-01). The moon's stay.
   cover*=max(smoothstep(-.02,.05,discNight.y),discNight.w);
   // And it is laid on as light and never as paint (index.ts, the blending): whatever is behind it is as bright as it was, or brighter.
-  vec3 lit=glow*(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46));
+  vec3 lit=glow*mix(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46),vec3(.5,.55,.6),moonlight);
   color=vec4(packed(lit)*cover*.8,1.);
 }`
 
@@ -126,7 +126,7 @@ void main(){
   float seen=(.16+.9*flash)*(.5+1.4*into*into*into)*(1.-smoothstep(.6,1.,length(q)/shaft.w))*smoothstep(1.2,3.,far)*(1.-smoothstep(50.,80.,far));
   seen*=min(1.,size*size/(px*px)*1.6);
   size=max(size,px);
-  C_=vec4(glow*vec3(1.5,1.35,.95),seen);
+  C_=vec4(glow*mix(vec3(1.5,1.35,.95),vec3(1.2),moonlight),seen*(1.-.6*moonlight));
   int i=int(nth+.5);
   U=vec2(float(i&1),float(i>>1))*2.-1.;
   gl_Position=seen<.01?vec4(2.,2.,2.,1.):vp*vec4(P+(right*U.x+up*U.y)*size,1.);
