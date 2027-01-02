@@ -30,7 +30,7 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   skin: ['patina', 1.4, 'grit', 0.7, 'round', 0.3, 0.16, [0.5, 42, 0.14, 0.42]],
   brass: ['patina', 1, 'grit', 0.6, 'round', 1, 0.14, [1.1, 60, 0.04, 0]],
   iron: ['patina', 1, 'grit', 0.7, 'round', 1.2, 0.8, [0.5, 22, 0.05, 0]],
-  tin: ['patina', 1.6, 'grit', 0.6, 'round', 1, 0.08, [0.8, 30, 0.05, 0]],
+  tin: ['patina', 1.6, 'grit', 0.6, 'round', 0.3, 0.08, [0.8, 30, 0.05, 0]],
   rope: ['hair', 0.7, 'fibre', 0.5, 'along', 0.7, 0.8, [0.05, 8, 0.6, 0.2]],
   wool: ['straw', 0.16, 'moss', 0.5, 'round', 0.7, 0.35, [0.02, 6, 1, 0.5]],
   feather: ['hair', 0.3, 'hair', 0.12, 'along', 0.3, 0.3, [0.16, 14, 0.7, 0.5]],
@@ -545,11 +545,12 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
       gleam=vec3(.72,.7,.68)*(1.-.9*rust);
       how.xy=mix(vec2(.62,26.),vec2(.06,8.),rust)*(.7+.6*worn);
     }else{
-      float run_=blots(vec2(p.x*.9+p.z*.7,p.y*.13+own*3.)/1.7).g;
-      worn=clamp(worn*.75+.5*(run_-.35),0.,1.);
-      c*=mix(.62,.94,worn)*(1.+.22*(t.b-.5));
-      gleam=vec3(.86,.89,.92)*mix(.5,1.1,worn);
-      how.xy=mix(vec2(.5,14.),vec2(.95,40.),worn);
+      // Zinc is one grey, rubbed brighter where it bends and where rain has run down it, and it goes from the one to the other over a hand's breadth. (As the tile has it, dark here and bright there, a milk can had been of camouflage cloth: an art director, 2027-01-02.)
+      float run_=blots(vec2(p.x*.9+p.z*.7,p.y*.13+own*3.)/3.1).g;
+      worn=smoothstep(.05,1.,.46+.16*(t.b-.5)+.42*round_+.16*up_+.14*(mid.r-.5)+.34*(run_-.5));
+      c*=mix(.72,.9,worn)*(1.+.1*(t.b-.5));
+      gleam=vec3(.86,.89,.92)*mix(.68,.98,worn);
+      how.xy=mix(vec2(.62,18.),vec2(.9,34.),worn);
       c=mix(c,c*vec3(.8,.72,.62),.6*smoothstep(.6,.9,1.-t.b+.3*damp));
     }
   }else if(MAY_EARTH&&k==A_STRAW){
