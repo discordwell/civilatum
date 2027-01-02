@@ -190,11 +190,7 @@ export function scrapes(t: Thrown, w: World, s: State, p: Step, next: Next): voi
   }
 }
 
-/** Crumbs of snow that go along with a lump of it, a little to all sides. */
-export function crumbles(t: Thrown, w: World, p: Step, at: V3, v: V3, many: number, next: Next): void {
-  for (let i = 0; i < many; i++) throws(t, w, p, add(at, [next() - 0.5, next() * 0.5, next() - 0.5], 0.4), [v[0] + (next() - 0.5) * 1.8, v[1] + 1.4 * next(), v[2] + (next() - 0.5) * 1.8], 0.02 + 0.06 * next() ** 2, pick(SNOWY, next), BIT.snow, 4 + 3 * next(), next)
-}
-/** And a cloud of it, where there is much at once. */
+/** A cloud of snow, where there is much at once. */
 export function powders(t: Thrown, p: Step, at: V3, hard: number, next: Next): void {
   for (let i = 0; i < 2 + 3 * hard; i++) {
     const a = next() * 6.283, d: V3 = [Math.cos(a), 0.05 + 0.3 * next(), Math.sin(a)]

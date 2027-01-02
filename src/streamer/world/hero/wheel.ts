@@ -45,7 +45,7 @@ const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: 
 
 /** `on`: the ground it stands on, and how much it gives there (rolls.ts). */
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number, on?: { at: V3; up: V3; give: number }) {
-  // (What sticks to it is no cheese: that is painted round it, draw/alp/packed.ts.)
+  // (What sticks to it is no cheese: that is painted round it, draw/alp/snowed.ts.)
   if (s.ride.kind === 'wheel') radius -= s.ride.snow ?? 0
   drawStuck(m, s, hub, radius)
   if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
@@ -208,9 +208,9 @@ function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, s
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
-  // With snow on it he stands on that and it rolls on that, as thick as it is there (and pressed in by a fiftieth under his weight); and where it has packed the gap shut there is none to sink into or to hop over.
+  // With snow on it he stands on that and it rolls on that, as thick as it is there (and pressed in by a fiftieth under his weight). The gap is open, as ever.
   const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0), leanOf(r))
-  if (on) r = { ...r, radius: on.soles, whole: r.whole || on.shut }
+  if (on) r = { ...r, radius: on.soles }
   const road = ground(r.at, r.yaw, r.up)
   // Out of trouble it snaps upright (ride/body.ts).
   const tilt = leanOf(r)

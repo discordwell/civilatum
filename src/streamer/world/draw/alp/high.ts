@@ -16,6 +16,13 @@ vec3 allRound(vec3 p, vec3 m){
   return texture(marks,vec3(p.zy,${BLOTS}.)).rgb*a.x+texture(marks,vec3(p.xz+.37,${BLOTS}.)).rgb*a.y+texture(marks,vec3(p.xy+.71,${BLOTS}.)).rgb*a.z;
 }
 `
+/** Old snow under the sky: what light there is has gone from grain to grain and comes from all round, from the red clouds too, so in the shade it is a pale grey blue, and lighter than anything beside it. With the blue of the sky alone it was the fullest blue in the game (two art directors, 2027-01-01: "a bath towel"). `sun_`: how much of the sun it has. */
+export const WHITED = `
+vec3 whited(vec3 lit, vec3 c, float sun_){
+  float b=bright(lit);
+  return mix(mix(vec3(b),lit,.4)*vec3(1.34,1.33,1.36),lit,sun_)+c*glow*vec3(.8,.84,1.)*.08;
+}
+`
 export const EMBOSSED = `
 /** A surface that is \`h\` metres higher there: its normal, from how that grows from pixel to pixel. */
 vec3 embossed(vec3 n, vec3 p, float h){
@@ -47,6 +54,7 @@ void cellsAt(vec3 a, vec3 b, vec3 c, int many, int eight){
 `
 export const HIGH = `
 ${CELLS}
+${WHITED}
 ${EMBOSSED}
 #if !defined(HERO) && !defined(LIVE)
 ${GRAINS}
@@ -73,6 +81,21 @@ void iceIn(vec3 p, vec3 n, vec3 wide, vec3 way, float far){
     stands_+=close_*step(h.y,.25+1.3*(wide.g-.3))*(1.-smoothstep(r*blur,r,l))*(.35+.9*smoothstep(.1,.9,dot(o,vec3(0.,-1.,.3))/r+.3))*(i==0?.9:i==1?.6:.4);
   }
 }
+/** How deep an old track is there, 0 to 1, and how the snow leans to both sides of it. The sledge has come down the tongue (RUN in places/rocks/plan.ts), and a hare has gone across. */
+float trackIn(vec3 P, inout vec3 n){
+  float u=(-272.-P.z)/55.;
+  if(u<-.05||u>1.05||P.x<98.||P.x>134.) return 0.;
+  vec2 x=vec2(P.x-(106.231+u*(7.11+u*(8.774+u*(-22.572+u*24.447)))),(7.11+u*(17.548+u*(-67.716+u*97.788)))/-55.);
+  float aside=x.x/sqrt(1.+x.y*x.y), rut=abs(aside)-2.2, deep=exp(-rut*rut*26.);
+  n=normalize(n-vec3(1.,0.,-x.y)*sign(aside)*rut*deep*2.);
+  // Two feet side by side before, and two one behind the other after that, and then a leap.
+  float z=P.z+293.+1.9*sin(P.x*.21), leap=P.x/1.9, k=fract(leap)*1.9;
+  vec2 o=vec2(9.);
+  for(int i=0;i<4;i++){ vec2 at=vec2(k,z)-(i==0?vec2(.3,.1):i==1?vec2(.62,-.06):i==2?vec2(1.02,.24):vec2(1.06,-.2)); if(dot(at,at)<dot(o,o)) o=at; }
+  float foot_=exp(-dot(o*vec2(1.,1.5),o*vec2(1.,1.5))*75.);
+  n=normalize(n-vec3(o.x,0.,o.y)*foot_*5.);
+  return max(deep*.8,foot_);
+}
 /** Snow of last winter: white in the sun, grains as large as peas, dished by the sun, and in places grey from the dust of the whole spring. \`deep\`: how far one looks into it. */
 void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n, inout vec3 c, inout vec4 how){
   vec3 wide=allRound(p/11.,m), mid=allRound(p/2.7,m);
@@ -87,6 +110,12 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
     cellsAt(p*vec3(1.05,.75,1.05)+.85*waves_(p*.5),p.yzx*4.3+.5*waves_(p*1.7),(mid-.5)*9.+vec3(p.x*.8+p.z*.6,p.y*.8+p.x*.36-p.z*.48,p.z*.6+p.y*.6-p.x*.48)*21.,close_>0.?3:near_>0.?2:1,far<9e3?8:1);
     vec4 cup=cells_[0], crumb=cells_[1], grain=cells_[2];
     vec3 who=whose_[0], lump_=whose_[1], turn=whose_[2];
+    // The wind of the winter has left ripples in it, steep on the one side, in fields; and somebody's sledge its two runners, and a hare its feet, weeks ago: all of it has sunk in and gone round.
+    vec2 blown=vec2(.83,.56);
+    float wave_=dot(P.xz,blown)*6.4+5.*wide.b+1.6*mid.r, field_=smoothstep(.4,.62,wide.g*.7+mid.b*.3)*near_*open_;
+    float track_=near_*open_*trackIn(P,n);
+    n=normalize(n-vec3(blown.x,0.,blown.y)*(cos(wave_)+.45*cos(2.*wave_+.7))*.13*field_);
+    c*=1.+field_*.035*sin(wave_+.5)-.1*track_;
     float ridge=1.-smoothstep(0.,.42,cup.w), runs=1.-smoothstep(.04,.2,abs(fract(p.y*.55+wide.r*1.7+mid.g*.35)-.5));
     n=normalize(n+(cup.xyz-n*dot(cup.xyz,n))*(.25+.75*who.x)*smoothstep(.3,.62,wide.r)*smoothstep(-.06,.2,cup.w)*mix(1.5,2.4,smoothstep(6.,20.,far))*near_*open_);
     float dust=clamp((.6*ridge+.1)*smoothstep(.53,.7,mid.r*.5+wide.g*.5)+runs*smoothstep(.52,.64,wide.b*.6+mid.b*.4),0.,1.)*(.35+.65*open_);
@@ -97,17 +126,24 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
     float round_=dot(crumb.xyz,crumb.xyz);
     n=normalize(n+(-crumb.xyz+n*dot(crumb.xyz,n))*(.1+.44*lump_.x)*near_*near_*(1.-icy_));
     c*=1.+near_*(.055-.2*round_+.1*(lump_.y-.5));
-    c=mix(c,vec3(.27,.22,.175)*(.6+.8*lump_.y),near_*.85*step(lump_.z,.007+.24*dust*dust)*(1.-smoothstep(.11,.2,sqrt(round_)+.05*(who.x-.5))));
+    c=mix(c,vec3(.36,.3,.245)*(.7+.6*lump_.y),near_*.7*step(lump_.z,.004+.2*dust*dust)*(1.-smoothstep(.07,.19,sqrt(round_)+.05*(who.x-.5))));
     // Where it has been cut one sees the winter: each fall of snow a layer, and between two of them the dust of a fine week.
     float side=(1.-smoothstep(.3,.62,abs(n.y)))*(1.-icy_), l=P.y*1.15+.6*(wide.r-.5)+.25*(mid.g-.5);
     vec3 falls=textureLod(marks,vec3(l*.21,.42,${BLOTS}.),1.).rgb;
     c*=1.-side*(.3*smoothstep(.56,.62,falls.r)*(1.-smoothstep(.64,.74,falls.r))+.1*(falls.g-.3));
     if(close_>0.){
-      // A needle that the wind has brought.
-      vec3 x=-cup.xyz-(who-.5)*.5, d=normalize(cross(m,who-.5)+vec3(1e-4));
-      x-=m*dot(x,m);
-      float along=dot(x,d);
-      c=mix(c,vec3(.22,.13,.07),close_*(1.-smoothstep(.011,.019,length(x-d*along)))*step(abs(along),.19)*step(who.z,.1+.5*dust));
+      // Needles of a spruce that the wind has brought: two to a twig, bent, and sunk in up to the middle, for they are warmer than what they lie on.
+      if(who.z<.1+.4*dust){
+        vec3 x=-cup.xyz-(who-.5)*.5, d=normalize(cross(m,who-.5)+vec3(1e-4)), e=cross(m,d);
+        vec2 q=vec2(dot(x,d),dot(x,e));
+        float long_=.07+.06*who.x, fine=.0055+far*.0007;
+        for(int i=0;i<2;i++){
+          float t=q.x/long_*.5+.5, y=q.y-(who.y-.5)*.5*long_*t*t, lies=smoothstep(.0,.05,t)*(1.-smoothstep(.9,1.,t)), out_=smoothstep(.2,.55,t);
+          c*=1.-.3*lies*(1.-smoothstep(0.,.03,abs(y+.008)));
+          c=mix(c,vec3(.185,.092,.05)*(.8+.5*out_),close_*lies*(.35+.65*out_)*(1.-smoothstep(fine*.6,fine*1.5,abs(y))));
+          q.x+=long_; q=mat2(.955,-.296,.296,.955)*q; q.x-=long_*.9;
+        }
+      }
       // Grain beside grain, round and half clear; here and there one of dust.
       vec3 lean=.95*(turn-.5)-.85*grain.xyz;
       vec3 fine_=allRound(p/.47,m);
@@ -130,8 +166,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
 vec3 firnLit(vec3 lit, vec3 c, vec3 n, vec3 P, vec3 way, float far, float sun, vec4 r, float deep, vec3 sky){
   float into=max(dot(way.xz,key.xz)/max(length(way.xz)*length(key.xz),.001),0.);
   // Inside, the light of the sun goes a hand's breadth past the edge of every shadow. And where the sun is not there is only the sky.
-  lit+=c*glow*vec3(.75,.85,1.08)*.1*(1.-icy_);
-  lit=mix(lit,lit*vec3(.74,.93,1.2),(1.-icy_)*(1.-sun*smoothstep(-.05,.3,dot(n,key))));
+  lit=mix(whited(lit,c,sun*smoothstep(-.05,.3,dot(n,key))),lit,icy_);
   // Grains glitter towards the sun, and nowhere else.
   if(far<34.&&icy_<1.&&into>.1){
     vec3 q=P*21., g=floor(q), h=hash3(g);

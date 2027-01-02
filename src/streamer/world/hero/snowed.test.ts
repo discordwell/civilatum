@@ -3,7 +3,7 @@ import { alp } from '../alp/map'
 import { buildNow } from '../land/build'
 import { create, step } from '../ride'
 import type { State, Wheel } from '../types'
-import { OF, ROUND, shedSince, snowOn, standsIn } from './snowed'
+import { OF, ROUND, shedSince, snowOn, standsIn, THICKEST } from './snowed'
 
 const w = buildNow(alp)
 type Rides = State & { ride: Wheel }
@@ -14,7 +14,7 @@ const there = (s: State): number => { const c = snowOn(s); return c ? Array.from
 it('takes the snow up from the ground as he rolls, and he stands on what is there', () => {
   const s = begins(), seen: number[] = []
   let off = 0
-  for (let i = 0; i < 60 * 20 && (s.ride.snow ?? 0) < 0.7; i++) {
+  for (let i = 0; i < 60 * 20 && (s.ride.snow ?? 0) < THICKEST - 0.001; i++) {
     step(w, s, { drive: 1 })
     const c = snowOn(s), snow = s.ride.snow ?? 0
     seen.push(there(s))
@@ -23,18 +23,19 @@ it('takes the snow up from the ground as he rolls, and he stands on what is ther
   // Not all at once, and less and less of it is bare until he has been round once.
   expect(seen.some((u) => u > 0.2 && u < 0.5)).toBe(true)
   for (const [i, u] of seen.entries()) if (i) expect(u).toBeGreaterThan(seen[i - 1]! - 0.02)
-  expect(seen.at(-1)).toBe(1)
-  expect(off).toBeLessThan(0.1)
+  expect(seen.at(-1)).toBeGreaterThan(0.75)
+  // (Its lobes are not all as thick as the thickest, which is what the ride goes by.)
+  expect(off).toBeLessThan(0.2)
 })
 
 it('tells of every piece that comes off, also when the ride takes all of it at once', () => {
   const s = begins()
-  for (let i = 0; i < 60 * 20 && (s.ride.snow ?? 0) < 0.7; i++) { step(w, s, { drive: 1 }); snowOn(s) }
+  for (let i = 0; i < 60 * 20 && (s.ride.snow ?? 0) < THICKEST - 0.001; i++) { step(w, s, { drive: 1 }); snowOn(s) }
   // (It had gone without a word: what was told of was asked of a coat that was not there any more.)
   s.ride.radius -= s.ride.snow!
   s.ride.snow = 0
   s.tick++
   const gone = shedSince(s, s.tick - 1)
-  expect(gone.reduce((sum, it) => sum + it.to - it.from, 0)).toBeGreaterThan(5)
-  expect(snowOn(s)).toBeNull()
+  expect(gone.reduce((sum, it) => sum + it.to - it.from, 0)).toBeGreaterThan(4.5)
+  expect(there(s)).toBe(0)
 })
