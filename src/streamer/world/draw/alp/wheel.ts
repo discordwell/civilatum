@@ -93,36 +93,48 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
     float liner=1.-smoothstep(-.61,-.38,detail.y);
     dye=mix(vec3(.42,.016,.022)*(1.+.55*rib),vec3(.78,.48,.18),liner);
     dye*=.69+.31*smoothstep(0.,.24,detail.x);
+    // It is as thick as a nail, and at its rim the light comes through.
+    float thin=smoothstep(.7,.97,max(abs(detail.z),smoothstep(.9,1.,detail.x)));
+    dye*=1.+.55*thin*(1.-liner);
     wax_=1.-liner;
     bump=vec3(.27*rib,.015,.045*detail.z);
     rough=.32-.05*rib+.09*liner;
     took=0.;
-  }else if(side<.17){
-    // Distance to the pulled fifth, then to the two torn edges. Keep the cream at tread height.
+  }else if(side<.2){
+    // The pulled fifth: \`part\` is how far inside its two ends a point lies, \`seam\` how far outside its sides, \`rim_\` how far it is over the nearest edge of the wax. Torn and not sawn: long soft bites.
     float a=atan(Q.x,-Q.y);
-    float part=min(-a,a+1.2566+.082*(mid.b-.5)+.043*(tiny.b-.5)+.13*Q.z);
+    float part=min(-a,a+1.2566+.13*Q.z+.016*sin(Q.z*52.)+.02*(mid.b-.5));
     float open_=smoothstep(-aa,aa,part);
-    float rag=(mid.b-.5)*.037+(tiny.b-.5)*.024+.003*sin(97.*a+face_*19.);
-    float seam=side-.074+open_*rag+.005*(big.b-.5);
-    float pulled=1.-smoothstep(-aa,aa,max(seam,-part));
-    float cut=abs(seam), channel=1.-smoothstep(.002,.011+aa,cut);
-    float strip=1.-smoothstep(-aa,aa,seam);
-    float rolled=exp(-sq((seam+.015)/(.007+aa)));
-    float torn=exp(-sq((seam-.01)/(.009+aa)))*open_;
-    float shade_=1.-.66*exp(-sq((a+.078)/.144))*strip;
-    float hides=1.-.47*channel-.25*(1.-smoothstep(.0,.03,abs(part)));
-    float wetEdge=exp(-sq((seam+.012)/(.005+aa)));
-    float rise=sat(.016/aa);
-    dye*=1.+strip*.23-.58*channel+.16*rolled;
-    dye+=torn*vec3(.127,.026,.013);
-    vec3 cream=vec3(.72,.575,.303)*(1.+.13*(mid.b-.5)+.03*(tiny.b-.5))*hides;
-    dye=mix(dye,cream,pulled)*shade_;
+    float bites=.0065*sin(a*11.+2.1*face_)+.0055*sin(a*27.+1.3*face_)+.0025*sin(a*71.+face_)+.006*(mid.b-.5);
+    float seam=side-.074-open_*(.013+bites)+.005*(big.b-.5);
+    float rim_=max(seam,-part), gapes=smoothstep(-.035,0.,part);
+    vec3 off=seam>-part?vec3(0.,0.,face_):round_*(a>-.6?1.:-1.);
+    float strip=1.-smoothstep(-aa,aa,seam), channel=(1.-smoothstep(.002,.011+aa,abs(seam)))*(1.-gapes), rolled=exp(-sq((seam+.015)/(.007+aa)))*(1.-gapes), rise=sat(.016/aa);
+    // Its edge has rolled over, as thick as a fingernail, and is dark cherry down the inside.
+    float lip=gapes*exp(-sq((rim_-.012)/(.009+.5*aa))), wall=gapes*smoothstep(-.014-aa,-.008,rim_)*(1.-smoothstep(-.002,.004+aa,rim_)), pulled=open_*(1.-smoothstep(-aa,aa,rim_+.01));
+    dye*=(1.+strip*.23-.58*channel+.16*rolled)*(1.-.66*exp(-sq((a+.078)/.144))*strip);
+    dye=mix(dye*(1.+.22*lip),vec3(.075,.004,.004),.85*wall);
     bump*=1.-.74*pulled;
-    bump.z+=face_*(.44*rolled*(1.-pulled)-.35*channel+.52*torn+.13*wetEdge*pulled)*rise;
+    bump.z+=face_*(.44*rolled-.35*channel)*rise;
+    bump-=off*lip*clamp((rim_-.012)*95.,-1.1,1.1)*rise;
     wax_=1.-pulled;
-    rough=mix(rough,.21+.04*mid.b,strip);
-    mirror=mix(mirror,.041,strip);
-    glint=mix(glint,.05,strip)+.05*wetEdge*pulled;
+    rough=mix(rough,.21+.04*mid.b,strip*wax_);
+    mirror=mix(mirror,.041,strip*wax_);
+    glint=mix(glint,.05,max(strip*wax_,lip));
+    if(pulled>0.){
+      // Young cheese: butter in the middle, paler where the wax has been, with a few small eyes; and the wax throws its shadow on it.
+      vec2 at_=vec2(a,Q.z)*15., cell=floor(at_), dice=fract(sin(vec2(dot(cell,vec2(12.9,78.2)),dot(cell,vec2(39.3,11.1))))*43758.5453), eye_=at_-cell-.5-(dice-.5)*.62;
+      float deep=-rim_-.01, large=.07+.16*dice.x*dice.x, hole=step(.58,dice.y)*(1.-smoothstep(large-.05,large+.04+20.*aa,length(eye_)))*fine;
+      vec3 from=safe(key*B);
+      float over=.024*clamp(dot(from,off)/max(dot(from,m),.25),0.,2.4), shadow_=sun*smoothstep(0.,.006,over)*(1.-smoothstep(.45*over,over+.004+aa,deep));
+      vec3 cream=mix(vec3(.77,.63,.36),vec3(.8,.585,.25),smoothstep(.005,.05,deep+.03*(mid.b-.5)))*(1.+.1*(mid.b-.5)+.12*(tiny.b-.5)*fine);
+      cream*=(1.-.62*shadow_)*(1.-.4*exp(-deep/.011))*(1.-.5*hole);
+      dye=mix(dye,cream,pulled);
+      bump+=pulled*(hole*.5*(round_*eye_.x+vec3(0.,0.,eye_.y))/large-(tiny.rgb-.5)*.16*fine);
+      rough=mix(rough,.34+.12*mid.b,pulled);
+      mirror=mix(mirror,.03,pulled);
+      glint=mix(glint,.03,pulled);
+    }
   }
   vec3 w=safe(n-B*(bump-m*dot(m,bump)));
   float fres=1.-sat(dot(w,V));
