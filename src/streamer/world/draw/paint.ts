@@ -31,6 +31,7 @@ import { drowned } from '../ride/water'
 import { CRISP, FOUR, SIXTEEN } from './steady'
 import { AT_ONCE, PARTS, shadows, TEXELS } from './shadows'
 import { SLOTS } from './slots'
+import { focusOf } from './focus'
 import { ANYWHERE, begins, seenOf, strips } from './strip'
 import { FAR, OVER, PLAINER, type Counted, type Drawing, type Much } from './still'
 import { grows, middle } from './tufts'
@@ -939,7 +940,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       // Dust, spray, wind, smears: into the light, before the lens looks at it.
       if (!old && out('dust')) k.puffs.draw(k, s, view, k.screen, conesOf(w, s), steadies, style === 'alp')
       if (style === 'alp') rimmed = rims(k, set, view, k.screen, much)
-      return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), alp ? (eye.soft ?? alp.opens(Math.abs(s.ride.v), s.tick)) + (eye.softer ?? 0) : eye.soft, !!eye.near && !eye.both, alp && { level: look.fine ? 0 : pace.level(), nearShade: k.sharp.depth, nth: k.steady.n })
+      return k.lens.through(k.screen, k.wide.shown.depth, view, old || style === 'grey' ? 0 : fine, len(sub(eye.on ?? s.ride.at, eye.at)), alp ? (eye.soft ?? alp.opens(Math.abs(s.ride.v), s.tick)) + (eye.softer ?? 0) : eye.soft, !!eye.near && !eye.both, alp ? focusOf(view, eye, s, live, hero) : null, alp && { level: look.fine ? 0 : pace.level(), nearShade: k.sharp.depth, nth: k.steady.n })
     }
     if (steadies) {
       const { lights, prints } = plain.halves!, { steady } = k, [cw, ch] = [canvas.width, canvas.height]
