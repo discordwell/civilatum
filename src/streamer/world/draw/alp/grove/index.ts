@@ -41,9 +41,9 @@ const BROAD: Partial<Record<SprigKind, number>> = { fern: 6.5, bilberry: 3, youn
 const AGAIN = { goes: 1.5, turns: 0.12 }
 /**
  * From a tree that stands so many metres off one sees its boughs whole (sprigs.ts: a `spray`, and no `bough`): till there each is made of its shoots, fewer and larger ones the farther off. How far one may point away from the eye, as a cosine, before it is behind its crown.
- * And the dark in the middle of a crown is so much of its breadth where one sees into it, twice as much where its boughs are plainer, and all of it only behind whole ones, over so many metres: a broad one between real boughs is a belly.
+ * And the dark in the middle of a crown is so much of its breadth where one sees into it, `plain` where its boughs are plainer, for from there no trunk shows through a crown, and all of it only behind whole ones, over so many metres.
  */
-const AFAR = { stands: KINDS.branch.near[2], away: 0.6, slim: 0.14, fills: 40 } as const
+const AFAR = { stands: KINDS.branch.near[2], away: 0.6, slim: 0.14, plain: 0.46, fills: 40 } as const
 /** At the most so many boughs have all their shoots, the nearest ones, and so many more the broader ones: whoever stands under the crowns has a thousand of them over him. */
 const FULL = [{ all: 100, broad: 250 }, { all: 70, broad: 180 }, { all: 40, broad: 110 }, { all: 20, broad: 60 }] as const
 interface Net { vao: WebGLVertexArrayObject; n: number }
@@ -162,7 +162,7 @@ export function groves(gl: GL, w: World) {
     // How broad the dark in a crown is, is how long its upright is (sprig.ts).
     const dark = picked[names.indexOf('crown') * 3 + 2]!
     for (let q = 0; q < dark.n * SPRIG; q += SPRIG) {
-      const d = Math.hypot(dark.list[q]! - at[0], dark.list[q + 2]! - at[2]) / stands, k = AFAR.slim * (1 + step(0.5, 0.9, d)) + (1 - 2 * AFAR.slim) * step(1, 1 + AFAR.fills / AFAR.stands, d)
+      const d = Math.hypot(dark.list[q]! - at[0], dark.list[q + 2]! - at[2]) / stands, k = AFAR.slim + (AFAR.plain - AFAR.slim) * step(0.45, 0.68, d) + (1 - AFAR.plain) * step(1, 1 + AFAR.fills / AFAR.stands, d)
       for (let m = 4; m < 7; m++) dark.list[q + m]! *= k
     }
     const reach = Math.max(...SMALL.map((k) => KINDS[k].near[2])), on = (v: number): number => Math.floor(v / BED)
@@ -187,7 +187,8 @@ export function groves(gl: GL, w: World) {
       if (!begun) begin(p)
       begun = true
       const { limp, thins = 1 } = KINDS[kind] as Kind, one = net(kind, near), ends = KINDS[kind === 'bough' || kind === 'branch' ? 'spray' : kind].near[2]
-      gl.uniform4f(p.at('how'), limp, ends * (level ? 0.5 + 0.5 * LESS[level as 0]!.near : 1), thins < 1 ? 1.6 : 1, Number(kind === 'star' || kind === 'feather'))
+      // (A crown is stiff: in place of how limp it is it says from where on it is seen as the light side of the tree. Between real boughs it is their shade.)
+      gl.uniform4f(p.at('how'), kind === 'crown' ? AFAR.stands * LESS[level as 0]!.near : limp, ends * (level ? 0.5 + 0.5 * LESS[level as 0]!.near : 1), thins < 1 ? 1.6 : 1, Number(kind === 'star' || kind === 'feather'))
       gl.uniform1f(p.at('broad'), BROAD[kind] ?? 0.4)
       // The rim of a bough from afar fills a part of a pixel (sprig.ts). Whose the pixel is stays as it was: that is what its last number says to the film.
       const soft = kind === 'spray'

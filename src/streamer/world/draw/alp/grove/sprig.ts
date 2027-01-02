@@ -103,6 +103,7 @@ void main(){
     // (By day that is only blue, and there is a sun.)
     west_=alpSky(normalize(vec3(to_.x,.12,to_.y)))*(1.-.9*smoothstep(.1,.3,discNight.y)*(1.-discNight.w))*pos.w*pos.w*(.1+.8*faces+1.5*into*into*aside*aside);
   }
+  if(norm.w>${WOODEN_PART.deep - 0.5}) C_s.rgb*=mix(.5,1.,smoothstep(how.x,how.x*1.1,length(o.xz-eye.xz)));
   lies_=lies;
   own_=own;
   large_=stand.w;

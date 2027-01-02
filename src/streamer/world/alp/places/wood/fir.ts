@@ -38,7 +38,8 @@ const spike = (p: Plant, o: P3, to: P3, side: P3, long: number, wide: number, li
 }
 /** And what hangs from a bough there, or stands out of it: a brush, narrow where it begins and broad at its end, and that end is ragged, one side of it longer than the other. (With a point it had been a thorn, and a hundred of them barbed wire.) */
 const brush = (p: Plant, o: P3, to: P3, side: P3, long: number, wide: number, lit: Lit, flex: number, own: number): void => {
-  const put = needles(p, cross(side, to), lit, flex, own, M.needle, long), e = own * 10 % 1 > 0.5 ? 1 : -1, sags = add([0, 0, 0], DOWN, 0.1 * long)
+  // (Its end is broad: as light as that of a shoot, a wood far away is full of sparks.)
+  const put = needles(p, cross(side, to), [lit[0], 0.72 * lit[1]], flex, 0.45 * own, M.needle, long), e = own * 10 % 1 > 0.5 ? 1 : -1, sags = add([0, 0, 0], DOWN, 0.1 * long)
   const on = (u: number, v: number): void => put(add(add(add(o, to, v * long), side, u * wide * (v ? 1 : 0.42)), sags, v * v), side, 0.75 * u, u, v)
   on(-1, 0); on(1, 0); on(e, 1)
   on(-e, 0); on(e, 1); on(-e, 0.62 + 0.2 * own)
@@ -73,7 +74,7 @@ const TURN = (20 * Math.PI) / 180
 /** A bough as one sees it from across the pasture: its twigs have grown together into a roof over its stem; some stand out of that, and the others hang from it side by side, each as long as it likes. (As triangles, broad where they begin, they had been the teeth of a shark.) */
 const fringed = (p: Plant, plain: boolean): void => {
   const d = dice(1409), wide = (v: number): number => LONG * mix(0.09, 0.025, v) * step(-0.12, 0.14, v) * (plain ? 1.35 : 1), rows = plain ? [0.05, 0.5, 1] : [0.05, 0.34, 0.68, 1], broader = plain ? 1.5 : 1, at = (v: number, e: number): P3 => { const o = stem(v), w = wide(v) * e; return [o[0] + 0.3 * Math.abs(w), o[1] - 0.45 * Math.abs(w), o[2] + w] }
-  const lit = (v: number): number => mix(0.12, 0.8, v), put = (v: number, e: number): void => { p.data.push(...at(v, e), v, ...unit([0.15, 0.9, 0.5 * e]), M.needle, ...blend(DEEP, GREEN, lit(v)), LONG, e, v) }
+  const lit = (v: number): number => mix(0.12, plain ? 0.6 : 0.8, v), put = (v: number, e: number): void => { p.data.push(...at(v, e), v, ...unit([0.15, 0.9, 0.5 * e]), M.needle, ...blend(DEEP, GREEN, lit(v)), LONG, e, v) }
   for (const e of [-1, 1]) for (let i = 1; i < rows.length; i++) { const [a, b] = [rows[i - 1]!, rows[i]!]; put(a, 0); put(b, 0); put(b, e); put(a, 0); put(b, e); put(a, e) }
   for (let i = 0, many = plain ? 11 : 20; i < many; i++) {
     // (In twos and threes, and between them nothing: thin strands, a few of them long and most of them short. Side by side and all of a length they had been teeth.)
