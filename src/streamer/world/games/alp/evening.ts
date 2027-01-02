@@ -9,7 +9,8 @@ import { clamp, wrap } from '../../ride/tuning'
 import type { Eye, Spot, State, V3, Wheel, World } from '../../types'
 import { DAY } from './day'
 import type { Eve, Rules } from './state'
-import { both, place, slows } from './struck'
+import { both } from '../../ride/compose'
+import { place, slows } from './struck'
 
 // When all of them have rung it is evening. One after the other:
 //

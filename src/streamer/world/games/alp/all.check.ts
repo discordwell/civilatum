@@ -43,7 +43,7 @@ function rides(w: World, { kind, id, hand, fall, seed }: Job): Look[] {
     if (t % EVERY || r.first || r.title) continue
     const shot = lens(e, WIDE, HIGH), f = figureOf(w, s, shot, ...sinks)
     if (!f) continue
-    const see = (l: readonly V3[]): { x: number; y: number }[] => l.map((p) => shot.see(p) ?? { x: -9e3, y: 9e3 }), him = see(f.him), tops = see(f.tops), cheese = s.fall ? [] : see(f.cheese), body = [...him, ...tops, ...cheese]
+    const see = (l: readonly V3[]): { x: number; y: number }[] => l.map((p) => shot.see(p) ?? { x: -9e3, y: 9e3 }), him = see(f.him), /** In a fall his hats leave him, and it is he alone. */ tops = s.fall ? [] : see(f.tops), cheese = s.fall ? [] : see(f.cheese), body = [...him, ...tops, ...cheese]
     // (Of several thousand corners.)
     const least = (l: readonly { x: number; y: number }[], k: 'x' | 'y', sign: number): number => l.reduce((m, p) => Math.min(m, sign * p[k]), Infinity), top = least(body, 'y', 1), low = -least(body, 'y', -1), sits = !!s.fall && s.fall.still <= s.tick && s.tick < s.fall.up
     const high = (low - top) / HIGH

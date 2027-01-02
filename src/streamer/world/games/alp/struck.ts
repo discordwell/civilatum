@@ -1,6 +1,7 @@
 import { cross, dot, smooth, sub, unit } from '../../../deadwatch/ending/mesh'
 import { bellsOf, GREAT, middleOf, tailOf } from '../../alp/bells'
 import { blink, delight } from '../../ride/body'
+import { both } from '../../ride/compose'
 import { along, holds } from '../../ride/frame'
 import type { Eye, Input, State, V3, Wheel, World } from '../../types'
 import type { Rules } from './state'
@@ -164,16 +165,3 @@ function roundWith({ x, z, him }: NonNullable<View['round']>, at: V3): (p: V3) =
 const UPRIGHT = 1.3
 /** So far from the middle of it he may come, 1 is its edge: as long as he is on his way to it, it turns with him for that. */
 const INSIDE = 0.68
-
-/** An eye at a point with several things in its picture, each with its middle and how large it is round that. Without an `on` the painter leaves out nothing of what is large and near: the bell is that, and it is what one looks at. */
-export function both(own: Eye, o: V3, all: readonly (readonly [V3, number])[], shape: number, k = 1): Eye {
-  let [left, right, low, top] = [Infinity, -Infinity, Infinity, -Infinity]
-  const c = all.reduce<V3>((m, [p]) => [m[0] + p[0] / all.length, m[1] + p[1] / all.length, m[2] + p[2] / all.length], [0, 0, 0]), f = unit(sub(c, o)), x = unit(cross(f, [0, 1, 0])), y = cross(x, f)
-  for (const [p, r] of all) {
-    const d = sub(p, o), far = Math.max(1, dot(d, f)), a = dot(d, x) / far, b = dot(d, y) / far, e = r / far
-    ;[left, right, low, top] = [Math.min(left, a - e), Math.max(right, a + e), Math.min(low, b - e), Math.max(top, b + e)]
-  }
-  const m = [(left + right) / 2, (low + top) / 2 + (top - low) * 0.04] as const, go = unit([f[0] + x[0] * m[0] + y[0] * m[1], f[1] + x[1] * m[0] + y[1] * m[1], f[2] + x[2] * m[0] + y[2] * m[1]]), l = Math.hypot(...sub(c, o))
-  const half = Math.max((top - low) / 2 / 0.8, (right - left) / 2 / 0.84 / shape) * k
-  return { ...own, at: o, aim: [o[0] + go[0] * l, o[1] + go[1] * l, o[2] + go[2] * l], up: [0, 1, 0], wide: Math.max(0.42, Math.min(1.35, 2 * Math.atan(half))), both: true, soft: 1.2, on: undefined }
-}
