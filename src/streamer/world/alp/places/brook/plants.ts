@@ -131,11 +131,14 @@ function atMill(x: number, z: number): boolean {
   const [dx, dz] = [x - MILL.at[0], z - MILL.at[2]], out = dx * WHEEL.axis[0] + dz * WHEEL.axis[2], down = dx * WHEEL.down[0] + dz * WHEEL.down[2]
   return Math.abs(out) < MILL.deep + 3 && down > -MILL.long - 3 && down < MILL.long + 7
 }
-/** Before the ledge behind the fall (`brook.ledge`, index.ts). */
-const WAY_IN = [164.4, -238.4] as const
+/** Where nothing tall grows: before the ledge behind the fall (`brook.ledge`), or he sits in the middle of a fern; and where the lens stands when he is at the frog's (`brook.frog.home`): the leaves of the reed had been glass right before it, and their tips hung over the water as
+ * shards. Through there one looks out over the clouds. */
+const CLEARED: readonly (readonly [x: number, z: number, r: number])[] = [[164.4, -238.4, 6], [270.9, -10.2, 4.6]]
 export function* plants(site: Site): Generator<void> {
   /** Nothing grows up through a bridge: so wide each of them is that it keeps off its boards. */
   const put = (prop: Prop, x: number, z: number, how: Put): void => { if (offBoards(x, z).d > 0.2 + (how.size ?? 1) * (burs.includes(prop) ? 2.2 : 0.9)) site.put(prop, x, z, how) }
+  /** The dice have been thrown for it by then, so whatever comes after it stands where it did. */
+  const grows = (prop: Prop, x: number, z: number, how: Put): void => { if (CLEARED.every(([a, b, far]) => Math.hypot(x - a, z - b) > far)) put(prop, x, z, how) }
   const r = (a: number, b: number): number => a + (b - a) * site.dice(), some = <T>(list: readonly T[]): T => list[Math.floor(site.dice() * list.length)]!
   /** On a bank: so many metres along, on which side, so far from the edge of the water. */
   const bank = (run: 0 | 1, i: number, side: number, out: number): [number, number] => { const m = middle(run, i); return [m.x + m.way[1] * side * (m.wide + out), m.z - m.way[0] * side * (m.wide + out)] }
@@ -143,9 +146,8 @@ export function* plants(site: Site): Generator<void> {
   // Ferns round the fall, thick in its spray, and in the shade of the gorge.
   for (let i = 0; i < 46; i++) {
     const a = (r(-28, 206) * Math.PI) / 180, d = POOL.r + r(1.4, 8), x = POOL.x + Math.cos(a) * d, z = POOL.z + Math.sin(a) * d, b = along(1, x, z)
-    // (Where one goes in behind the water he had sat in the middle of one.)
-    if (b.d < b.wide + 0.8 || !free(x, z, 1.4) || Math.hypot(x - WAY_IN[0], z - WAY_IN[1]) < 6) continue
-    put(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.55, 1.15), y: -0.15 })
+    if (b.d < b.wide + 0.8 || !free(x, z, 1.4)) continue
+    grows(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.55, 1.15), y: -0.15 })
   }
   for (let i = 0; i < 60; i++) { const at = r(40, 170), [x, z] = bank(1, at, site.dice() < 0.5 ? 1 : -1, r(1.5, 9)); if (free(x, z, 2)) put(some(ferns), x, z, { yaw: r(0, 6.28), size: r(0.4, 0.95), y: -0.12 }) }
   yield
@@ -157,7 +159,7 @@ export function* plants(site: Site): Generator<void> {
   // Butterbur in three stands, each a wood of its own.
   for (const [at, side, many] of [[186, 1, 6], [236, 1, 7], [262, 1, 5], [318, -1, 7], [344, -1, 4]] as const) for (let i = 0; i < many; i++) { const [x, z] = bank(1, at + r(-6, 6), side, r(1, 7)); if (free(x, z, 3)) put(some(burs), x, z, { yaw: r(0, 6.28), size: r(0.7, 1.2), y: -0.1 }) }
   // Reed on the far side of the pond, so that one sees into it from the path, and sedge and marigolds round the rest.
-  for (let i = 0; i < 60; i++) { const a = r(-2, 1.9), d = POND.r + r(-2.4, 1.4), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d], off = inPond(x, z) - POND.r; if (off > -2.2 && off < 0.9) put(some(reeds), x, z, { yaw: r(-0.9, 0.9) + (i % 2) * Math.PI, size: r(0.7, 1.15), y: 0 }) }
+  for (let i = 0; i < 60; i++) { const a = r(-2, 1.9), d = POND.r + r(-2.4, 1.4), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d], off = inPond(x, z) - POND.r; if (off > -2.2 && off < 0.9) grows(some(reeds), x, z, { yaw: r(-0.9, 0.9) + (i % 2) * Math.PI, size: r(0.7, 1.15), y: 0 }) }
   for (let i = 0; i < 26; i++) { const a = r(0, 6.28), d = POND.r + r(-0.4, 1.6), [x, z] = [POND.x + Math.cos(a) * d, POND.z + Math.sin(a) * d]; if (inPond(x, z) > POND.r - 0.5) put(some(site.dice() < 0.5 ? sedges : golds), x, z, { yaw: r(0, 6.28), size: r(0.6, 1), y: -0.08 }) }
   yield
 }
