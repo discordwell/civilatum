@@ -128,9 +128,12 @@ function blown(sink: Sink, head: Frame, shot: Shot, { r, burst }: { r: number; b
   const o = atIn(head, [0.86 + r * 0.86, -0.18 - r * 0.1, 0]), k = Math.hypot(...head.x), z = unit(sub(shot.at, o)), x = unit(cross([0, 1, 0], z)), y = cross(z, x), on = (a: number, far: number): V3 => add(add(o, x, Math.cos(a) * far * k), y, Math.sin(a) * far * k)
   const bow = (from: number, to: number, far: number, half: number): void => { const n = Math.max(6, Math.round(Math.abs(to - from) * 6)); tube(sink, along(Array.from({ length: n + 1 }, (_, i) => on(from + ((to - from) * i) / n, far)), (u) => half * k * (0.55 + 0.45 * Math.sin(Math.PI * u)), z), { c: FILM, segs: 5, stuff: ALP.dew }) }
   if (burst < 0) {
-    for (let i = 0; i < 3; i++) bow((i - 0.1) * 2.1, (i + 1.1) * 2.1, r, 0.014)
-    bow(1.85, 2.75, r * 0.76, 0.024)
-    bow(-0.95, -0.6, r * 0.76, 0.018)
+    // (As one ring of the same strength all round it was pasted onto the picture: it is round because its far side, low on the right, is broad and its near one a hair.)
+    for (let i = 0; i < 3; i++) bow((i - 0.1) * 2.1, (i + 1.1) * 2.1, r, 0.007)
+    bow(-2.3, 0.75, r * 0.955, 0.034)
+    bow(-1.7, 0.1, r * 0.87, 0.013)
+    bow(1.8, 2.8, r * 0.72, 0.034)
+    bow(3.05, 3.25, r * 0.74, 0.02)
   // Where it was there are drops, for a tenth of a second.
   } else for (let n = 0; n < 11; n++) ball(sink, { ...head, o: add(on((n / 11) * 2 * Math.PI, 0.46 + 0.05 * burst + 0.1 * (n % 3)), [0, 1, 0], -0.008 * burst * burst) }, [0.04, 0.04, 0.04], FILM, ALP.dew, 8)
 }

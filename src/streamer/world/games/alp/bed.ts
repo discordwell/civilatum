@@ -106,7 +106,7 @@ export function pose(t: number, tick: number): Pose {
   // Over his shoulder: come on, then. And it comes; he knows that, and looks at us. With each knock behind him his ears go up.
   const calls = between(t, T.lands + 5, T.walks + 18, 7), knocks = Math.max(...[1, 2, 3].map((i) => between(t, T.walks + i * STEP - 1, T.walks + i * STEP + 11, 4))), waits = ease(t, T.walks + 14, T.walks + 26)
   toward(p, waits, { ...FACES.proud, cock: 0.1, nod: 0.06, hands: pair(0.16, -0.22, 0.7), you: 1, mine: 0, ears: 0.1 })
-  toward(p, calls, { ...FACES.glad, yaw: 0.3, turn: 0.78, nod: 0.04, gaze: [-1, 1.8, -5], ears: 0.5, hands: [[0.3, 0.75 + 0.28 * Math.sin((t - T.lands) * 0.5), -1.15], [0.2, -0.28, 0.62]], splay: 0.6, mouth: 0.15 + 0.75 * between(t, T.lands + 13, T.lands + 27, 3) })
+  toward(p, calls, { ...FACES.glad, yaw: 0.3, turn: 0.78, nod: 0.04, gaze: [-1, 1.8, -5], ears: 0.5, hands: [[0.3, 0.75 + 0.28 * Math.sin((t - T.lands) * 0.5), -1.15], [0.2, -0.28, 0.62]], splay: 0.6, mouth: 0.12 + 0.36 * between(t, T.lands + 13, T.lands + 27, 3) })
   toward(p, knocks, { ears: 0.9, arch: 0.7 })
   const startles = ease(t, T.down - 1, T.down + 3)
   toward(p, startles, { ...FACES.alarm, wide: 1, mouth: 0.4, nod: 0.1, cock: 0, turn: 0, roll: 0.08, up: 0.6, hands: pair(0.2, 0.7, 1.1), splay: 1, ears: 1, lift: 0.9, curl: 0.1, you: 0.6, gaze: [6, 1, 0] })
@@ -137,7 +137,7 @@ interface Look { at: V3; aim: V3; wide: number; /** From when on it is all there
 const LOOKS: readonly Look[] = [
   // Along the row, one laughing mouse after the other, to the one that does not.
   { at: [5.5, 1.35, 10.2], aim: [0, 1.05, 9.2], wide: 0.68, by: 0, in: 1 }, { at: [5.6, 0.8, 0.45], aim: [0.2, 1.1, -0.05], wide: 0.68, by: T.eyes + 8, in: T.eyes + 12 }, { at: [5.5, 0.78, 0.25], aim: [0.3, 1.1, -0.02], wide: 0.66, by: T.yawns + 20, in: 120 },
-  { at: [9.4, 0.5, 1.9], aim: [3, -0.15, 0.95], wide: 0.66, by: T.lands + 8, in: 44 }, { at: [9.6, 0.75, 2.2], aim: [3.4, 0.4, 0.6], wide: 0.82, by: T.leaps + 3, in: 30 }, { at: [9.2, 1.1, 2.3], aim: [3.5, 0.75, 0.3], wide: 0.78, by: T.stands + 10, in: 26 },
+  { at: [9.4, 0.55, 1.9], aim: [3, 0.02, 0.9], wide: 0.7, by: T.lands + 8, in: 44 }, { at: [9.6, 0.75, 2.2], aim: [3.4, 0.4, 0.6], wide: 0.82, by: T.leaps + 3, in: 30 }, { at: [9.2, 1.1, 2.3], aim: [3.5, 0.75, 0.3], wide: 0.78, by: T.stands + 10, in: 26 },
 ]
 /** As far as he is with it. Upright there is no room beside him: from farther off one sees at least half of who sits there. */
 export function looks(bed: Bed, t: number, shape: number): { at: V3; aim: V3; wide: number } {
