@@ -95,8 +95,8 @@ function whiskers(head: Bone): Plain[] {
   return out
 }
 
-/** Three corners after another. The far side of everything is left out by whoever takes the picture. `close`: his limbs and his soles just as the card bends them now (draw/fit.ts), for whoever looks at his outline (hero/outline.ts); on the photograph they stay as they were. */
-export function plain({ kind, all }: Bones, close = false): Plain[] {
+/** Three corners after another. The far side of everything is left out by whoever takes the picture. `close`: his limbs and his soles just as the card bends them now (draw/fit.ts), for whoever looks at his outline (hero/outline.ts); on the photograph they stay as they were. `only`: of him nothing but what hangs on these bones. */
+export function plain({ kind, all }: Bones, close = false, only?: (bone: number) => boolean): Plain[] {
   const m = skinOf(close ? 1 : 0), part = m.parts[kind], p = m.p, done = new Map<number, Plain>(), out: Plain[] = [], face = all[0]!.act, extra = all[2]?.act ?? [0, 0, 0, 0], third = all[3]?.act ?? [0, 0, 0, 0]
   const corner = (i: number): Plain => {
     const a = i * 12, b = p[a + 6]!, k = p[a + 7]!, u = p[a + 8]!, v = p[a + 9]!
@@ -145,12 +145,12 @@ export function plain({ kind, all }: Bones, close = false): Plain[] {
   }
   for (let i = part.start; i < part.start + part.n; i++) {
     const at = m.ix[i]!
-    if (LAID.has(p[at * 12 + 7]!)) continue
+    if (LAID.has(p[at * 12 + 7]!) || (only && kind === 'mouse' && !only(p[at * 12 + 6]!))) continue
     let c = done.get(at)
     if (!c) done.set(at, (c = corner(at)))
     out.push(c)
   }
-  return kind === 'mouse' && extra[0] < 1.5 ? [...out, ...whiskers(all[0]!)] : out
+  return kind === 'mouse' && extra[0] < 1.5 && !only ? [...out, ...whiskers(all[0]!)] : out
 }
 /** Where a point of one of his bones is. */
 export const pointOf = into
