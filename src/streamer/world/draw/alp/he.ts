@@ -145,7 +145,7 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   vec3 gaze=looks_.xyz, v=safe(V*mat3(pose[0])), key_=safe(key*mat3(pose[0]));
   vec3 x=safe(cross(vec3(0.,1.,0.),gaze)), y=cross(gaze,x);
   // Frightened it is small, with white all round; and looking aside a little smaller too, or one does not see where to.
-  float small=1.02+.4*face.y+.13*smoothstep(.04,.24,1.-dot(gaze,v)), wide=mix(.55,.33,sat(face.y))*mix(1.,1.18,discNight.w);
+  float small=1.02+.27*face.y+.13*smoothstep(.04,.24,1.-dot(gaze,v)), wide=mix(.55,.33,sat(face.y))*mix(1.,1.18,discNight.w);
   vec3 in_=refract(-v,d,.74);
   float to=(.66-dot(d,gaze))/min(dot(in_,gaze),-.12);
   vec3 p=d+in_*max(to,0.);
@@ -170,12 +170,12 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   float white=smoothstep(.86,.97,edge_);
   vec3 pale=mix(vec3(.55,.5,.44),vec3(.48,.24,.18),smoothstep(1.05,1.7,edge_)*.7);
   // It lies in his head: towards the corners it is darker, or it is a ball that somebody has put there.
-  float in_head=smoothstep(.12,.86,dot(d,vec3(.807,0.,d.z<0.?-.59:.59)));
+  float in_head=smoothstep(.2,.97,dot(d,vec3(.807,0.,d.z<0.?-.59:.59)));
   c=mix(c,pale*mix(vec3(.3,.22,.19),vec3(1.),in_head)*(glow*sun*smoothstep(-.3,.9,dot(n,key))+sky_*r.a+r.rgb+lamp_),white);
   // The lids stand before the sky, and throw a shadow on the ball.
   vec3 hinge=safe(cross(lid_.xyz,sill_.xyz)), brim_=lid_.xyz;
   { float a=sill_.w*max(0.,1.-sq(dot(d,hinge))); brim_=brim_*cos(a)-cross(brim_,hinge)*sin(a); }
-  float under=-dot(d,brim_), over=-dot(d,sill_.xyz), lid=smoothstep(.0,.42,under)*mix(.55,1.,smoothstep(.0,.22,over));
+  float under=-dot(d,brim_), over=-dot(d,sill_.xyz), lid=smoothstep(-.04,.62,under)*mix(.5,1.,smoothstep(.0,.26,over));
   c*=.3+.7*lid;
   // What stands in it: sky, clouds, and the sun; sharp, for it is wet.
   float nv=sat(dot(n,V)), fres=.035+.965*pow(1.-nv,5.);
@@ -191,11 +191,11 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   sun_*=min(1.,.68/max(length(sun_),.001));
   // Two lights in each. The broad one is the sky over him: it lies above, towards the sun, soft, in the colour of the air there, peach in the evening and grey-blue in the shade. White is only the small one, the lamp itself, at ten o'clock. One round white disc had gone with him from the roof into the shade (an art director, 2027-01-01).
   vec2 off=at-sun_, high=at-vec2(.1+.16*clamp(dot(key,right)*1.6,-1.,1.),.43)-(sun_-vec2(${LIGHT}))*vec2(.8,1.);
-  float point_=1.-smoothstep(.035,.085,length(off)), broad=(1.-smoothstep(.1,1.,length(high*vec2(3.,6.2))))*smoothstep(.02,.24,under), back=spot((at-vec2(.4,-.33)-vec2(.5,.4)*(sun_-vec2(${LIGHT})))*29.);
+  float point_=1.-smoothstep(.035,.085,length(off)), broad=(1.-smoothstep(.1,1.,length(high*vec2(3.6,7.6))))*smoothstep(.02,.24,under), back=spot((at-vec2(.4,-.33)-vec2(.5,.4)*(sun_-vec2(${LIGHT})))*29.);
   vec3 bright_=mix(airAt(vec3(.0,.5,.0))*1.6+glow*1.1,glow*2.6,.3+.5*sun)*mix(1.,.55,discNight.w)+min(lamp_,vec3(1.))*1.2*discNight.w;
   bright_+=vec3(.76,.88,1.)*.85*moonlight;
   vec3 air_=mix(airAt(vec3(0.,1.,0.))*1.5,airAt(safe(vec3(key.x,.2,key.z)))+glow*.25,.2+.6*sun);
-  c+=(vec3(bright(bright_))*point_*1.05+air_*bright(bright_)/max(bright(air_),.02)*broad*.2)*step(0.,dot(n,V));
+  c+=(vec3(bright(bright_))*point_*1.05+air_*bright(bright_)/max(bright(air_),.02)*broad*.13)*step(0.,dot(n,V));
   c+=bright_*back*.13;
   // And along the lower lid it is wet.
   c+=bright_*.16*wet;
@@ -393,6 +393,8 @@ void main(){
       float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?mix(.12,.45,(1.-smoothstep(-.14,.08,rest_.y))*(1.-smoothstep(.42,.72,rest_.x))):.3)+.08, under_=smoothstep(.05,.55,fewer);
       Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
       c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream),detail.x);
+      // And in tufts, as the locks over it: small in the picture, or at night, he had been of smooth clay (a stranger, 2027-01-02).
+      if(K==Face||K==Coat||K==Collar){ vec4 tuft_=tuft(rest_-f.way*dot(rest_,f.way)*.5); float far_off=smoothstep(.015,.065,length(tuft_.xyz-d*dot(d,tuft_.xyz))); c*=pow(vec3(1.+(.1-.42*far_off+.16*(tuft_.w-.5))*mix(1.,.4,under_)*(K==Face?smoothstep(.17,.4,length(rest_-vec3(.5,.004,rest_.z<0.?-.367:.367))):1.)),vec3(.85,1.1,1.4)); }
       // Deep in the coat it is grey and dark; where no lock lies over it, it is the coat itself.
       c*=mix(mix(.68,1.14,h),mix(.55,.92,h),under_)*mix(1.,.55,upon.x);
       run=safe(comb+cross(n,comb)*(hair.g-.45)*.7+n*(h-.4)*.5);
@@ -471,17 +473,17 @@ void main(){
       plus_=glow*vec3(.55,.12,.05)*sat(-dot(V,key))*pow(1.-nv,2.2)*(.3+.7*sun)*.8*(1.-.7*moonlight);
       over_=bald;
     }
-  }else if(K==Thread){ skin_=mix(vec3(.2,.066,.05),vec3(.13,.04,.034),mood.w); rough=.42; shine_=.8; over_=1.; }
+  }else if(K==Thread){ skin_=mix(vec3(.17,.082,.066),vec3(.115,.05,.042),mood.w); rough=.42; shine_=.8; over_=1.; }
   else if(K==Tooth){
     // A gnawing tooth: yellow where it comes out of the gum, clear at its edge, and with fine lines down it.
     skin_=mix(vec3(.72,.55,.29),vec3(.8,.74,.6),smoothstep(-.8,.5,-d.y))*(1.-.09*(.5+.5*sin(d.z*21.+3.*texture(pelt,Q.zy*2.,again.w).b)));
-    rough=.2; shine_=1.4; fills=1.-.35*smoothstep(.3,.95,d.y); over_=1.;
+    rough=.2; shine_=1.4; fills=1.-.62*smoothstep(.1,.95,d.y); over_=1.;
   }else if(K==Tongue){
     skin_=vec3(.56,.13,.115)*(1.-.35*exp(-sq(d.z*7.))*smoothstep(.2,.7,d.y))*(.85+.3*texture(pelt,Q.xz*3.,again.w).a);
     rough=.3; shine_=1.5; fills=.55+.45*smoothstep(-.3,.6,d.x); over_=1.;
   }else if(K==Mouth){
     float deep=pow(max(0.,sin(3.14159*detail.y)),.6)*pow(max(0.,1.-detail.x*detail.x),.3);
-    skin_=mix(vec3(.3,.055,.05),vec3(.022,.004,.005),smoothstep(.2,.9,deep));
+    skin_=mix(vec3(.22,.05,.045),vec3(.014,.003,.0035),smoothstep(.12,.72,deep));
     skin_=mix(skin_,mix(vec3(.72,.64,.48),vec3(.05,.015,.015),.75*smoothstep(.86,.98,cos(17.*detail.x))+.5*smoothstep(.43,.5,abs(detail.y-.5))),smoothstep(.35,.7,GRIT));
     rough=.4; shine_=.5; fsun=sun*.8;
     lit=under=vec3(.03,.008,.006)*(shade+glow*.3*sun); // shut, one sees nothing but this
@@ -499,7 +501,7 @@ void main(){
     // Horn: chestnut at the root and clear towards the tip, lit as the hair it stands in; against the sun it is a line of light. As dark as ink three of them had been strokes of a pen on his cheek (two art directors, 2027-01-01).
     vec3 T=safe(comb), to=safe(cross(T,cross(V,T)));
     float t=fluff.z, ahead=pow(sat(dot(-V,key)*.6+.4),3.);
-    c=mix(vec3(.15,.085,.055),vec3(.8,.71,.58),smoothstep(.0,.75,t));
+    c=mix(vec3(.15,.085,.055),vec3(.66,.57,.45),smoothstep(.05,.9,t));
     lit=c*(glow*.55*sun+(dome(n)*r.a+r.rgb)*.9+lamp_*.8)+glow*(.1*pow(sat(dot(to,safe(V+key))),20.)+.6*ahead)*mix(.25,1.,t);
   }
 

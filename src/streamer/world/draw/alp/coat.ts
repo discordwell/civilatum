@@ -58,9 +58,9 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
     h.long_*=1.-.74*lips; h.lift*=1.-.6*lips;
     // Under the strap it is pressed down. What grows before it falls over its front edge, no two hairs as far: of the leather one sees half. Up to the helmet, where it is short, all of it.
     float off=r.x-.187+.117*r.y, press=smoothstep(-.1,-.045,off)*(1.-smoothstep(.01,.045,off))*step(r.y,.3);
-    if(off>-.02&&r.y<.3) h.long_=min(h.long_,max(.012,off*mix(1.,1.2,jowl)+mix(-.028,.035+.11*j,jowl)));
+    if(off>-.02&&r.y<.3) h.long_=min(h.long_,max(.012,off*mix(1.,1.2,jowl)+mix(-.028,.06+.12*j+.03*chin,jowl)));
     h.long_*=1.-.7*press; h.lift*=1.-.8*press;
-    float snout=.065-r.y-.105*smoothstep(.14,.42,z)+j*.11;
+    float snout=.065-r.y-.105*smoothstep(.14,.42,z)+j*.17;
     h.cream=smoothstep(-.05,.045,snout)*smoothstep(.03,.27,r.x+j*.13);
     h.wide=mix(.0078,.0052,max(smoothstep(.3,.66,r.x),1.-k));
   }else if(K==Collar){
@@ -88,6 +88,12 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
   h.way-=n*dot(n,h.way);
   h.way/=max(length(h.way),1e-4);
   return h;
+}
+/** Hair as long as that stands in tufts: from a root to the middle of the one it belongs to, and a number of that one's own. */
+vec4 tuft(vec3 r){
+  vec3 at=r*9.+.45*sin(r.yzx*17.+1.3), cell=floor(at);
+  vec3 dice=fract(sin(vec3(dot(cell,vec3(12.9,78.2,37.7)),dot(cell,vec3(39.3,11.1,83.2)),dot(cell,vec3(73.1,52.2,9.2))))*43758.5453);
+  return vec4((cell+.5+(dice-.5)*.6-at)/9.,dice.x);
 }
 /** The colour of a hair, as light: the coat of a wood mouse, tawny, with darker ones among it and a darker back; cream below. \`own\`: which of all the hairs it is; \`along\`: how far down a limb. */
 vec3 tawny(vec3 r,int b,float own,float cream,float along){
@@ -131,12 +137,6 @@ uniform int locks;     // 1: what is drawn now are his locks
 uniform float fewer;   // of all the locks there are this part is drawn, and each is so much broader
 uniform vec4 breeze;   // the wind where he is, over the land: which way, how hard; how much dew there is
 float some(float n){ return fract(sin(n*91.3458)*47453.5453); }
-/** Hair as long as that stands in tufts: from a root to the middle of the one it belongs to, and a number of that one's own. */
-vec4 tuft(vec3 r){
-  vec3 at=r*9.+.45*sin(r.yzx*17.+1.3), cell=floor(at);
-  vec3 dice=fract(sin(vec3(dot(cell,vec3(12.9,78.2,37.7)),dot(cell,vec3(39.3,11.1,83.2)),dot(cell,vec3(73.1,52.2,9.2))))*43758.5453);
-  return vec4((cell+.5+(dice-.5)*.6-at)/9.,dice.x);
-}
 const vec3 DENT=vec3(.36,.42,-.5);
 `
 
@@ -209,7 +209,8 @@ const GROWS = `if(locks!=0){
     comb=mat3(f)*along_;
     // What is thinner than a pixel is drawn as broad as one, and is there by so much less.
     fluff=vec3(1.6+.4*clamp(wide/(px*.8),.12,1.),s,t);
-    strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.,data.x)*(1.-heap*(.5*gap*(1.-.75*t)+.16*tuft_.w)),own);
+    // (Between two tufts it is warm and not grey: there the light comes through hair.)
+    strand=vec4(tawny(rest_,b,own,fur_.cream>.5?1.:0.,data.x)*pow(vec3(1.-heap*(.4*gap*(1.-.75*t)+.13*tuft_.w)),vec3(.8,1.15,1.5)),own);
     detail=vec4(px*float(${STRANDS})/max(wide,1e-5)*.5,data.w,max(long_,.045),drop);
     if(K==Coat||K==Collar){
       // What of his chest is inside his head would grow into his open mouth.

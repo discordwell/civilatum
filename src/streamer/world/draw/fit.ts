@@ -223,7 +223,7 @@ ${own.lean ? '    feelsFor(q,n);\n' : ''}    if(K==Face){
       // Its corners go under the skin.
       q*=1.-.075*smoothstep(.72,1.,abs(q.z));
 ${own.lean ? `      // Half open it goes down to the middle of the eye at both corners, and at the one by his nose that made him angry, whatever he felt: that one is higher, but for where his brows are down. Close to the ball, but not at its corners, where it would be under it.
-      tilt-=.55*d*(1.-lower)*HIGH_UP*smoothstep(.0,.45,a)*(1.-smoothstep(.75,1.15,a))*clamp(1.+BROW,0.,1.);
+      tilt-=.72*d*(1.-lower)*HIGH_UP*smoothstep(.0,.45,a)*(1.-smoothstep(.9,1.35,a))*clamp(1.+BROW,0.,1.);
       a+=bowed(a)*(1.-lower)*max(0.,1.-q.z*q.z);
       q*=1.-.015*HIGH_UP*(1.-smoothstep(.45,.75,abs(q.z)));
 ` : ''}      q.y*=1.-2.*lower; n.y*=1.-2.*lower;
@@ -258,10 +258,10 @@ ${own.lean ? `      // Half open it goes down to the middle of the eye at both c
       // A ribbon that turns to whoever looks, a pixel and a half wide at the least; where it would be thinner there is less of it, and at its tip nothing.
       float d=sign(q.z), v=data.y;
 ${own.lean ? '      float down_=lowered(d,f);\n' : ''}      vec3 a=whisker(d,data.z,v,f${own.lean ? ',down_' : ''}), b=whisker(d,data.z,v+.03,f${own.lean ? ',down_' : ''}), to=relative(f,eye)-a, across=cross(b-a,to);
-      float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), ${own.lean ? 'wide=.0044*pow(max(1.-v,0.),.6)' : 'wide=.0044*(1.-.55*v)*smoothstep(-.012,.02,v)'};
+      float px=pixelOf(f,transpose(mat3(f))*(eye-f[3].xyz)), ${own.lean ? 'wide=.0038*pow(max(1.-v,0.),.7)' : 'wide=.0044*(1.-.55*v)*smoothstep(-.012,.02,v)'};
       q=a+across/max(length(across),1e-6)*data.x*max(wide,.75*px);
       n=normalize(to);
-      fluff=vec3(smoothstep(0.,.03,v)*clamp(wide/(.75*px),${own.lean ? '.5*(1.-.6*v)' : '.42'},1.)*(1.-smoothstep(${own.lean ? '.8' : '.68'},1.,v))*(1.-smoothstep(.013,.03,px)),0.,v);
+      fluff=vec3(smoothstep(0.,.03,v)*clamp(wide/(.75*px),${own.lean ? '.5*(1.-.6*v)' : '.42'},1.)*(1.-smoothstep(${own.lean ? '.6' : '.68'},1.,v))*(1.-smoothstep(.013,.03,px)),0.,v);
       // On the side one looks at nothing of him lies before it: it has come out of his skin and does not go back in.
       nearer=.3*smoothstep(-.02,.3,dot(normalize(vec3(.75,-.1,.65*d)),normalize(relative(f,eye)-PAD*vec3(1.,1.,d))));
     }else if(K==Thread||K==Tooth||K==Tongue||K==Mouth) mouthed(q,n);
