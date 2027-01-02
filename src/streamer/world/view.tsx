@@ -304,11 +304,14 @@ export function WorldView({ world, next, grown, waits, looks, indoors, opened, f
       if (done) grown?.()
       return !done && performance.now() >= until
     }
-    const idle = between((until) => {
-      if (lent) return false
+    let more = false
+    const does = throws((until: number): void => {
+      more = false
+      if (lent) return
       const opens = !painter.opened && painter.opens(until), left = until - performance.now()
-      return (left > 0 && grow(left)) || opens
+      more = (left > 0 && grow(left)) || opens
     })
+    const idle = between((until) => (does(until), more))
     start()
     if (lever) lever.current = { draw: () => { asked = true }, cost: () => ({ ...painter.cost }), tries: () => painter.tries(now.current.world), has: () => painter.parts, signs: () => painter.signs(now.current.world) }
     id = requestAnimationFrame(loop)

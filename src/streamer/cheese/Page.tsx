@@ -78,7 +78,7 @@ function Page() {
   is.current = on
   /** He has been stopped, and what the window of the pause shows is still being built. */
   const waits = useCallback((): boolean => { const s = is.current?.s; return !!s && paused(s) && !ed.here(s) }, [])
-  const looks = useCallback((): boolean => !!is.current && ed.sleeps(is.current.s), [])
+  const looks = useCallback((): boolean => !!is.current && (ed.waits ?? ed.sleeps)(is.current.s), [])
   const w = on?.w
   useEffect(() => {
     // (Where he begins indoors it is not even waited for the first picture: as long as the card compiles for that the page has nothing else to do.)

@@ -48,7 +48,7 @@ export function inParts({ mapOf, everything }: Parts) {
       if (kept?.id !== map.id) kept = { id: map.id, w: done(buildWorld(map), () => SLICE, rest) }
       return kept.w
     }),
-    /** The same one with all that was missing on it; null if nothing was. `waits`: nothing moves until it is there. `looks`: nobody has touched anything yet, and it has all the time between two pictures. On a train the line breaks now and then: it is asked for
+    /** The same one with all that was missing on it; null if nothing was. `waits`: nothing moves until it is there. `looks`: whoever plays only looks on, or waits for just that, and it has all the time between two pictures. On a train the line breaks now and then: it is asked for
      * again. And where the line is there and this is not, a newer version has taken it away. */
     async restOf(w: World, waits: () => boolean, looks: () => boolean): Promise<World | null> {
       if (!w.map.places.some((p) => p.later)) return null

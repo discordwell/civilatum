@@ -1,7 +1,7 @@
 import type { Edition } from '../edition'
 import { choose, saves } from '../save'
 import { asks } from '../../world/games/alp/wake'
-import { begun, game, outside, rulesOf, sleeps } from './game'
+import { begun, game, indoorsStill, outside, rulesOf, sleeps } from './game'
 import { Over } from './Over'
 import { restOf, worldOf } from './world'
 
@@ -13,6 +13,7 @@ export const alp: Edition = {
     return sleeps(s)
   },
   opened() { outside.there = true },
+  waits: indoorsStill,
   hand: (left) => choose({ left }),
   // The letters of the title and of the keys: they are large, and he sleeps for ten seconds.
   later: () => import('@fontsource-variable/archivo/standard.css'),

@@ -11,6 +11,8 @@ import type { Game, Input, State, World } from '../../world/types'
 export const rulesOf = (s: State): Rules => s.game as Rules
 /** What the painter has of what is outside (world/view.tsx `opened`): he begins in the cellar, and that comes while he wakes. */
 export const outside = { there: true }
+/** He sleeps, or stands before a door that is heavy still: the sooner all of it is there the better. */
+export const indoorsStill = (s: State): boolean => sleeps(s) || !outside.there
 /** So many metres before the door he stands then, and so many ticks at the most: a slow machine is no reason to keep anybody in. */
 const STOPS = 5.5, MOST = 60 * 10
 const pushed = new WeakMap<State, number>()

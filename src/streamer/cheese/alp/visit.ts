@@ -12,7 +12,7 @@ import { live } from '../../world/land/stage'
 import { eyeOf } from '../../world/ride'
 import type { Input, State, World } from '../../world/types'
 import { since, TICK, ticked } from '../clock'
-import { begun, game, outside, rulesOf, sleeps } from './game'
+import { begun, game, indoorsStill, outside, rulesOf, sleeps } from './game'
 import { FIRST, ours, PLACES } from './places'
 import { fetchRest } from './rest'
 
@@ -116,7 +116,7 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
     }
     const shown = draw(), is = rulesOf(s).first?.is ?? 'rides'
     if (shown) first ||= time
-    const looks = sleeps(s), drew = now()
+    const looks = indoorsStill(s), drew = now()
     if (looks) own()
     else {
       if (!painter.opened) {

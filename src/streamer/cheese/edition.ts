@@ -54,6 +54,8 @@ export interface Edition {
   again(s: State, level: number): Anew
   /** Nobody has touched him yet. */
   sleeps(s: State): boolean
+  /** What has still to be built has all the time between two pictures, and not a few milliseconds of each: as long as he sleeps, if nobody says more. */
+  waits?(s: State): boolean
   /** He begins where one sees nothing of what is outside: that comes after the first picture, and `opened` says so (world/view.tsx). */
   indoors?(s: State): boolean
   opened?(): void
