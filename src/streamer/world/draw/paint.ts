@@ -769,7 +769,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const style = look.style ?? 'trash'
     /** How weak the machine is, 1 to 3, where things are made easier for it: on the alp, and where nobody wants the best picture there is. */
     const eased = style === 'alp' && !look.fine ? pace.level() : 0
-    if (look.cut && eased) forgets(k)
+    // (And what is drawn in parts is not finished for the place one has just left.)
+    if (look.cut && (eased || [k.wide, k.cover.map, k.above.map].some((t) => t?.busy))) forgets(k)
     const away = w.blocks.filter((b) => b.there && !b.there(s))
     if (away.length !== gone.length || away.some((b, i) => b !== gone[i])) for (const shade of [k.wide, k.near]) eased ? (shade.old = true) : shade.forget()
     gone = away

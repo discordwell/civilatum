@@ -62,3 +62,14 @@ it('draws no more than a part of one of them in a picture of the alp, however go
     expect(all.map((k) => k.of!.at)).toEqual(['there', 'there', 'there'])
   }
 })
+
+it('is there at once after a cut, and nothing of what was under way for the place before it', () => {
+  const k = kept()
+  picture(k, 'here', 1)
+  picture(k, 'there', 3)
+  expect(k.busy).toBe(true)
+  // What the painter does when a film cuts (paint.ts, `forgets`).
+  k.forget()
+  picture(k, 'in the next shot', 1)
+  expect([shows(k), k.of!.at, k.busy]).toEqual(['in the next shot', 'in the next shot', false])
+})
