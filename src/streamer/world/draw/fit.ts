@@ -73,7 +73,7 @@ vec3 rootOf(float d,float j){ return PAD*vec3(1.,1.,d)+vec3(-.03*(1.-abs(j))-.01
 /** A whisker is one long bow, up and out of its dimple and then back and down, each of the three its own: the middle one is the longest, the upper one stands up most, the lower one hangs. \`turned_\`: how far down all three are turned. */
 vec3 whisker(float d,float j,float v,mat4 f,float turned_){
   vec3 root=rootOf(d,j), q=root+moved(PAD*vec3(1.,1.,d))-PAD*vec3(1.,1.,d)+vec3(0.,.02,.05*d)*gapes();
-  q+=vec3(-(.2+.05*j)*v-(.3-.07*j)*v*v,(.07+.25*j)*v-(.16+.1*j)*v*v,d*((1.02-.1*abs(j)-.04*j)*v-.13*v*v));
+  q+=vec3(-(.2+.05*j)*v-(.3-.07*j)*v*v,(.07+.25*j+.16*clamp(face.w,0.,1.)*gapes())*v-(.16+.1*j)*v*v,d*((1.02-.1*abs(j)-.04*j)*v-.13*v*v));
   q.y+=v*v*(.032*sin(extra.z*.22+d*3.+j)+extra.w)-turned_*v;
   return q+lagsIn(f)*v*v*.22;
 }
@@ -89,7 +89,8 @@ float lowered(float d,mat4 f){
     float aside=dot(off,right)/(.25*e.big), over=dot(off,cross(way,right))+.21*e.big*sqrt(max(0.,1.-sq(aside)));
     most=max(most,max(over,0.)*(1.-smoothstep(.8,1.15,abs(aside)))*smoothstep(0.,.1,dot(off,way))/v);
   }
-  return min(most,.34)*(1.-max(0.,d*FAR));
+  // Laughing he has his cheeks over the lower half of his eyes, and his whiskers go up with them.
+  return min(most,.34)*(1.-max(0.,d*FAR))*(1.-.85*smoothstep(.45,.95,LOWS));
 }
 ` : `/** Where a whisker is, \`v\` of its way out: from the pad beside his nose it goes off to the side, a good 28 degrees from the skin, then back, and hangs a little at its end. \`d\`: which side, \`j\`: which of the three. */
 vec3 whisker(float d,float j,float v,mat4 f){
