@@ -41,6 +41,16 @@ it('the first key wakes him at once, and W alone takes him out of the cellar and
   expect(goes({ drive: 1 }, () => r.bells.length > 0, 60 * 30)).toBeLessThan(60 * 30)
 })
 
+// The jackdaw sets him down on a new wheel, and that had a piece missing for one picture: whoever gives him one does not think of it (an agent, 2027-01-02).
+it('his cheese is whole in every picture, also when the jackdaw has fetched him out of the clouds', () => {
+  const { s, goes } = begins({ at: [...game.map.start.at, 0], hour: 0.3 }), does = (): string => (s.cast.jackdaw as { does: string }).does
+  const broken = (): boolean => { const r = s.ride as Wheel; return !r.whole || !r.tab }
+  goes({}, () => false, 30)
+  s.ride.at = [s.ride.at[0], -60, s.ride.at[2]]
+  expect([goes({}, () => broken() || does() === 'brings', 60 * 20) < 60 * 20, broken()]).toEqual([true, false])
+  expect([goes({}, () => broken() || does() === 'looks', 60 * 30) < 60 * 30, broken()]).toEqual([true, false])
+})
+
 // In the first picture of the game it had stood a hand over the stones with its gap down, as high as a whole one; and as he got up the gap was at its side all at once (an art director, 2027-01-01).
 it('the cheese he rides is whole, and as he gets up it stands on the stones of the cellar and nothing of it jumps', () => {
   const { s, r, goes } = begins(), m = new Sink()
