@@ -19,7 +19,7 @@ type Does = 'walks' | 'stands' | 'pecks' | 'scratches' | 'looks' | 'stalks' | 's
 /** The numbers of a pose that go over softly into the next. */
 interface Now { ahead: number; up: number; turn: number; nod: number; cock: number; low: number; rear: number; wings: number; open: number; tail: number }
 const REST: Now = { ahead: 0, up: 0, turn: 0, nod: 0, cock: 0, low: 0, rear: 0, wings: 0, open: 0, tail: 0 }
-interface Hen {
+export interface Hen {
   x: number; y: number; z: number; yaw: number; pitch: number; v: number
   step: number
   does: Does; since: number; till: number

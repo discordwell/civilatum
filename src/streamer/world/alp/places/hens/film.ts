@@ -2,8 +2,8 @@ import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch
 import { asAlways, both as pictures } from '../../../ride/compose'
 import type { Eye, Site, State } from '../../../types'
 import { COCK_ID, type CockMe } from './cock'
-import { chased, flockOf } from './flock'
-import { BEND, COCK_AT, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, NORTH, RIDGE, ROOF, SOUTH, WEST, WINDOW } from './plan'
+import { chased, flockOf, type Hen } from './flock'
+import { BEND, COCK_AT, EAST, GROUND, HATCH, HEAP, HOUSE, LADDER, LID_POSTS, NORTH, RIDGE, ROOF, SOUTH, WEST, WINDOW } from './plan'
 
 // The eyes of the fright. Whoever is run after is seen from before or from the side, or one would not see by whom: his own eye is where they are.
 
@@ -60,6 +60,27 @@ function home(s: State, shape: number, own: Eye): Eye | null {
   })
   return { ...first!, or }
 }
+/** Round him from straight across from her, in radians, and so far off, in metres, one may see how she has him. */
+const ROUND = Array.from({ length: 13 }, (_, i) => (i - 6) * 0.2), OFF = 7.4
+const headOf = (h: Hen): V3 => [h.x + Math.cos(h.yaw) * 2.6, h.y + 5.2, h.z - Math.sin(h.yaw) * 2.6]
+const beside = (him: V3, h: Hen, round: number): V3 => { const a = Math.atan2(him[2] - h.z, him[0] - h.x) + round; return [him[0] + Math.cos(a) * OFF, him[1] + 1.2, him[2] + Math.sin(a) * OFF] }
+/** He whole, and the head of each who looks down on him and is not right before the lens. */
+function group(own: Eye, at: V3, him: V3, hens: readonly Hen[], shape: number): Eye {
+  const heads = [...hens].sort((a, b) => a.rank - b.rank).filter((h, i) => !i || Math.hypot(h.x - at[0], h.z - at[2]) > NEAR).map((h): readonly [V3, number] => [headOf(h), 1.3])
+  return pictures({ ...own, near: 0 }, at, [[[him[0], him[1] + 0.25, him[2]], 1.05], ...heads], shape)
+}
+/** Nearer to the lens than that, in metres, a hen is a wall of feathers. And so near to a line of sight no post stands. */
+const NEAR = 6.5, POST = 1.5
+/** From where all three are in one picture with the narrowest lens, no post of the little roof stands by, and nobody is right before it; the best first. Settled, with a cut, as he lies still: by then they have come to a stand round him. (From one of the two sides the white one was a slab at the edge: somebody who knew nothing, 2027-01-02.) */
+function audience(own: Eye, him: V3, hens: readonly Hen[], shape: number): number[] {
+  const first = hens.find((q) => q.rank === 0)!
+  const shut = (a: V3, b: V3): number => LID_POSTS.z.reduce((n, z) => { const { x } = LID_POSTS, dx = b[0] - a[0], dz = b[2] - a[2], u = clamp(((x - a[0]) * dx + (z - a[2]) * dz) / (dx * dx + dz * dz || 1)); return Math.max(n, clamp(POST - Math.hypot(a[0] + dx * u - x, a[2] + dz * u - z))) }, 0)
+  const dear = (round: number): number => { const at = beside(him, first, round); return group(own, at, him, hens, shape).wide + 1.5 * shut(at, him) + hens.reduce((n, h) => n + 0.5 * shut(at, headOf(h)) + (Math.hypot(h.x - at[0], h.z - at[2]) < NEAR ? 1 : 0), 0) }
+  return ROUND.map((round) => ({ round, dear: dear(round) })).sort((a, b) => a.dear - b.dear).slice(0, 4).map(({ round }) => round)
+}
+/** And as long as he tumbles and they still run: a little beside straight across from her. */
+const RUNS = [0.44, -0.44] as const
+const stages = new WeakMap<State, { key: number; round: readonly number[] }>()
 export function film(site: Site): void {
   // The postcard, with a long lens, for that makes giants of them: whoever stands still on the path sees what goes about behind the wire.
   site.lens({ id: 'hens.card', at: [-103, 27, 155], half: [7, 7, 7], blend: 1.6, idle: 0.8, eye: (s, shape, own) => (s.fall ? null : { ...own, at: [-95.7, 25.4, 176.8], aim: [-130.6, 30.9, 116.2], up: [0, 1, 0], wide: shape < 1 ? 0.72 : 0.47, both: true }) })
@@ -79,10 +100,12 @@ export function film(site: Site): void {
     eye(s, shape, own): Eye | null {
       const me = flockOf(s)
       if (me?.ended?.how !== 'caught' || s.tick - me.ended.tick > 150 || !s.fall) return null
-      const h = me.hens.find((q) => q.rank === 0)!, him = s.fall.him.at, head: V3 = [h.x + Math.cos(h.yaw) * 2.6, h.y + 5.2, h.z - Math.sin(h.yaw) * 2.6], [dx, dz] = [him[0] - h.x, him[2] - h.z], l = Math.hypot(dx, dz) || 1
+      const h = me.hens.find((q) => q.rank === 0)!, him = s.fall.him.at, head: V3 = headOf(h), lies = s.fall.still <= s.tick, key = me.ended.tick + (lies ? 0.5 : 0)
+      let from = stages.get(s)
+      if (from?.key !== key) stages.set(s, (from = { key, round: lies ? audience(own, him, me.hens, shape) : RUNS }))
       // From far enough that he sits there with all of himself, two wheels and a half off, and over him stands she: between the two it had looked, and his feet were under the edge of it while he already saluted (two art directors, 2027-01-02).
-      const at: V3 = [him[0] + (dx / l) * 6.2 - (dz / l) * 2.9, him[1] + 1.2, him[2] + (dz / l) * 6.2 + (dx / l) * 2.9]
-      return { ...pictures({ ...own, near: 0 }, at, [[[him[0], him[1] + 0.25, him[2]], 1.05], [head, 1.3]], shape), also: head }
+      const [first, ...or] = from.round.map((a) => group(own, beside(him, h, a), him, me.hens, shape))
+      return { ...first!, or, also: head }
     },
   })
   // Each has a lens of its own, and from one to the next it is a cut: one that has lost him for a third of a second is not lent again (ride/lent.ts), and the others shall not go with it.
