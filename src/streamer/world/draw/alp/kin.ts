@@ -160,6 +160,8 @@ void kith(vec3 by_){
     lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
     // What of the sky lies in it.
     vec3 up_=reflect(way,n), sky_=airAt(vec3(up_.x,max(up_.y,0.),up_.z));
+    // Brass that mirrors a blue sky is green and grey, and a bell by day had been one of glass (a stranger, 2027-01-02): of the sky it keeps how bright it is, and little of the blue.
+    if(${is(ALP.brass)}) sky_=mix(vec3(bright(sky_))*vec3(1.1,1.,.82),sky_,.2);
     // In the cellar the morning stands in it, as narrow as the gap of the door: that is what makes it metal.
     if(metal){ float gap_=out_(P,up_); r=mix(r,vec4(glow*.3+shade*.3,1.),gap_); }
     if(how.x>0.){

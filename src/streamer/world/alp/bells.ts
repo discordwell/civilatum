@@ -3,6 +3,7 @@ import { hides } from '../draw/way'
 import { soft } from '../fx/memory'
 import { lastSaid, say } from '../ride/moments'
 import type { Actor, Many, Prop, Shot, Site, State, World } from '../types'
+import { lightAt } from './hours'
 import { rang, told, wireFree } from './now'
 import { ALP } from './stuff'
 
@@ -245,10 +246,10 @@ const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.char
 const SHINE: RGB = [3.6, 2.35, 0.8]
 /**
  * One that has not rung is half as bright again as what is round it, and that breathes, a breath in four seconds: one finds it from a hundred metres and farther. Stars with four points had been stuck on all of them (two art directors, 2027-01-01).
- * How large the light is, for each metre one is away from it; and how much of it there is right before one, where one sees the bell itself, and from so many metres on. In the middle of each breath its shoulder catches the sun: small, so far as `sun` says, and
- * as hot as that.
+ * How large the light is, for each metre one is away from it; and how much of it there is right before one, where one sees the bell itself, and from so many metres on. In the middle of each breath its shoulder catches the sun, as large as `sun` says and as hot as
+ * `hot`: that is what calls. With more light on all of it the whole bell had gone to cream, as if there were a lamp in it (a stranger, 2027-01-02).
  */
-const BREATHES = { seconds: 4, far: 0.021, near: 0.1, most: 0.62, from: 12, upto: 75, sun: 0.009, hot: [11, 7.2, 2.6] } as const
+const BREATHES = { seconds: 4, far: 0.026, near: 0.06, most: 0.18, from: 12, upto: 75, sun: 0.0115, hot: [18, 12, 4.6] } as const
 function breathes(b: Bell, s: State, o: V3, size: number, far: number, eye: V3): void {
   const night = s.night ?? 0, said = lastSaid(s, 'bell-answers', b.id), since = said ? (s.tick - said.tick) / 60 : ANSWERS
   // One that answers from the other side of the clouds lights up, by night too: one sees which it was.
@@ -256,21 +257,25 @@ function breathes(b: Bell, s: State, o: V3, size: number, far: number, eye: V3):
   const calls = rang(s, b.id) || (b.id === GREAT && !wireFree(s)) ? 0 : Math.max(0, 1 - 2 * night)
   if (!answers && !calls) return
   const u = 0.5 - 0.5 * Math.cos((s.tick / 60 / BREATHES.seconds + seedOf(b.id) * 0.37) * 2 * Math.PI), much = BREATHES.near + (BREATHES.most - BREATHES.near) * smooth((far - BREATHES.from) / (BREATHES.upto - BREATHES.from))
-  const d = unit(sub(eye, o)), share = (much - BREATHES.near) / (BREATHES.most - BREATHES.near)
-  soft({ at: add([o[0], o[1] - 0.5 * size, o[2]], d, 0.6 * size), size: Math.max(0.95 * size, far * BREATHES.far) * (1 + 0.6 * answers), tint: SHINE, thick: Math.max(much * (0.15 + 0.85 * u) * calls, 0.85 * answers), odd: 0, kind: 'shine' })
-  soft({ at: add([o[0] - d[2] * 0.16 * size, o[1] - 0.28 * size, o[2] + d[0] * 0.16 * size], d, 0.62 * size), size: Math.max(0.36 * size, far * BREATHES.sun), tint: BREATHES.hot, thick: 0.95 * Math.max(share * u ** 3 * calls, answers), odd: 0, kind: 'shine' })
+  // (On the shoulder that is turned to the sun.)
+  const d = unit(sub(eye, o)), share = (much - BREATHES.near) / (BREATHES.most - BREATHES.near), sun = lightAt((s.game as { hour?: number } | null)?.hour ?? 0).light.sun!, k = (sun[2] * d[0] - sun[0] * d[2] < 0 ? -0.24 : 0.24) * size
+  soft({ at: add([o[0], o[1] - 0.5 * size, o[2]], d, 0.6 * size), size: Math.max(1.25 * size, far * BREATHES.far) * (1 + 0.6 * answers), tint: SHINE, thick: Math.max(much * (0.15 + 0.85 * u) * calls, 0.85 * answers), odd: 0, kind: 'shine' })
+  soft({ at: add([o[0] - d[2] * k, o[1] - 0.26 * size, o[2] + d[0] * k], d, 0.62 * size), size: Math.max(0.42 * size, far * BREATHES.sun), tint: BREATHES.hot, thick: 0.95 * Math.max(share * u * u * calls, answers), odd: 0, kind: 'shine' })
 }
 /** So many seconds it lights up when it answers. */
 const ANSWERS = 1.5
-/** And as it swings a light runs across it from one side to the other, on the curve that looks at us, in the third of a second in which it goes through its middle: so wide, a share of its height, and from how quick a swing on. */
-const RUNS_OVER = { wide: 0.19, from: 0.35, all: 2 } as const
+/**
+ * And as it swings a light runs across it from one side to the other, on the curve that looks at us, in the third of a second in which it goes through its middle. On something cast round it is a streak along its profile, `at` so many heights, each so wide, shares of its own height:
+ * as one round spot it had been a lamp on the bell. `much`: how strong each is; `from`: how quick a swing it begins with, and where it is all there.
+ */
+const RUNS_OVER = { at: [0.34, 0.47, 0.6, 0.73, 0.86], wide: 0.17, much: 0.26, from: 0.35, all: 2 } as const
 function runsOver(me: BellMe, s: State, { o, y }: Frame, size: number, eye: V3): void {
   const quick = smooth((Math.abs(me.v) - RUNS_OVER.from) / (RUNS_OVER.all - RUNS_OVER.from))
   if (quick <= 0) return
   // How far on its way from one side to the other it is, by where it swings just now and how far it swings at all.
   const u = Math.max(-1, Math.min(1, me.swing / Math.max(0.04, Math.hypot(me.swing, me.v / Math.sqrt((70 * 2.2) / size)))))
-  const d = unit([eye[0] - o[0], 0, eye[2] - o[2]]), side: V3 = [-d[2], 0, d[0]], a = u * 1.25, r = waist(0.62) * size, out = add(mul(d, Math.cos(a)), side, Math.sin(a))
-  soft({ at: add(add(o, y, -(0.62 - 0.1 * u) * size), out, r * 1.02), size: RUNS_OVER.wide * 2 * size, tint: SHINE, thick: 0.85 * quick * Math.cos(a) * (1 - (s.night ?? 0) * 0.75), odd: 0, kind: 'shine' })
+  const d = unit([eye[0] - o[0], 0, eye[2] - o[2]]), side: V3 = [-d[2], 0, d[0]], a = u * 1.25, out = add(mul(d, Math.cos(a)), side, Math.sin(a))
+  for (const h of RUNS_OVER.at) soft({ at: add(add(o, y, -h * size), out, waist(h) * size * 1.02), size: RUNS_OVER.wide * size, tint: SHINE, thick: RUNS_OVER.much * quick * Math.cos(a) * (1 - (s.night ?? 0) * 0.75), odd: 0, kind: 'shine' })
 }
 
 /** Its ribbon would fly before him: on the cairn it had lain across his face for two seconds of the finest picture there is (the lead, 2027-01-01). */

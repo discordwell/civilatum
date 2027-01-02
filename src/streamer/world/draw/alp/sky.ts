@@ -109,7 +109,7 @@ void main(){
     float low_=1.-smoothstep(.1,.45,alpFlare.b/max(alpFlare.r,.01));
     c*=mix(vec3(1.),pow(alpFlare.rgb/max(alpFlare.r,.01),vec3(.5)),.9*low_*exp(-off*9.));
     // (The film makes gold of what is very bright: by day that had been a cream ring round the white.)
-    c+=alpFlare.rgb*vec3(1.,.97,mix(1.35,.86,low_))*(1.-min(alpCool.w*1.15,1.))*(mix(170.,42.,low_)*pow(1.+off*off*40000.,-mix(1.5,.74,low_))+mix(.2,.8,low_)*exp(-off*9.));
+    c+=alpFlare.rgb*vec3(1.,.97,mix(1.9,.86,low_))*(1.-min(alpCool.w*1.15,1.))*(mix(170.,42.,low_)*pow(1.+off*off*40000.,-mix(1.5,.74,low_))+mix(.2,.8,low_)*exp(-off*9.));
   }else{
     c+=alpFlare.rgb*.12/(1.+off*off*900.);
     float r=.0155, in_=1.-smoothstep(r-px,r+px,off);

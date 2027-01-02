@@ -227,7 +227,7 @@ void main(){
 /** How many numbers one of each takes. */
 const SOFT = 12, FLOOR = 9
 /** So many at most in a picture, and so many that are light and nothing else. */
-const MOST = 480, SHINES = 32
+const MOST = 480, SHINES = 64
 /** Wind: so many specks round him, in a box so wide, from which speed on one sees them and at which they are all there. */
 const WIND = { n: 60, box: 15, from: 9, to: 16 }
 
