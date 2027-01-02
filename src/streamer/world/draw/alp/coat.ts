@@ -75,8 +75,9 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
     h.way=vec3(1.,0.,0.); h.long_=mix(.12,.05,clamp(along*.6,0.,1.)); h.lift=.24; h.wide=.0072;
   }else if(K==Ear){
     h.way=r-vec3(0.,-.36,b==2?.24:-.24);
+    // On its rim no two of them are as long.
     float rim=smoothstep(.8,.95,at.x);
-    h.long_=.03+.014*rim; h.lift=.24; h.wide=.0036;
+    h.long_=.03+rim*(.002+.034*(j+.5)*(j+.5)); h.lift=.24+.1*rim; h.wide=.0036+.002*rim;
   }else if(K==Cord){
     h.way=vec3(1.,0.,0.); h.long_=mix(.14,.04,smoothstep(.8,4.2,along))*(1.-.4*smoothstep(8.,18.,along)); h.lift=.3+.35*smoothstep(3.,6.,along); h.wide=mix(.009,.0026,smoothstep(1.,4.5,along));
   }else if(K==Brow){

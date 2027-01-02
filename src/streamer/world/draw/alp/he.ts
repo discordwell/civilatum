@@ -71,7 +71,9 @@ vec3 lamps(vec3 n){
   return fill+flameHue*wick_.w*(bounce+smoothstep(-.4,.98,l)*.89);
 }
 /** A lock on his head: that is his face. */
-float strand_face(){ return K==Face?1.:0.; }
+float strand_face(){ return K==Face||K==Lid?1.:0.; }
+/** How much of the seam of light it has that hair has before the sun. Round an ear it comes and goes: of one width it had been a line drawn round him with a pen (two art directors, 2027-01-01). */
+float seam_=1.;
 /** A hair, or many side by side: light comes off it as from a thread, once white and once in its own colour, and where it stands before the sun it goes through. T: along it, t: from the root to the tip. */
 vec3 threads(vec3 c,vec3 n,vec3 T,vec3 V,float sun,vec3 sky,float t,float own){
   float TL=dot(T,key), TV=dot(T,V), nl=dot(n,key), nv=dot(n,V), sinL=sqrt(max(0.,1.-TL*TL)), sinV=sqrt(max(0.,1.-TV*TV));
@@ -85,7 +87,7 @@ vec3 threads(vec3 c,vec3 n,vec3 T,vec3 V,float sun,vec3 sky,float t,float own){
   lit+=glow*on*c*.62*pow(sqrt(max(0.,1.-b*b)),17.)*t;
   // Before the sun: a seam of gold.
   float ahead=pow(sat(dot(-V,key)*.62+.38),3.), rim=pow(1.-sat(abs(nv)),1.35);
-  lit+=glow*(.4+.6*sun)*(c*2.4+vec3(.62,.36,.13))*ahead*rim*(.2+2.3*t*t)*sinV*worn_();
+  lit+=glow*(.4+.6*sun)*(c*2.4+vec3(.62,.36,.13))*ahead*rim*(.2+2.3*t*t)*sinV*worn_()*seam_;
   return lit;
 }
 /** The small hollow from which each whisker grows (rootOf in fit.ts). */
@@ -358,7 +360,7 @@ void main(){
     float one=1.-smoothstep(thick-soft*.6,thick+soft*.6,abs(fract(x)-.5)), many=min(thick*1.9,1.);
     alpha=mix(one,many,smoothstep(.45,1.1,soft))*(1.-.35*t)*clamp((fluff.x-1.6)*2.5,.12,1.);
     // From farther off the down on the edge of an ear is no row of dots: it is not seen at all.
-    if(K==Ear) alpha*=1.-smoothstep(1.3,2.8,detail.x);
+    if(K==Ear) alpha*=1.-smoothstep(2.2,5.5,detail.x);
     if(alpha<(K==Ear||K==Cord?.07:.24)) discard;
     run=safe(comb+cross(n,comb)*(own-.5)*.3);
     c=strand.rgb*(.72+.56*own);
@@ -392,6 +394,7 @@ void main(){
       c*=mix(mix(.68,1.14,h),mix(.55,.92,h),under_)*mix(1.,.55,upon.x);
       run=safe(comb+cross(n,comb)*(hair.g-.45)*.7+n*(h-.4)*.5);
       hang=safe(n+cross(n,run)*(hair.r-.45)*.5);
+      if(K==Ear) seam_=.1+2.2*sq(sat(1.5*texture(pelt,vec2(turn_*9.,.37),again.w).b-.35))*(.4+hair.r);
       float ao=nook(rest_);
       if(K==Lid) c*=mix(abs(detail.x)>1.5?.55:.16,1.,smoothstep(.1,.32,detail.y))*(1.-.45*smoothstep(.5,1.,detail.y));
       if(K==Face) c=mix(c,vec3(.6,.08,.04),.6*mood.x)*(1.-.4*dimples(rest_));
