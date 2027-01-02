@@ -14,7 +14,7 @@ import { FLOOR, THINS } from '../strip'
 import { EARTH_SHADE } from './floor'
 import { REDWAX } from './wax'
 
-/** Stones stand on earth and roots lie in it, and when the sun has gone they are lit as that is: beside a brown way they had been lumps of tar and cables of rubber (three art directors, 2027-01-02). By day, and by the moon, they are as they were. */
+/** Stones stand on earth and roots lie in it, and when the sun has gone they are lit as that is: beside a brown way they had been lumps of tar and cables of rubber (three art directors, 2027-01-02). By day, and by the moon, they are as they were. But earth that somebody has dug up is earth all day long: the far side of a mole's hill had been a stain of tar on the path (another, 2027-01-02). */
 const EVENING = `
 ${EARTH_SHADE}
 vec4 evening_(int k, vec3 even, vec3 n, vec4 r){
@@ -140,7 +140,16 @@ void kith(vec3 by_){
     if(water){
       // A film of it, a trough: it has ripples, and the sky in them.
       vec3 u=blots(P.xz/2.3+time*vec2(.03,.018)), v=blots(P.zx/1.1-time*vec2(.05,.03));
-      if(n.y>.7){
+      if(n.y>.7&&C.r>C.b){
+        // What runs over wood, a finger deep: one sees the wood, wet and dark, and the sky lies on it only in the long wrinkles in which it runs. (As one even sheet of sky it was a strip of blue paint: an art director, 2027-01-02.)
+        // (Along the one there is: the gutter over the round, alp/places/alp/underfoot.ts.)
+        const vec2 along_=vec2(.495,-.869);
+        vec2 run_=vec2(dot(P.xz,along_),dot(P.xz,vec2(.869,.495)));
+        float w_=blots(run_*vec2(.16,1.3)-vec2(time*.5,0.)).r, x_=blots(run_.yx*vec2(.9,.3)+vec2(.3,-time*.34)).g;
+        n=normalize(n+vec3(w_-.5,0.,x_-.5)*.5);
+        c*=.62+.4*w_;
+        how=vec4(4.*smoothstep(.52,.69,w_*.62+x_*.42),90.,0.,0.);
+      }else if(n.y>.7){
         // What stands in a pan hardly moves: one looks into the dark of it, and at its far side into the sky. (With the ripples of a brook it was blue noise: an art director, 2027-01-02.)
         n=normalize(n+vec3(u.b+v.g-1.,0.,u.g+v.b-1.)*.016);
         c*=.34;
