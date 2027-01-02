@@ -10,7 +10,7 @@ import { pathOver } from './places/rocks/plan'
 import { ROUND } from './ways'
 import { ALP } from './stuff'
 
-// Whoever lives here has set some lanterns down beside the way home, as large as they are: four metres high for a mouse. By day they stand there with a burnt wick, at dusk they burn low. When the great bell has rung they flare up one after the other, from the cableway down to the yard, and between them glow-worms: so he knows
+// Whoever lives here has set some lanterns down beside the way home, as large as they are: four metres high for a mouse. By day they stand there with a burnt wick, at dusk they burn low. When the great bell has rung they flare up one after the other, from the cableway down to the yard and along the round, and between them sit glow-worms: so he knows
 // where he belongs.
 
 /** One that is there three times, and never two of them in a row: its ring stands up, lies over to one side, or is gone. */
@@ -19,22 +19,41 @@ interface Stand { x: number; z: number; size: number; shape: Shape; yaw: number;
 const stand = (x: number, z: number, size: number, shape: Shape, yaw: number, leans: Stand['leans'], tint: number, stone?: true): Stand => ({ x, z, size, shape, yaw, leans, tint, stone })
 /**
  * Beside the way from the cableway home, in the order in which they go on; the last one stands in the yard, and round it they all sit. Only where the way bends, where it goes down beside it, or where another one leaves it: every twenty metres
- * had been a street, and five of them in one picture (an art director, 2027-01-01). From each one sees the next, sixty metres at the most.
+ * had been a street, and five of them in one picture (an art director, 2027-01-01). From each one sees the next.
  */
-const STAND: readonly Stand[] = [
+const WAY_HOME: readonly Stand[] = [
   stand(247, -262, 1, 0, 0.4, [0.03, -0.05], 1), stand(228, -318, 0.95, 1, 2.1, [-0.06, 0.07], 1.08), stand(168, -322, 1.04, 0, 4.4, [0.08, 0.03], 1.16), stand(140, -307, 0.93, 2, 1.2, [-0.03, -0.08], 1),
   stand(98, -285, 1.05, 1, 5.3, [0.05, 0.06], 0.82), stand(64, -238, 0.96, 0, 3.1, [0.02, -0.03], 1.08, true), stand(63, -196, 1.03, 2, 0.2, [0.07, 0.1], 1.16), stand(38, -180, 0.94, 1, 4, [-0.09, 0.02], 1),
-  stand(13, -142, 1.02, 0, 2.6, [0.04, 0.11], 0.82), stand(46, -102, 0.97, 2, 5.9, [-0.05, -0.04], 1.08), stand(78, -58, 1.05, 1, 1.7, [0.1, -0.03], 1), stand(75, -30, 0.95, 0, 0.9, [-0.04, 0.08], 1.16),
+  stand(46, -102, 0.97, 2, 5.9, [-0.05, -0.04], 1.08), stand(78, -58, 1.05, 1, 1.7, [0.1, -0.03], 1), stand(75, -30, 0.95, 0, 0.9, [-0.04, 0.08], 1.16),
   stand(71, 16, 1.01, 1, 3.5, [0.02, -0.1], 1.08), stand(50, 60, 0.96, 0, 5, [-0.02, 0.03], 1),
 ]
+/**
+ * And along the round where it leaves that way: from the high meadow through the wood, down past the tree and the hives, along the western rim and past the hens, one about every fifteen wheels and one in each bend, on the side from which one sees him. The ride by itself goes there
+ * from dusk to morning, and so does whoever goes on after the feast: the nearest lantern had been sixty to two hundred metres off, and the night was one blue for a minute and a half (two art directors, 2027-01-02).
+ */
+const ROUND_HOME: readonly Stand[] = [
+  stand(-85.8, -187.6, 1, 0, 1.3, [0.04, 0.05], 1.08), stand(-123.9, -169.5, 0.95, 2, 3.7, [-0.05, 0.04], 1), stand(-165.6, -160.6, 1.04, 1, 0.6, [0.03, -0.07], 1.16), stand(-211.3, -159.5, 0.97, 0, 2.9, [0.07, 0.02], 0.9),
+  stand(-243.8, -153.4, 1.02, 2, 5.1, [-0.04, -0.06], 1.08), stand(-264.6, -110.1, 0.94, 1, 2.2, [0.06, 0.06], 1), stand(-238, -90.2, 1.03, 0, 4.7, [-0.03, 0.09], 1.16), stand(-241.3, -62.2, 0.96, 2, 0.1, [0.05, -0.04], 0.86),
+  stand(-230.4, -11.4, 1.05, 1, 3.3, [0.02, 0.08], 1.08), stand(-246.8, 23.8, 0.95, 0, 5.7, [-0.07, 0.03], 1), stand(-256.3, 60, 1.01, 2, 1.8, [0.06, -0.05], 1.16), stand(-234.7, 84.7, 0.98, 1, 4.2, [-0.02, 0.07], 1),
+  stand(-225.5, 117.4, 1.04, 0, 0.9, [0.08, 0.01], 0.88), stand(-202.8, 147.8, 0.95, 2, 2.6, [-0.05, -0.05], 1.08), stand(-160.3, 156.3, 1.02, 1, 5.4, [0.03, 0.1], 1),
+]
+/** And one beside each of the two tracks that go off it, to the tree and to the honey: whoever comes by there sees where they go. */
+const ASIDE: readonly Stand[] = [stand(-207.3, -50.1, 0.96, 1, 3.9, [-0.04, 0.05], 1), stand(-184, 13, 1, 0, 2.2, [0.05, 0.06], 1.08)]
+const STAND: readonly Stand[] = [...WAY_HOME, ...ROUND_HOME, ...ASIDE]
+/** Which point of the round is the nearest to there. */
+const near = (x: number, z: number): number => ROUND.points.reduce((m, p, i, all) => (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(all[m]![0] - x, all[m]![2] - z) ? i : m), 0)
+/** The stretch of the round along which that second row stands. */
+export const wayOut = (): readonly V3[] => { const [a, b] = [ROUND_HOME[0]!, ROUND_HOME.at(-1)!]; return ROUND.points.slice(near(a.x, a.z), near(b.x, b.z)) }
 /** The same without their size: low grass round each. (Not among the rocks: nothing is higher there, and at the foot of the snow it is brown.) */
 export const BESIDE: readonly (readonly [x: number, z: number])[] = STAND.filter(({ z }) => z > -285).map(({ x, z }) => [x, z])
 /** Where they come together at home, and the way that is open: a place says it with `yard.feast`. */
 export const gathersAt = (w: World): Spot => w.spots['yard.feast'] ?? w.spots['alp.feast'] ?? { at: [22, heightAt(w.land, 22, 82), 82], yaw: -Math.PI / 2 }
 /** The flat stone under one of them, half of it. */
 const STONE: V3 = [1.7, 0.5, 1.4]
-/** Ticks after the great bell at which the first one goes on, and from one to the next. */
-const FIRST = 300, EACH = 34
+/** Ticks after the great bell at which the first one goes on, and from one to the next. Where the way home comes to the round the others begin, westward, and both rows run on at the same time; the one in the yard is the last of its own. */
+const FIRST = 300, EACH = 36, FORK = 6, HASTE = 0.55
+/** Which of them it is in that order; and after all of them the one at home. */
+const TURN: readonly number[] = [...WAY_HOME.map((_, i) => i), ...ROUND_HOME.map((_, i) => FORK + HASTE * (i + 1)), ...ASIDE.map((_, i) => FORK + HASTE * (8.5 + 1.5 * i)), WAY_HOME.length]
 const between = (a: number, b: number, v: number): number => Math.max(0, Math.min(1, (v - a) / (b - a)))
 /** How far the wicks are turned up before the great bell has rung: at dusk somebody has gone round and lit them, and they burn low. Dark at alpenglow, and without a flame at night, they had been forgotten things (an art director, 2027-01-01). */
 const LOW = 0.62
@@ -43,7 +62,7 @@ function burns(s: State, i: number): number {
   // In the morning somebody has put them out, and at night they burn in any case.
   const e = told(s).eve, hour = told(s).hour ?? 0, dusk = LOW * between(0.645 + 0.03 * dice(i), 0.69, hour) + (1 - LOW) * between(0.8, 0.9, hour)
   // When the great bell has rung they flare up one after the other.
-  const on = Math.max(dusk, !e || !lit(s) || e.is === 'night' ? 0 : e.is === 'rings' ? between(0, 40, s.tick - e.tick - FIRST - i * EACH) : 1)
+  const on = Math.max(dusk, !e || !lit(s) || e.is === 'night' ? 0 : e.is === 'rings' ? between(0, 40, s.tick - e.tick - FIRST - TURN[i]! * EACH) : 1)
   return on * (0.93 + 0.05 * Math.sin(s.tick * 0.21 + i * 2.1) + 0.03 * Math.sin(s.tick * 0.53 + i))
 }
 
@@ -65,66 +84,41 @@ const lantern = (shape: Shape, plain: boolean) => (s: Sink): void => {
   const over = shape ? 1.78 : 0, [c, d] = [Math.cos(over), Math.sin(over)]
   tube(s, Array.from({ length: round + 1 }, (_, i) => { const a = (i / round) * Math.PI, [p, q] = [Math.cos(a), Math.sin(a)]; const w = 0.58 + 0.16 * Math.min(1, q * 2.2); return { o: [p * w, 2.56 + q * 1.38 * c, q * 1.38 * d], x: [p, q * c, q * d], z: [0, -d, c], rx: thick * 0.9, rz: thick * 0.9 } }), { c: TIN, stuff: ALP.iron, segs })
 }
-export const LANTERNS: readonly Prop[] = ([0, 1, 2] as const).map((shape) => ({ id: `alp.lantern.${shape}`, draw: lantern(shape, false), far: lantern(shape, true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TINS[0]!, segs: 8 }), floor: 'metal', seen: 420, lures: true }))
+export const LANTERNS: readonly Prop[] = ([0, 1, 2] as const).map((shape) => ({ id: `alp.lantern.${shape}`, draw: lantern(shape, false), far: lantern(shape, true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TINS[0]!, segs: 8 }), floor: 'metal', seen: 300, lures: true }))
 /** The box it stands in, from its middle, for whoever asks whether it hides him. */
 const HALF: V3 = [0.9, 1.75, 0.9]
 
 /** How thick a flame is at each part of its height: a drop that runs out into a point. And how bright: dark and red at the wick, where it drinks, and white from its middle on. */
 const thick = (y: number): number => 0.155 * Math.sin(Math.PI * Math.min(1, 0.06 + y * 1.25) ** 0.7) * (1 - y) ** 0.35 + 0.012 * (1 - y), white = (y: number): number => 0.42 + 0.58 * Math.min(1, y / 0.42) ** 1.3
 const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: number, far = 0): void => {
-  // (A tube has one colour from ring to ring: with five of them there had been a line across it, as on a bulb. Who is far away sees none.)
+  // (A tube has one colour from ring to ring: with five of them there had been a line across it, as on a bulb. Who is far away sees one colour: with a red foot and a yellow head it was a pill.)
   const lick = 0.06 * Math.sin(t * 7 + seed) + 0.03 * Math.sin(t * 13 + seed * 2), N = far > 45 ? 5 : far > 14 ? 14 : 36
-  tube(sink, Array.from({ length: N + 1 }, (_, i): Ring => { const y = i / N, h = white(y + 0.5 / N), r = thick(y) * k * much; return { o: [o[0] + lick * y * y * 1.3 * k, o[1] + y * 0.88 * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.4 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c: [5 * h * much, 3.75 * h * h * much, 1.05 * h ** 4 * much] } }), { c: [5, 3.6, 1], stuff: ALP.glow, segs: far > 45 ? 6 : 12 })
+  tube(sink, Array.from({ length: N + 1 }, (_, i): Ring => { const y = i / N, h = far > 45 ? 0.8 : white(y + 0.5 / N), r = thick(y) * k * much; return { o: [o[0] + lick * y * y * 1.3 * k, o[1] + y * 0.88 * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.4 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c: [5 * h * much, 3.75 * h * h * much, 1.05 * h ** 4 * much] } }), { c: [5, 3.6, 1], stuff: ALP.glow, segs: far > 45 ? 6 : 12 })
 }
 
-/** A glow-worm: a point that comes and goes, no larger than a grain: a stranger had seen green hexagons as large as his head (2026-12-31). `own`: which one it is, for it has a beat of its own; `size`: how many times as large. */
-function worm(sink: Sink, s: State, w: World, shot: Shot, px: number, pz: number, much: number, own: number, size = 1): void {
-  const q = (n: number): number => dice(own + n), glows = much * Math.max(0, Math.sin(s.tick * (0.012 + q(3) * 0.01) + q(4) * 6.3)) ** 0.6, r = 0.02 + q(5) * 0.012
-  if (glows < 0.08) return
-  const y0 = heightAt(w.land, px, pz)
-  if (y0 !== y0) return
-  const o: V3 = [px, y0 + 0.25 + q(6) * 0.5, pz], to = sub(shot.at, o), far = Math.hypot(...to), c: RGB = [1.3 * glows, 3.2 * glows, 0.6 * glows]
-  // Right before the lens it would be a lamp.
-  if (far < 9) return
-  // A point of light, turned to whoever looks.
-  const z = unit(to), x = unit(cross([0, 1, 0], z)), y = cross(z, x), wide = Math.max(r, far * 0.0016) * size
-  sink.quad(add(o, x, -wide), add(o, y, -wide), add(o, x, wide), add(o, y, wide), z, c, ALP.glow)
-}
-const WORMS = 190
-/** Between the lanterns, low in the grass. */
-function worms(sink: Sink, s: State, all: readonly V3[], w: World, shot: Shot): void {
-  const [x, , z] = s.ride.at
-  all.forEach((a, i) => {
-    const b = all[i + 1], much = burns(s, i)
-    if (!b || much < 0.05 || Math.min(Math.hypot(a[0] - x, a[2] - z), Math.hypot(b[0] - x, b[2] - z)) > 110) return
-    for (let k = 0; k < WORMS / all.length * 2; k++) {
-      const own = i * 97 + k * 7, u = dice(own + 1), side = (dice(own + 2) - 0.5) * 9, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
-      worm(sink, s, w, shot, a[0] + (b[0] - a[0]) * u + ((b[2] - a[2]) / l) * side, a[2] + (b[2] - a[2]) * u - ((b[0] - a[0]) / l) * side, much, own)
-    }
-  })
-}
-/** And under the spruces, where the moon does not get to: there they sit along both edges of the round, where the moss begins, closer than anywhere, and that is how one sees where the way goes (the lead, 2027-01-02). */
-const DIM = { from: [-152, -171], to: [-262, -143], wide: 5.4, each: 2.6, seen: 120 } as const
-const edges: { x: number; z: number; own: number }[] = []
-function alongTheWood(): typeof edges {
-  if (edges.length) return edges
-  const near = (x: number, z: number): number => ROUND.points.reduce((m, p, i, all) => (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(all[m]![0] - x, all[m]![2] - z) ? i : m), 0)
+/** Where glow-worms sit (worms.ts): a number of their own, and how many of them shine now, 0 to 1. Between the lanterns of one row low in the grass, as soon as the two burn; and under the spruces, where the moon does not get to, along both edges of the round, where the moss begins, closer than anywhere: that is how one
+ * sees where the way goes (the lead, 2027-01-02). */
+export interface Sitting { x: number; z: number; own: number; much(s: State): number }
+const BETWEEN = 5, DIM = { from: [-152, -171], to: [-262, -143], wide: 5.4, each: 2.6 } as const
+export function alongTheWay(): Sitting[] {
+  const out: Sitting[] = []
+  for (const [i, a] of STAND.entries()) {
+    const b = STAND[i + 1]
+    if (!b || ASIDE.includes(b) || i === WAY_HOME.length - 1) continue
+    const l = Math.hypot(b.x - a.x, b.z - a.z) || 1
+    for (let k = 0; k < BETWEEN; k++) { const own = i * 97 + k * 7, u = dice(own + 1), side = (dice(own + 2) - 0.5) * 9; out.push({ x: a.x + (b.x - a.x) * u + ((b.z - a.z) / l) * side, z: a.z + (b.z - a.z) * u - ((b.x - a.x) / l) * side, own, much: (s) => burns(s, i) }) }
+  }
   let gone = 0, own = 5000
   for (let i = near(...DIM.from); i < near(...DIM.to); i++) {
     const [a, b] = [ROUND.points[i]!, ROUND.points[i + 1]!], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
     for (; gone < l; gone += DIM.each) for (const k of [-1, 1]) {
       own += 11
-      const u = (gone + (dice(own + 8) - 0.5) * DIM.each) / l, out = (k * (DIM.wide + (dice(own + 9) - 0.3) * 1.5)) / l
-      if (dice(own + 10) < 0.8) edges.push({ x: a[0] + (b[0] - a[0]) * u - (b[2] - a[2]) * out, z: a[2] + (b[2] - a[2]) * u + (b[0] - a[0]) * out, own })
+      const u = (gone + (dice(own + 8) - 0.5) * DIM.each) / l, out_ = (k * (DIM.wide + (dice(own + 9) - 0.3) * 1.5)) / l
+      if (dice(own + 10) < 0.8) out.push({ x: a[0] + (b[0] - a[0]) * u - (b[2] - a[2]) * out_, z: a[2] + (b[2] - a[2]) * u + (b[0] - a[0]) * out_, own, much: (s) => smooth(((s.night ?? 0) - 0.3) / 0.4) })
     }
     gone -= l
   }
-  return edges
-}
-function wormsInTheWood(sink: Sink, s: State, w: World, shot: Shot): void {
-  const [x, , z] = s.ride.at, much = smooth(((s.night ?? 0) - 0.3) / 0.4)
-  if (!much || Math.hypot(x - (DIM.from[0] + DIM.to[0]) / 2, z - (DIM.from[1] + DIM.to[1]) / 2) > DIM.seen + 60) return
-  for (const e of alongTheWood()) if (Math.hypot(e.x - x, e.z - z) < DIM.seen) worm(sink, s, w, shot, e.x, e.z, much, e.own, 2.2)
+  return out
 }
 
 export function lanterns(site: Site): void {
@@ -149,8 +143,7 @@ export function lanterns(site: Site): void {
     step(me, _s, w) { me.home ??= gathersAt(w).at },
     lights: (me, s) => { const all = lights(s), k = burns(s, home) * (1 - flameAt(told(s).hour ?? 0)); return me.home && k > 0.02 ? [...all, shines(me.home, k * 1.1)] : all },
     lamps: (me, s) => { const all = lamps(s), k = burns(s, home) * flameAt(told(s).hour ?? 0); return me.home && k > 0.02 ? [...all, flameOf(add(me.home, [0, WICK[0] + 0.02, 0]), 1, k * 1.1, HOME_YAW)] : all },
-    draw(me, sink, s, shot, w) {
-      wormsInTheWood(sink, s, w, shot)
+    draw(me, sink, s, shot) {
       if (burns(s, 0) < 0.02 && !lit(s)) return
       const all = me.home ? [...at, me.home] : at, flames = me.home ? [...wicks, add(me.home, [0, WICK[0] + 0.02, 0])] : wicks
       const night = smooth(((s.night ?? 0) - 0.12) / 0.4)
@@ -163,7 +156,6 @@ export function lanterns(site: Site): void {
         const size = own * (1 + Math.max(0, far - 30) * (lit(s) ? 0.04 - 0.025 * night : 0.01))
         flame(sink, flames[i]!, size, k * (1 - 0.33 * night * smooth((far - 25) / 95)), s.tick / 60, i, far)
       })
-      worms(sink, s, all, w, shot)
     },
   }
   site.actor(actor)

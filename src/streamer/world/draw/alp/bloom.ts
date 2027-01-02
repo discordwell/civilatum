@@ -141,6 +141,8 @@ void main(){
   }
   // The heart of a young one is flat, that of an old one a cone.
   if(part==3.&&whose.w>0.) o.y*=mix(mix(.5,1.,smoothstep(.3,.45,aged(k.x))),1.4,fades);
+  // At night all of them are half shut, each as far as it likes, but those that have had their time.
+  if(moonlight>0.) fold_=mix(max(fold_,whose.w*moonlight*mix(.5,.95,fract(k.x*3.37+k.w*5.19))),fold_,fades);
   if(pos.w>1.5&&past_>0.&&fold_!=0.){
     vec2 e=o.xz/l_;
     // (One side of it is ahead of the other, or it is a shuttlecock.)
@@ -186,6 +188,7 @@ void main(){
   float sun=through*sunbeam(P+vec3(0.,.06,0.),vec3(0.,1.,0.)), side_, calm=quiet(P,side_);
   // It lies in the same patches as the grass it stands in, and behind him in the same quiet; a flower less than an ear, for it is there to be seen.
   sun*=mix(mix(1.,patchy(patched(at,gusts(at),d)),whose.x<.5?.35:.9),whose.x<.5?.72:.26,calm);
+  if(discNight.w>.02) sun*=1.-GRASS_DUSK*.6*afterglow-moonlight*(1.-GRASS_MOON.w);
   P_m=vec4(P,part);
   N_t=vec4(N,tint.a);
   // No two of a field are alike, and those that stand lower stand in the shade of the others: one even colour had been a cloth.
@@ -331,10 +334,12 @@ void main(){
     vec3 blue=pale*vec3(.61,.84,1.23);
     if(petal_) blue+=lit.r*vec3(.064,.004,.007);
     // White is the lightest thing there is in a meadow, by the moon too: as grey as the grass it had been cut from the same tin.
-    if(petal_) blue*=1.+.75*smoothstep(.5,.75,min(l.r,min(l.g,l.b))/max(max(l.r,max(l.g,l.b)),.001));
-    // (A daisy has a yellow heart at night as well, or it is a grating.)
-    lit=mix(lit,blue,moonlight*(1.-.7*colours_)*(m==3.?.6:1.));
+    if(petal_) blue*=1.+.5*smoothstep(.5,.75,min(l.r,min(l.g,l.b))/max(max(l.r,max(l.g,l.b)),.001));
+    // (A daisy has a yellow heart by the moon too: grey to the heart they had been cut out of tin.)
+    if(m==3.) blue=mix(blue,bright(lit)*vec3(1.3,1.,.46),.85);
+    lit=mix(lit,blue,moonlight*(1.-.7*colours_));
   }
-  if(lamps_>0.) lit+=lanterned(own,through,n)*(.4+.6*C_a.a);
+  // (And the blue of the moon goes from it there, as from the grass: what is blue itself had stayed cold in the middle of the gold.)
+  if(lamps_>0.) lit=lit*(1.-.65*colours_*moonlight)+lanterned(own,through,n)*(.4+.6*C_a.a);
   color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`

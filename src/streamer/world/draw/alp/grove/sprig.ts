@@ -190,7 +190,10 @@ void main(){
     if(!front_) c=mix(c,mix(c,vec3(bright(c))*vec3(.9,.98,1.02),.6)*.85,1.-back_);
     vec3 here_=back_<1.?hazy((seeps(lin(c),n,front_,sun,r,v)+softlit(lin(c),n,way,sun,r,mix(.16,.62,v*v))+lamplight(lin(c),P,n))*underHim(P),far,way,P.y):vec3(0.);
     here_+=west_*(lin(c)*.9+.02+.13*v*v*step(thin,12.))*(1.-back_);
-    color=vec4(packed(back_>0.?mix(here_,crowned(c*1.17,n,P,way,far,px,.36+.5*v)+west_*(lin(c)*.9+.02+.13*v*v*step(thin,12.)),back_):here_),SOLID);
+    vec3 fir_=back_>0.?mix(here_,crowned(c*1.17,n,P,way,far,px,.36+.5*v)+west_*(lin(c)*.9+.02+.13*v*v*step(thin,12.)),back_):here_;
+    // (By the moon a fir is blue as all the wood is: as green as by day it had been lit from somewhere else, an art director, 2027-01-02.)
+    if(moonlight>0.) fir_=mix(fir_,bright(fir_)*vec3(.82,.97,1.2),.85*moonlight*(1.-.8*colours_));
+    color=vec4(packed(fir_),SOLID);
     return;
   }
 #ifndef WHOLE

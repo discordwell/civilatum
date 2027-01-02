@@ -2,8 +2,9 @@ import { atIn, hex, turned, WORLD, type Frame, type Sink } from '../../../../dea
 import { hash, hills, mix, rise } from '../../../land/noise'
 import { say } from '../../../ride'
 import { STUFF, type Actor, type Prop, type RGB, type Site } from '../../../types'
+import { hung } from '../../hung'
 import { ALP } from '../../stuff'
-import { lathe, skin } from '../yard/form'
+import { cord, flowing, lathe, skin } from '../yard/form'
 import { beside, clamp, HOLE, HOLLOW, sub, type V3 } from './plan'
 
 // A little owl, as they live in old apple trees: in the hole over the hollow, asleep, for it is day. She has a flat head and a very stern face. Whoever goes round the trunk under her goes past her three times, and her head goes with him; her eyes stay shut. If he
@@ -67,6 +68,8 @@ function eye(s: Sink, f: Frame, k: number, open: number): void {
 }
 const mul3 = (p: V3, k: number): V3 => [p[0] * k, p[1] * k, p[2] * k]
 
+/** Where that lantern hangs: how high over the floor of the hollow, which way from its middle, and how far. */
+const LAMP = [6.3, 186, 1.2] as const
 export function lives(site: Site): void {
   site.actor(owl)
   // Where the dormouse wants to be: in the hollow, on the moss.
@@ -77,5 +80,9 @@ export function lives(site: Site): void {
     for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.5 + 0.52 * Math.sqrt(i) * 0.9, x = home[0] + Math.cos(a) * r, z = home[2] + Math.sin(a) * r, k = 0.75 + 0.35 * hash(i, 1); skin(s, 14, 7, (u, v) => { const w = u * Math.PI * 2, b = v * Math.PI * 0.5; return [x + Math.cos(w) * Math.sin(b) * k * (1 + 0.1 * Math.sin(w * 3 + i)), site.land(x, z) - 0.12 + Math.cos(b) * 0.42 * k, z + Math.sin(w) * Math.sin(b) * k] }, { c: (u, v) => mul3([0.27, 0.36, 0.12], 0.8 + 0.3 * hash(Math.floor(u * 14) + i, Math.floor(v * 7))), stuff: ALP.moss, flip: true }) }
     for (let i = 0; i < 4; i++) { const a = 1 + i * 1.3, x = home[0] + Math.cos(a) * 2, z = home[2] + Math.sin(a) * 1.7; lathe(s, [x, site.land(x, z) + 0.1, z], [Math.cos(a * 3), 0.5, Math.sin(a * 3)], [[-0.12, 0.02], [-0.08, 0.13], [0.04, 0.17], [0.14, 0.14], [0.12, 0.09], [0, 0.03]], hex(0x7a5836), ALP.shell, { segs: 12 }) }
   }, { seen: 60 })
+  // Somebody has hung a lantern under the ceiling of the hollow, over whoever sleeps there: from dusk on its lips are warm and its back is dark, and one sees from the path that somebody is at home. Without it the dormouse was lemon yellow in a black hole, and nothing was there to say why (two art directors, 2027-01-02).
+  const hook = beside(...LAMP), door = beside(0, HOLLOW.round, 3.2)
+  site.draw((s) => cord(s, flowing([beside(LAMP[0] + 0.7, LAMP[1], LAMP[2] - 0.1), beside(LAMP[0] + 0.35, LAMP[1], LAMP[2] + 0.08), hook], 3), 0.07, [0.13, 0.12, 0.115], ALP.iron, 6), { seen: 60 })
+  hung(site, { id: 'tree.lamp', at: hook, pool: [door[0], site.land(door[0], door[2]), door[2]], r: 7, wick: 0.7 })
   site.spot('hollow', ...((p: V3): [number, number] => [p[0], p[2]])(beside(0, HOLLOW.round, 11)), LOOKS + Math.PI)
 }

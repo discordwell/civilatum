@@ -1,5 +1,7 @@
 import { add, type V3 } from '../../deadwatch/ending/mesh'
+import type { Worm } from '../alp/worms'
 import { DANCE, GNATS } from './alp/gnats'
+import { MOST_WORMS } from './alp/lamps'
 import { SHAFT } from './alp/shaft'
 import type { View } from './eye'
 import { whole, type GL, type Pass } from './gpu'
@@ -22,6 +24,11 @@ uniform vec3 right, up, mid;
 layout(location=0) in float nth;
 out vec2 U;
 out vec4 C;
+flat out float orb_; // 0: no glow-worm; 1: one, and 2 the glow round it
+#if AS_ALP
+uniform vec4 worms[${MOST_WORMS}]; // where each is, and how bright; and its size, 0 to 2, in whole numbers
+uniform int wormy, glowing; // how many of them there are; 0: they themselves are drawn, 1: what glows round them, and all the rest
+#endif
 ${COMMON}
 ${WIND}
 #if AS_ALP
@@ -30,7 +37,24 @@ ${SHAFT}
 #endif
 vec3 roll(float n){ return fract(sin(vec3(n*12.9898,n*78.233,n*37.719))*43758.5453); }
 void main(){
-  float id=float(gl_InstanceID);
+  int i=int(nth+.5), me=gl_InstanceID;
+  orb_=0.;
+#if AS_ALP
+  if(me<wormy){
+    // A round light with a glow about it, of one of three sizes, and the glow is a third of a wheel: never less than a pixel and a half, and a little before what it sits on, or the grass cuts it off.
+    vec4 w=worms[me];
+    float large=floor(w.w), glows=w.w-large;
+    vec3 to=eye-w.xyz;
+    float far_=max(length(to),.1), wide_=glowing>0?.4+.2*large:max(.03+.016*large,1.5*DRAWN*far_)*1.3;
+    orb_=1.+float(glowing);
+    U=(vec2(float((i<<1)&2),float(i&2))*2.-1.)*1.5;
+    C=vec4(vec3(1.6,3.1,.42)*(glowing>0?1.:2.2)*(.5+glows),glows);
+    gl_Position=vp*vec4(w.xyz+to/far_*min(.5,far_*.1)*float(glowing)+(right*U.x+up*U.y)*wide_,1.);
+    return;
+  }
+  me-=wormy;
+#endif
+  float id=float(me);
   vec3 r=roll(id+1.), s=roll(id+901.);
   float t=time*keyWind.w;
   // It drifts with the wind, and each has a dance of its own.
@@ -66,19 +90,14 @@ void main(){
   // And none is smaller than a pixel and a half: it is weaker instead.
   float least=1.5*DRAWN*far;
   seen*=min(1.,size*size/(least*least)); size=max(size,least);
-  // At night some of them are glow-worms.
+  // At night some of them are glow-worms. (On the alp those are somebody: alp/worms.ts.)
 #if AS_ALP
-  float WORMS_=.93-.04*moonlight;
+  const float worm=0.;
 #else
-  const float WORMS_=.93;
-#endif
-  float worm=discNight.w*step(WORMS_,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));
-#if AS_ALP
-  worm*=smoothstep(4.,16.,alpEdge(p.xz,along_))*float(!gnat);
+  float worm=discNight.w*step(.93,s.y)*smoothstep(.2,.9,sin(time*(.6+s.x)+r.z*9.));
 #endif
   C=vec4(mix(glow*vec3(1.,.93,.7)*2.2,vec3(2.2,3.6,.7)*2.,step(.01,worm)),clamp(seen+worm,0.,1.));
   size*=1.+worm*1.6;
-  int i=int(nth+.5);
   U=vec2(float((i<<1)&2),float(i&2))*2.-1.;
   gl_Position=C.a<.01?vec4(2.,2.,2.,1.):vp*vec4(p+(right*U.x+up*U.y)*size*vec3(1.),1.);
 }`
@@ -86,18 +105,28 @@ export const MOTE_FRAGMENT = `
 ${AIR}
 in vec2 U;
 in vec4 C;
+flat in float orb_;
 out vec4 color;
 ${COMMON}
 void main(){
   float r=dot(U,U), a=C.a*exp(-r*3.2);
+#if AS_ALP
+  if(orb_>1.5) a=C.a*.13*exp(-r*3.4)*max(1.-r*.45,0.);
+  else if(orb_>.5){ a=min(C.a*3.,1.)*(1.-smoothstep(.55,1.,sqrt(r))); if(a<.25) discard; }
+#endif
   if(a<.01) discard;
   color=vec4(packed(C.rgb),a);
 }`
 
-/** `swarm`: the gnats of the alp (alp/gnats.ts): where, and how much of them. */
-export function drawMotes(gl: GL, p: Pass, view: View, cost: Counted, swarm?: readonly [number, number, number, number]): void {
-  const many = MANY + (swarm?.[3] ? GNATS : 0)
-  if (swarm) gl.uniform4f(p.at('swarm'), ...swarm)
+/** `swarm`: the gnats of the alp (alp/gnats.ts): where, and how much of them. `worms`: its glow-worms. `dust`: all the rest too, and not they alone. */
+export function drawMotes(gl: GL, p: Pass, view: View, cost: Counted, swarm?: readonly [number, number, number, number], worms: readonly Worm[] = [], dust = true): void {
+  const many = (dust ? MANY + (swarm?.[3] ? GNATS : 0) : 0) + worms.length
+  if (swarm) {
+    gl.uniform4f(p.at('swarm'), ...swarm)
+    p.int('wormy', worms.length)
+    if (worms.length) gl.uniform4fv(p.at('worms'), worms.flatMap(({ at, glows, size }) => [...at, size + Math.min(0.999, glows)]))
+    p.int('glowing', 1)
+  }
   const mid: V3 = add(view.at, view.ahead, BOX * 0.42)
   gl.uniform3f(p.at('right'), ...view.right)
   gl.uniform3f(p.at('up'), ...view.up)
@@ -105,10 +134,16 @@ export function drawMotes(gl: GL, p: Pass, view: View, cost: Counted, swarm?: re
   whole(gl)
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+  // They themselves write down how far off they are. The lens asks that of each point (film.ts), and before a far wood it had made a hexagon of one that sat right beside him (two art directors, 2027-01-02).
+  if (worms.length) {
+    p.int('glowing', 0)
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, worms.length)
+    p.int('glowing', 1)
+  }
   gl.depthMask(false)
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, many)
   gl.depthMask(true)
   gl.disable(gl.BLEND)
-  cost.triangles += many
-  cost.calls++
+  cost.triangles += many + worms.length
+  cost.calls += worms.length ? 2 : 1
 }

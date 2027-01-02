@@ -7,6 +7,7 @@ import { rays } from '../lens'
 import type { Part } from '../rims'
 import { SLOTS } from '../slots'
 import { alpAir } from './block'
+import { shinesOn, wormsOf } from '../../alp/worms'
 import { swarmAt } from './gnats'
 import { heaps } from './heaps'
 import { peaks } from './peaks'
@@ -79,7 +80,7 @@ export function alpine(gl: GL) {
       stood.tick = tick
       return 0.34 + 0.36 * stood.much * stood.much * (3 - 2 * stood.much)
     },
-    swarm: swarmAt,
+    swarm: swarmAt, worms: wormsOf, shines: shinesOn,
     dispose(): void { for (const p of [air, around, clouds, high, heap]) p.dispose() },
   }
 }

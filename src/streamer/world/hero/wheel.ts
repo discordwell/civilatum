@@ -36,7 +36,7 @@ import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
 import { gives, groundIn } from './rolls'
 import { snowOn, standsIn } from './snowed'
-import { turnsOut } from './soles'
+import { freesChin, turnsOut } from './soles'
 import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
@@ -274,9 +274,12 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   posed(p, s)
   turnsSlowly(m, s, p)
   levels(p, upright, foot)
-  if (level && !r.air && !steps) turnsOut(p)
   const mine = size * grown(s)
   const his = scale(foot, mine)
+  if (level && !r.air && !steps) {
+    turnsOut(p)
+    freesChin(m, s, p, his, shot.at)
+  }
   if (planted) p.hands = [0, 1].map((i) => mix3(p.hands[i]!, relative(bodyOf(his, p), atIn(his, planted.paws[i]!)), planted.u)) as Pose['hands']
   // First where they should be, then on their way there: neither lies before his face.
   const acts = !!s.act && !over(s.act, s.tick), free = !acts && !planted
