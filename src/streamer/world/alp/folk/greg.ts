@@ -277,7 +277,7 @@ export function layGreg(site: Site, g: Lies): void {
     id: 'greg.back', pull: 3.2,
     points: [...[-58, -46, -36].map((a) => ground(a, crest(a)[1])), ...RIBBON.filter((_, i) => i % 5 === 0).map(([p]) => on(p)), ...[-7, -3, 0.5, 3].map((x) => on([x, topAt(x), 0]))],
   })
-  bell(site, { id: ID, at: hookOf(g, { cast: {}, tick: 0 } as unknown as State).at, note: 9, size: BELL, on: (s) => hookOf(g, s), by: () => on(STRAP_AT) })
+  bell(site, { id: ID, at: hookOf(g, { cast: {}, tick: 0 } as unknown as State).at, note: 9, size: BELL, rained: true, on: (s) => hookOf(g, s), by: () => on(STRAP_AT) })
   // Whoever falls off him, or beside him: a cut, to outside and below, with all of the ox behind him. Going over softly the lens had flown through his neck and through his bell for a second (the lead, 2027-01-01).
   site.lens({
     id: 'greg.fell', at: on([3, 11, 0]), half: [26, 17, 26], blend: 0,

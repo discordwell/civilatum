@@ -338,7 +338,7 @@ const strap: S[] = [
 
 export const GREG = figure({
   id: 'greg', cell: 0.56, reach: 24, easy: 1.7, stays: true, alp: true, deep: 7, bones: REST,
-  paints: { hide: 0x874e2c, dark: 0x5c2f1c, blaze: 0xf0e4cf, cream: 0xc9a57a, nose: 0x9c6258, horn: 0xe2d2ab, tip: 0x3a3028, brass: 0xb98d38, leather: 0x6d4022, iris: 0x96602c },
+  paints: { hide: 0x874e2c, dark: 0x5c2f1c, blaze: 0xf0e4cf, cream: 0xc9a57a, nose: 0x9c6258, horn: 0xe2d2ab, tip: 0x3a3028, brass: 0x95693a, leather: 0x6d4022, iris: 0x96602c },
   skins: [
     {
       stuff: 'hide', paint: ['hide', 'cream'], bone: 'body', soft: 1.6, lumps: trunk, rough: ribs,

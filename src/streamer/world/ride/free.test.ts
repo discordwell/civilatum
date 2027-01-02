@@ -66,3 +66,19 @@ it('stays over him who lies on something high, and does not go down to the groun
   expect(lies).toBeGreaterThan(30)
   expect(under).toBe(0)
 })
+
+// After every deep fall it stayed right over him, and the last one saw of it was a helmet from above (2027-01-02).
+it('comes down beside him after a deep fall, and sees his face and not his helmet', () => {
+  const w = buildNow({ ...park, id: 'cliff', half: 90, sea: null, land: () => 0, paint: () => ({ floor: 'grass' }), places: [], roads: [], waters: [], level: { grass: () => 0 }, start: { at: [-30, 24, 0], yaw: 0 }, build: (site: Site) => site.draw((o) => box(o, { ...WORLD, o: [-30, 12, 0] }, [30, 12, 8], [1, 1, 1]), { solid: true }) } as MapDef)
+  const s = create(w, { seed: 1, ride: 'wheel', at: { at: [-14, 24, 0], yaw: 0 } })
+  let last: { beside: number; over: number } | null = null
+  for (let t = 1; t < 900; t++) {
+    step(w, s, { drive: s.fall ? 0 : 1 })
+    const e = eyeOf(w, s), f = s.fall
+    if (f && s.tick >= f.still + 30 && s.tick < f.up) last = { beside: Math.hypot(e.at[0] - f.him.at[0], e.at[2] - f.him.at[2]), over: e.at[1] - f.him.at[1] }
+    if (last && !f) break
+  }
+  expect(last).toBeTruthy()
+  expect(last!.beside).toBeGreaterThan(4)
+  expect(last!.over).toBeLessThan(3)
+})

@@ -1,6 +1,6 @@
 // Which way each thing on the alp runs: metres along it and across it, for every corner. Grain runs along a beam whichever way it is laid, and rings are on its end. Nobody has to say so: it is read off the shape itself, as
 // box(), tube(), ball() and stamp() of the drawing tools put it down, before the map cuts it into squares (land/blocks.ts).
-import { dice, FLOATS } from '../../../deadwatch/ending/mesh'
+import { dice, FLOATS, unit } from '../../../deadwatch/ending/mesh'
 import { STEP } from '../gpu'
 import { ALP } from '../../alp/stuff'
 
@@ -18,6 +18,12 @@ export const LAID = 5
 export type Lays = Int16Array
 
 const HERE = Object.values(ALP).filter((n) => n !== ALP.grown), FROM = Math.min(...HERE), TO = Math.max(...HERE)
+/** Of a tree, and cut along it or across: each side of such a piece has a number of its own beside that of the piece, for its knots lie elsewhere, and yet all of them are of one tree (look.ts, `heartOf`). */
+const SAWN: readonly number[] = [ALP.beam, ALP.board, ALP.cut, ALP.shingle]
+/** So many pieces are told apart; and the two in one number, -126 to 125. look.ts takes them apart again. */
+const PIECES = 63
+export const sideOf = (piece: number, side: number): number => piece * 4 + side - 126
+export const pieceOf = (own: number): number => Math.floor((own + 126) / 4)
 /** These lie in courses, one below the other, and not along the thing. */
 const LAID_DOWN: readonly number[] = [ALP.wall, ALP.shingle]
 /** Metres after which the way along starts again: every tile fits into it (tiles.ts). */
@@ -48,7 +54,7 @@ export function* axes(d: Float32Array, n: number): Generator<void, Lays, void> {
     out[k + 3] = short(wide) || Math.sign(wide)
     out[k + 4] = own
   }
-  const number = (i: number): number => Math.round((dice(v(i, 0) * 1.7 + v(i, 1) * 3.1 + v(i, 2) * 5.3) * 2 - 1) * 127)
+  const number = (i: number): number => { const d = dice(v(i, 0) * 1.7 + v(i, 1) * 3.1 + v(i, 2) * 5.3); return SAWN.includes(stuff(i)) ? sideOf(Math.min(PIECES - 1, Math.floor(d * PIECES)), 0) : Math.round((d * 2 - 1) * 127) }
   const isQuad = (i: number): boolean => i + 5 < corners && same(i, i + 3) && same(i + 2, i + 4) && stuff(i) === stuff(i + 5)
   const isFlat = (i: number): boolean => { for (let k = 1; k < 6; k++) if (!looks(i, i + k)) return false; return true }
   const against = (i: number, j: number): boolean => Math.abs(v(i, 3) + v(j, 3)) + Math.abs(v(i, 4) + v(j, 4)) + Math.abs(v(i, 5) + v(j, 5)) < 1e-3
@@ -73,14 +79,38 @@ export function* axes(d: Float32Array, n: number): Generator<void, Lays, void> {
         const l = Math.abs(v(c, 3) * ax[k]![0] + v(c, 4) * ax[k]![1] + v(c, 5) * ax[k]![2])
         if (l > most) [most, side] = [l, k]
       }
-      const other = [0, 1, 2].find((k) => k !== side && k !== grain)!
+      const other = [0, 1, 2].find((k) => k !== side && k !== grain)!, which = SAWN.includes(stuff(c)) && side !== grain ? (other < side ? 2 : 0) + +(v(c, 3) * ax[side]![0] + v(c, 4) * ax[side]![1] + v(c, 5) * ax[side]![2] < 0) : 0
       for (let e = c; e < c + 3; e++) {
         // Each side has a stretch of the tree of its own.
         if (side === grain) put(e, on(e, (grain + 1) % 3), on(e, (grain + 2) % 3), -size[(grain + 1) % 3]!, size[(grain + 2) % 3]!, own)
-        else put(e, on(e, grain) + size[grain]! / 2, on(e, other) + size[other]! / 2, size[grain]!, size[other]!, own)
+        else put(e, on(e, grain) + size[grain]! / 2, on(e, other) + size[other]! / 2, size[grain]!, size[other]!, own + which)
       }
     }
     return all
+  }
+
+  /** A piece that somebody has squared, by the strips of one ring round it, each from corner to corner: to which of its four sides each of them belongs, from where to where across that it goes, and how wide that side is. What the axe has taken
+   * off an edge belongs to the wider of the two it lies between. Null: it is round. */
+  const hewn = (strips: readonly (readonly [from: number, to: number])[]): { side: number; from: number; to: number; wide: number }[] | null => {
+    const n = strips.length, ways = strips.map(([a, b]) => unit([v(b, 0) - v(a, 0), v(b, 1) - v(a, 1), v(b, 2) - v(a, 2)])), long = strips.map(([a, b]) => far(a, b))
+    const goesOn = (k: number): boolean => { const a = ways[k]!, b = ways[(k + 1) % n]!; return a[0] * b[0] + a[1] * b[1] + a[2] * b[2] > 0.9 }
+    const first = [...ways.keys()].find((k) => !goesOn((k + n - 1) % n))
+    if (first === undefined) return null
+    let all: { strips: number[]; long: number }[] = []
+    for (let i = 0; i < n; i++) {
+      const k = (first + i) % n
+      if (i && goesOn((k + n - 1) % n)) { all.at(-1)!.strips.push(k); all.at(-1)!.long += long[k]! } else all.push({ strips: [k], long: long[k]! })
+    }
+    while (all.length > 4) {
+      const i = all.reduce((best, a, k) => (a.long < all[best]!.long ? k : best), 0), m = all.length, [before, after] = [all[(i + m - 1) % m]!, all[(i + 1) % m]!], it = all[i]!, to = before.long >= after.long ? before : after
+      if (it.long > 0.6 * to.long) return null
+      to.strips = to === before ? [...before.strips, ...it.strips] : [...it.strips, ...after.strips]
+      to.long += it.long
+      all = all.filter((a) => a !== it)
+    }
+    const out: { side: number; from: number; to: number; wide: number }[] = []
+    for (const [side, { strips: some, long: wide }] of all.entries()) { let from = 0; for (const k of some) { out[k] = { side, from, to: from + long[k]!, wide }; from += long[k]! } }
+    return out
   }
 
   /**
@@ -126,7 +156,7 @@ export function* axes(d: Float32Array, n: number): Generator<void, Lays, void> {
     // How far round each of its corners is, as a share of the whole: hewn timber has many of them at its edges and few on its sides.
     const like = girth.indexOf(wide), share = [0]
     for (let k = 0; k < round; k++) share.push(share[k]! + (like < 0 ? 1 : beside(like, k)))
-    const whole = share[round]! || 1, most = Math.min(high, 127), least = Math.min(wide, 127)
+    const whole = share[round]! || 1, most = Math.min(high, 127), least = Math.min(wide, 127), sides = closed && like >= 0 && SAWN.includes(stuff(i)) ? hewn(Array.from({ length: round }, (_, k) => (like < rows ? [quad(like, k), quad(like, k) + next] : [quad(rows - 1, k) + up, quad(rows - 1, k) + 2]))) : null
     const lay = (c: number, across: number, along: number): void => {
       // Of courses: how far along them, and how far down.
       if (laid) over ? put(c, along, flips ? -across : across, most, -least, own) : put(c, across, flips ? -along : along, least, -most, own)
@@ -140,6 +170,11 @@ export function* axes(d: Float32Array, n: number): Generator<void, Lays, void> {
       for (let k = 0; k < round; k++) {
         // The same share of the way round on every ring: no twist where it is thicker, and one seam from end to end.
         const q = quad(r, k), left = (share[k]! / whole) * wide, right = (share[k + 1]! / whole) * wide
+        if (sides) {
+          const { side, from, to, wide: w } = sides[k]!
+          for (const [c, a, l] of [[q, from, at], [q + 2, to, after], [q + 3, from, at], [q + 4, to, after], [q + next, to, at], [q + up, from, after]] as const) put(c, l, a, most, w, own + side)
+          continue
+        }
         lay(q, left, at), lay(q + 2, right, after), lay(q + 3, left, at), lay(q + 4, right, after)
         lay(q + next, right, at), lay(q + up, left, after)
       }
@@ -149,20 +184,40 @@ export function* axes(d: Float32Array, n: number): Generator<void, Lays, void> {
     return capped(end, own) - i
   }
 
+  /** The way its longest edge goes, of an end that is no round one: a fan whose edges come much nearer to its middle than its corners do. */
+  const longest = (i: number, to: number): Vec | null => {
+    const mid: Vec = [0, 0, 0], corner = (c: number, k: number): number => c + 1 + k
+    for (let c = i; c < to; c += 3) for (let a = 0; a < 3; a++) mid[a]! += ((v(corner(c, 0), a) + v(corner(c, 1), a)) / 2 - v(i, a)) * (3 / (to - i))
+    const from = (x: number, y: number, z: number): number => Math.hypot(x - v(i, 0) - mid[0], y - v(i, 1) - mid[1], z - v(i, 2) - mid[2])
+    let [near, out_, best, most]: [number, number, Vec | null, number] = [Infinity, 0, null, 0]
+    for (let c = i; c < to; c += 3) {
+      const [a, b] = [corner(c, 0), corner(c, 1)], l = far(a, b)
+      near = Math.min(near, from((v(a, 0) + v(b, 0)) / 2, (v(a, 1) + v(b, 1)) / 2, (v(a, 2) + v(b, 2)) / 2))
+      out_ = Math.max(out_, from(v(a, 0), v(a, 1), v(a, 2)))
+      if (l > most) [most, best] = [l, [v(b, 0) - v(a, 0), v(b, 1) - v(a, 1), v(b, 2) - v(a, 2)]]
+    }
+    return near < 0.84 * out_ ? best : null
+  }
+
   /** The lids of what is round: fans of triangles round one middle. Where they end. */
   const capped = (i: number, own: number): number => {
     for (let lid = 0; lid < 2; lid++) {
       let to = i
       while (to + 2 < corners && same(to, i) && looks(to, i) && looks(to + 1, i) && looks(to + 2, i) && stuff(to) === stuff(i)) to += 3
       if (to - i < 9) return i
-      const normal: Vec = [v(i, 3), v(i, 4), v(i, 5)], flat = Math.abs(normal[1]) > 0.9
-      const x: Vec = flat ? [1, 0, 0] : [normal[2], 0, -normal[0]], l = Math.hypot(...x) || 1
+      const normal: Vec = [v(i, 3), v(i, 4), v(i, 5)], flat = Math.abs(normal[1]) > 0.9, squared = SAWN.includes(stuff(i)) ? longest(i, to) : null
+      const x: Vec = squared ?? (flat ? [1, 0, 0] : [normal[2], 0, -normal[0]]), l = Math.hypot(...x) || 1
       const y: Vec = [normal[1] * x[2] - normal[2] * x[1], normal[2] * x[0] - normal[0] * x[2], normal[0] * x[1] - normal[1] * x[0]]
       let r = 0
       for (let c = i; c < to; c++) r = Math.max(r, far(c, i))
       for (let c = i; c < to; c++) {
         const on = (a: Vec): number => ((v(c, 0) - v(i, 0)) * a[0] + (v(c, 1) - v(i, 1)) * a[1] + (v(c, 2) - v(i, 2)) * a[2]) / l
         put(c, on(x), on(y), -r * 2, r * 2, own)
+      }
+      if (squared) {
+        // An end that is as high and as wide as the piece, seen from its middle, wherever its fan begins. (Never quite as high as wide: then it would be round.)
+        const [p, q] = [x, y].map((a) => { let [low, high] = [Infinity, -Infinity]; for (let c = i; c < to; c++) { const d = ((v(c, 0) - v(i, 0)) * a[0] + (v(c, 1) - v(i, 1)) * a[1] + (v(c, 2) - v(i, 2)) * a[2]) / l; [low, high] = [Math.min(low, d), Math.max(high, d)] } return { mid: (low + high) / 2, size: high - low } }) as [{ mid: number; size: number }, { mid: number; size: number }]
+        for (let c = i; c < to; c++) put(c, out[c * LAID]! / STEP - p.mid, out[c * LAID + 1]! / STEP - q.mid, -p.size, Math.abs(p.size - q.size) < 0.03 ? p.size + 0.03 : q.size, own)
       }
       i = to
     }

@@ -1,3 +1,4 @@
+import { before } from '../../before'
 import { add, cross, dice, lerp, mix3, smooth, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { wears } from '../../../hero/worn'
@@ -52,7 +53,8 @@ export function answers(site: Site, lies: Lies): void {
       if (land && land.tick === s.tick && land.kind === 'land' && (deep > 0.15 || (on && on.floor === 'cloth' && Math.hypot(x - GREG.at[0], z - GREG.at[2]) > 26))) for (let i = 0; i < 4; i++) throws(me, s, add([x, y + 0.4, z], [Math.cos(i * 1.6), 0, Math.sin(i * 1.6)]), [Math.cos(i * 1.6) * 3.4, 5 + i, Math.sin(i * 1.6) * 3.4], 1)
       if (falls > 40) me.much = 0
     },
-    draw(me, sink, s) {
+    draw(me, sink, s, shot) {
+      const there = before(shot, s)
       for (const [n, f] of me.flies.entries()) {
         const t = (s.tick - f.tick) / 60
         if (t > LASTS) continue
@@ -60,7 +62,7 @@ export function answers(site: Site, lies: Lies): void {
         for (let i = 0; i < Math.round(26 * f.much) + 5; i++) {
           const q = f.tick * 0.37 + i * 7.7 + n, own: V3 = [(dice(q) - 0.5) * 5.5, dice(q + 1) * 3.4, (dice(q + 2) - 0.5) * 5.5], fall = (0.9 + 0.9 * dice(q + 3)) * t * t * 0.9, sway = 0.35 * Math.sin(t * (3 + 2 * dice(q + 4)) + q)
           const o: V3 = [f.at[0] + (f.v[0] + own[0]) * drag + sway + 0.5 * t, Math.max(ground, f.at[1] + (f.v[1] + own[1]) * drag - fall), f.at[2] + (f.v[2] + own[2]) * drag + 0.3 * t], a = q + t * (2 + 5 * dice(q + 5)), b = t * 3 * (dice(q + 6) - 0.5) + q * 2
-          straw(sink, o, [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)], (0.5 + 1 * dice(q + 7)) * smooth((LASTS - t) * 2.2), 0.034, blade(q))
+          straw(sink, o, [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)], (0.5 + 1 * dice(q + 7)) * smooth((LASTS - t) * 2.2) * there(o), 0.034, blade(q))
         }
         // The dust of it, with the sun in it.
         if (t < 1.6) soft({ at: [f.at[0] + f.v[0] * drag * 0.6, f.at[1] + 0.6 + f.v[1] * drag * 0.35, f.at[2] + f.v[2] * drag * 0.6], size: 0.7 + 1.5 * t, tint: [0.72, 0.64, 0.42], thick: 0.16 * f.much * (1 - t / 1.6), odd: (n * 0.31) % 1 })
