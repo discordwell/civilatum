@@ -16,7 +16,7 @@ vec3 earthLight(vec3 even, vec3 n, vec4 r, float brown, float open_){
   vec3 sky=dome(n)*r.a+r.rgb;
   // (The moon has a light of its own, and by that nobody sees a colour: lamps.ts.)
   float day=1.-moonlight, b=max(bright(sky),1e-4);
-  // Most of what gets down there has come off other earth, in the colour of the hour, and a third of it at the most is blue.
+  // A good part of what gets down there has come off other earth, in the colour of the hour.
   sky=mix(sky,b*mix(vec3(1.),glow/max(bright(glow),1e-4),.85),.38*brown*day);
   // An eye that looks into a shade gets used to it: below this it is no longer as dark as it is.
   sky*=mix(1.,max(1.,mix(1.,(.38+.12*bright(glow))*max(open_,1.)/(film.x*b),.8)),day*min(open_,1.));
