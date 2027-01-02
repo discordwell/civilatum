@@ -78,7 +78,7 @@ it('on the alp a good machine that has got hot keeps what is fine and takes fewe
     expect(ends((fine, scale) => (fine > 1 ? 4 + 24 * scale : 3 + 9 * scale), seconds)).toEqual([0, 0.5])
     kept.clear()
   }
-  expect(ends((fine, scale) => (fine > 1 ? 14 + 70 * scale : fine ? 9 + 35 * scale : 12), 6)).toEqual([3, 0.66])
+  expect(ends((fine, scale) => (fine > 1 ? 14 + 70 * scale : fine ? 9 + 35 * scale : 12), 6)).toEqual([3, 0.62])
   kept.clear()
   expect(ends(() => 9, 60)).toEqual([0, 0.66])
 })

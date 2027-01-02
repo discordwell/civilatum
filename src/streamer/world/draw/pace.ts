@@ -18,15 +18,16 @@ const STEPS: readonly Step[] = [
 /**
  * The same on the alp, where the last pictures are mixed into each (steady.ts): one sample for each point, and so many points for each of the canvas's, which there is as wide as the screen. On a small canvas more of them: never
  * fewer than `least` million in all, or as many as it has. The last one does without any of that, in as few points as on the island: no more than `most` across.
+ * (What a picture of the alp costs is its points, and not its triangles: so the two below the best ones have a fifth fewer of them than they had, and the grass round him for it, 2027-01-02.)
  * Nor does a good machine that has got hot, or has other things to do, lose what is fine at once: there are three of level 0, and from fewer points the same picture takes a quarter to a third less time (owner's Mac, 2027-01-01).
  */
 const ALPS: readonly Step[] = [
   { level: 0, samples: 0, scale: 0.66, least: 1.5, mixes: true, fine: 2, much: { plain: 1, seen: 1 } },
   { level: 0, samples: 0, scale: 0.58, least: 1.15, mixes: true, fine: 2, much: { plain: 1, seen: 1 } },
   { level: 0, samples: 0, scale: 0.5, least: 0.9, mixes: true, fine: 2, much: { plain: 1, seen: 1 } },
-  { level: 1, samples: 0, scale: 0.58, least: 1.1, mixes: true, fine: 1, much: { plain: 0.8, seen: 1 } },
-  { level: 2, samples: 0, scale: 0.5, least: 0.7, mixes: true, fine: 1, much: { plain: 0.7, seen: 0.8 } },
-  { level: 3, samples: 0, scale: 0.66, most: 1392, fine: 0, much: { plain: 0.6, seen: 0.5 } },
+  { level: 1, samples: 0, scale: 0.5, least: 0.9, mixes: true, fine: 1, much: { plain: 0.8, seen: 1 } },
+  { level: 2, samples: 0, scale: 0.45, least: 0.58, mixes: true, fine: 1, much: { plain: 0.7, seen: 0.8 } },
+  { level: 3, samples: 0, scale: 0.62, most: 1296, fine: 0, much: { plain: 0.6, seen: 0.5 } },
 ]
 /** `level`: for whoever makes things easier for a weaker machine, 0 to 3. */
 export interface Step { level: number; samples: number; scale: number; least?: number; most?: number; mixes?: boolean; fine: number; much: { plain: number; seen: number } }

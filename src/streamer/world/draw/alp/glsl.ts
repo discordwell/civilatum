@@ -8,7 +8,7 @@ export const RUNGS = 4
 export const RUNS = 34
 /** And at which a small gust does: over two wheels in eight tenths of a second. */
 const RIPPLES = 7
-/** At the best quality tufts of turf stand up to so many metres from the eye (meadow.ts). As far as they do the ground under them stays dark (sward.ts): painted as bright as they are it is a carpet. */
+/** Tufts of turf stand up to so many metres from the eye (meadow.ts). As far as they do the ground under them stays dark (sward.ts): painted as bright as they are it is a carpet. */
 export const TUFTS = 215
 
 /** Asks for AIR and COMMON before it. */

@@ -14,6 +14,8 @@ export const ALL: readonly Kind[] = [...KINDS, ...EARED]
 /** For each kind the plants of one square. */
 export type Yard = readonly Float32Array[]
 
+/** Metres from tuft to tuft from which on they are those far off. */
+const FAR_OFF = 1
 const sheaves = new WeakMap<World['land'], Map<number, Map<number, Float32Array>>>()
 /** The tufts of high grass in a square of so many metres, `apart` from one to the next: like plants, and only where it stands high. Nothing, if it is not sown yet and there is no time for that (`may`). */
 export function tuftsAt(w: World, i: number, j: number, apart: number, size = YARD, may = true): Float32Array | null {
@@ -33,7 +35,9 @@ export function tuftsAt(w: World, i: number, j: number, apart: number, size = YA
     const x = (p + 0.02 + 0.96 * hash(p, q, seed)) * apart, z = (q + 0.02 + 0.96 * hash(p, q, seed + 1)) * apart
     if (x >= x0 && z >= z0 && x < x0 + size && z < z0 + size && near(x, z) > least) out.push(x, z, hash(p, q, seed + 2), hash(p, q, seed + 3))
   }
-  const list = Float32Array.from(out)
+  // Those with the lowest first die before the others, as the flowers, where a weaker machine takes only the first of them (draw/alp/meadow.ts).
+  const first = apart < FAR_OFF ? null : Array.from({ length: out.length / PLANT }, (_, k) => k * PLANT).sort((a, b) => out[a + 2]! - out[b + 2]!)
+  const list = first ? Float32Array.from(first.flatMap((k) => out.slice(k, k + PLANT))) : Float32Array.from(out)
   mine.set(key, list)
   return list
 }
