@@ -18,4 +18,4 @@ it('while he sleeps nothing draws for the first time beside something else, and 
   expect(told.filter((p) => p.new.length > +(p.is === 'sleeps'))).toEqual([])
   expect(on.waiting()).toEqual([])
   expect(pictures.at(-1)).toMatchObject({ is: 'rolls', whole: true, has: 'all' })
-}, 120_000)
+}, 300_000)

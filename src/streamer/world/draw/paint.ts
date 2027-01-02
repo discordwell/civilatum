@@ -240,7 +240,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.alp().other(look.hour?.at ?? 0, s.tick / 60, eye.at)
     k.air.turns(null)
     k.air.set(w, s, look, sky, eye, dark.sharp, dark.wide, { texels: dark.texels, pixel: (2 * view.high) / height, fine: 2, over: k.above.over })
-    const much = { ...BEST_ALP.much, holes: true, tries: true }
+    const much = { ...BEST_ALP.much, holes: true }
     scene(k, 'alp', set, s, view, k.small, width, height, 0, 2, much, false, false)
     rims(k, set, { ...view, strips: ANYWHERE }, k.small, much)
     const begin = (p: Pass): void => {
@@ -1159,7 +1159,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (gl.isContextLost() || !all?.map || all.map.w.land !== w.land) return
       next = mapped(gl, w, all.map)
       // Whoever came along with it has no net yet, and without one he would not be seen.
-      for (const work of [next.load(), all.troupe.load()]) for (const step of work) {
+      // And what grows there is worked out before anybody asks: with the first tick some rule wants to know all of it at once (alp/flora/grows.ts), and that was nearly half a second.
+      for (const work of [next.load(), all.troupe.load(), w.map.flora?.(w) ?? []]) for (const step of work) {
         gl.bindVertexArray(null)
         yield step
       }

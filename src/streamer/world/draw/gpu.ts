@@ -172,8 +172,9 @@ interface Ready {
   dark: boolean
   /** It is drawn for nobody, so that the card makes ready whatever there is (`forNobody`). */
   nobody: boolean
-  /** Something has drawn for the first time since the last picture that one sees began; and somebody waits for his turn to (`inTurn`): then nothing does in the next one. */
+  /** Something has drawn for the first time in the last picture that one sees; or since, beside it; and somebody waits for his turn to (`inTurn`). After the last two nothing does in the next one. */
   news: boolean
+  aside: boolean
   asks: boolean
   /** One sees pictures by now. */
   seen: boolean
@@ -200,7 +201,7 @@ const weighs = (frag: string): number => 1 + Math.floor(frag.length / 25_000)
 function readyOf(gl: GL): Ready {
   const was = readies.get(gl)
   if (was) return was
-  const me: Ready = { on: null, left: Infinity, some: false, missed: false, dark: false, nobody: false, news: false, asks: false, seen: false, knows: () => !!me.on?.had.has(kindNow()), anew() { [me.on, frame, blends, thin, func, mask, kind] = [null, null, false, false, '', 'all', null] } }
+  const me: Ready = { on: null, left: Infinity, some: false, missed: false, dark: false, nobody: false, news: false, aside: false, asks: false, seen: false, knows: () => !!me.on?.had.has(kindNow()), anew() { [me.on, frame, blends, thin, func, mask, kind] = [null, null, false, false, '', 'all', null] } }
   readies.set(gl, me)
   // How one draws just now.
   let frame: WebGLFramebuffer | null = null, blends = false, thin = false, func = '', mask = 'all', kind: string | null = null
@@ -221,7 +222,9 @@ function readyOf(gl: GL): Ready {
     }
     on.had.add(how)
     me.left -= on.weighs
-    me.some = me.news = true
+    me.some = true
+    if (me.left < Infinity && !me.nobody) me.news = true
+    else me.aside = true
     learns(gl).names.push(on.name)
     firsts.set(gl, drawnWith(gl) + 1)
     return true
@@ -245,8 +248,8 @@ export function firstPictures(gl: GL) {
   const pace = paceOf(gl), ready = readyOf(gl)
   /** So much may draw for the first time in it; the rest of what is new is not there yet. */
   function part<T>(much: number, dark: boolean, draws: () => T, nobody = false): { shot: T; missed: boolean } {
-    Object.assign(ready, { left: much, some: !nobody && !dark && (ready.news || ready.asks), missed: false, dark, nobody } satisfies Partial<Ready>)
-    if (!nobody) ready.news = ready.asks = false
+    Object.assign(ready, { left: much, some: !nobody && !dark && (ready.aside || ready.asks), missed: false, dark, nobody } satisfies Partial<Ready>)
+    if (!nobody) ready.news = ready.aside = ready.asks = false
     ready.seen ||= !nobody && !dark
     try {
       const shot = draws()
@@ -275,7 +278,7 @@ export function firstPictures(gl: GL) {
  * work in one go has nobody to wait for: after so many questions, some milliseconds, it goes on.) */
 export function* inTurn(gl: GL): Generator<typeof LATER> {
   const ready = readyOf(gl)
-  for (let n = 0; ready.seen && ready.news && n < 20_000; n++) {
+  for (let n = 0; ready.seen && (ready.news || ready.aside) && n < 20_000; n++) {
     ready.asks = true
     yield LATER
   }
