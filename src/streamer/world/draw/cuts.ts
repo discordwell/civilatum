@@ -4,7 +4,7 @@
 //
 //   vertex      p.y += swell(p.xz);      after it is where it stands (a copy: of its foot)
 //               P = p = whither(p);      what is carried is drawn where it is now; norm the same with turnedBy
-//   fragment    if (cutaway(P)) discard;         the ground, its grass and the water: cutaway(P, true)
+//   fragment    LEAVES_OUT(cutaway(P))           the ground, its grass and the water: cutaway(P, true)
 //               lit = marked(rung(lit, P), P);      light, before the haze
 //   the picture c = glassy(c, eye, way, metres);     once, where the depth is known and before the film gets its light: the boxes are of blue glass
 import type { V3 } from '../../deadwatch/ending/mesh'
@@ -18,7 +18,7 @@ const MOST_RINGS = 4
 export const CUTS = `
 #ifndef CUT
 // The world is whole, and nobody pays for what could be done to it: a \`discard\` that never happens costs as much as one that does (the chip then draws what is hidden
-// too), up to half of a picture's time when every program had it.
+// too), up to half of a picture's time when every program had it. The word alone is enough, in front of a question whose answer is always no as well: so not even that is here (LEAVES_OUT).
 #define cutMany vec4(0.)
 #define piece 0
 #define BLANK (vec3(1.5)/film.x)
@@ -27,6 +27,7 @@ vec3 whence(vec3 p){ return p; }
 vec3 turnedBy(vec3 n){ return n; }
 float swell(vec2 p){ return 0.; }
 vec3 heaved(vec3 n, vec2 p){ return n; }
+#define LEAVES_OUT(x)
 bool cutaway(vec3 p, bool ground){ return false; }
 bool cutaway(vec3 p){ return false; }
 #ifdef FRAGMENT
@@ -87,6 +88,7 @@ bool cutaway(vec3 p, bool ground){
   return false;
 }
 bool cutaway(vec3 p){ return cutaway(p,false); }
+#define LEAVES_OUT(x) if(x) discard;
 #ifdef FRAGMENT
 /** Selected: as blue as nothing else, and where the box cuts it runs the dashed line. */
 vec3 marked(vec3 c, vec3 p){

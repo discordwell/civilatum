@@ -14,6 +14,7 @@ export function written(style: string): Half[][] {
   const k = kit(gl)
   all.length = 0
   k.style(style as never)
+  if (style === 'alp') k.meadow.tries()
   return all
 }
 /** What is left of it after its `#if`s: there are only names, whole numbers, `&&`, `||` and `!` in them. */
