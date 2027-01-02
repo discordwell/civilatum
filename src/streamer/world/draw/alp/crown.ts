@@ -247,8 +247,8 @@ void main(){
     vec3 h=heart.xyz-eye, to=P-eye;
     float l=max(length(h),.1), a=dot(to,h)/l, off=length(to-h/l*a);
     gone_=(1.-smoothstep(1.5+.05*a,2.6+.05*a,off))*step(.2,a)*(1.-smoothstep(l*.86,l*.98,a));
-    // What of the honey lies in the grass lies under him and not before him: with a hole in it that had been a banana skin round black earth (2027-01-01).
-    if(tint.a>2.5) gone_*=smoothstep(-1.1,-.4,P.y-heart.y);
+    // What of the honey lies on something lies before him only for whoever sees it from behind: in the grass it had had a hole in it, and on the hive a run of it was cut off in the middle, beside him (2027-01-01, 2027-01-02). Only its strings hang free.
+    if(tint.a>2.5&&tint.b<.5) gone_*=step(0.,dot(norm,to));
   }
   N_v=norm;
   C_v=tint.rgb;
@@ -287,12 +287,15 @@ void main(){
     // What has run out lies on trodden earth, now a finger deep and now a hand: there it is tea, here gold, and where it ends it is clear, and the earth under it only wet. (Over something as pale as paper it was orange enamel: two art directors, 2027-01-02. With crumbs that one can count it was a pizza.)
     if(C_v.g>.5){
       vec3 own_=blots(Q_v.xz*.19+.2), crumbs=blots(Q_v.xz*.83+n.xz*.3);
-      path=max(path*(.8+.42*smoothstep(.2,.8,own_.g)),.032);
-      thin_=mix(mix(vec3(1.),vec3(1.,.67,.15),smoothstep(0.,.055,path)),vec3(.5,.17,.018),smoothstep(.1,.68,path));
-      lies_=mix(vec3(.37,.285,.18),vec3(.70,.57,.40),smoothstep(0.,.06,C_v.r))*(.94+.12*crumbs.g);
+      path=max(path*(.8+.42*smoothstep(.2,.8,own_.g)),.05);
+      thin_=mix(mix(vec3(1.),vec3(1.,.67,.15),smoothstep(0.,.055,path)),vec3(.47,.15,.014),smoothstep(.12,.62,path));
+      lies_=mix(vec3(.50,.40,.27),vec3(.72,.59,.42),smoothstep(0.,.06,C_v.r))*(1.+(.5*(crumbs.g-.5)+.34*(blots(Q_v.xz*2.9+n.xz*.3).r-.5))*(1.-.75*smoothstep(.08,.3,path)));
     }
     lies_=lin(lies_);
-    vec3 behind=lies_*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.25);
+    // (In it light goes from one side to the other: a shadow on what has run out is soft and warm, and never the blue of the sky.)
+    vec3 round_=dome(n)*r.a+r.rgb;
+    round_=mix(round_,bright(round_)*vec3(1.25,.97,.62),.85*C_v.g);
+    vec3 behind=lies_*(glow*mix(sun*max(l*.8+.2,0.),.38,.3*C_v.g)+round_*1.25);
     // (Of the sky only how bright it is: blue through gold is green.)
     vec3 rod=vec3(1.06,.97,.82)*(bright(airAt(normalize(vec3(way.x,.18-way.y*.3,way.z))))*.95+bright(shade)*.35)*max(r.a,.4)*smoothstep(.06,.55,face_);
     vec3 lit=mix(behind,rod,string_)*thin_;
@@ -302,7 +305,7 @@ void main(){
     lit+=gold*(1.-exp(-path*5.))*(1.-.2*C_v.g)*(glow*sun*(.05+.05*max(l,0.)+(.34+.3*string_)*away+.9*into*into*into)+(shade*.4*r.a+r.rgb*.6)*.42);
     // The sky on it, faint and warm (as much of it as on water, and blue over gold was mauve), and the sun as one thin line along a thread, one small pool on what lies flat.
     float h_=max(dot(n,halfway(way)),0.);
-    lit+=mirrored(reflect(way,n),r,.02)*vec3(1.,.86,.62)*(.03+.05*C_v.g+.38*e*e*e*e*e)+glow*sun*(pow(h_,500.)*4.+pow(h_,90.)*.07);
+    lit+=mirrored(reflect(way,n),r,.02)*mix(vec3(1.,.86,.62),vec3(1.,.93,.76),C_v.g)*(.03+.10*C_v.g+.38*e*e*e*e*e)+glow*sun*(pow(h_,500.)*4.+pow(h_,90.)*.07);
     // And the brightest of the sky over it, as one soft crescent where it bulges: by that one sees that it is wet.
     float over_=max(dot(n,normalize(vec3(0.,1.15,0.)-way+.35*key)),0.);
     lit+=vec3(1.,.84,.52)*(shade*.55+glow*.3)*max(r.a,.35)*(.9*smoothstep(.97,.998,over_)+.24*pow(over_,22.))*(1.-.85*C_v.g);
@@ -315,7 +318,7 @@ void main(){
     return;
   }
   // Moss is what is greener than bark can be.
-  float moss=smoothstep(.02,.12,c.g-max(c.r,c.b)*1.02)*(1.-bare), rough=mix(.2,1.,age)*(1.-bare)*(1.-.75*moss);
+  float moss=smoothstep(.02,.12,c.g-max(c.r,c.b)*1.02)*(1.-bare), rough=max(mix(.2,1.,age)*(1.-bare)*(1.-.75*moss),.55*inside);
   // The thinner the wood the smaller its scales.
   vec2 h=barked(Q_v,n,age>.55?1.:1.9,rough*mix(.75,.35,moss));
   vec3 a=blots(vec2(Q_v.x+Q_v.z*.7,Q_v.y-Q_v.z*.4)*.23), b=blots(vec2(Q_v.x-Q_v.z*.6,Q_v.y+Q_v.x*.3)*1.3), f=blots(mix(vec2(Q_v.x*.8-Q_v.z,Q_v.y*.35)*5.1,Q_v.xz*2.3,step(.6,abs(N_v.y))));
@@ -329,14 +332,14 @@ void main(){
   float lies=smoothstep(.5,.72,d.g*.55+g.r*.3+a.g*.25)*(.45+.55*deep)*(1.-moss)*(1.-bare)*smoothstep(.12,.4,age);
   wood=mix(wood,mix(vec3(.49,.5,.42),vec3(.55,.47,.27),smoothstep(.6,.78,a.b))*(.82+.36*g.b),lies*.5);
   // Moss fills the cracks first, and then covers the scales.
-  float fur=smoothstep(.25,.75,moss*1.25-.35*h.x+.25*(b.g-.5));
+  float fur=smoothstep(.16,.84,moss*1.25-.35*h.x+.16*(b.g-.5)+.34*(f.g-.5)); // (and frays: in patches of one size it was the coat of a soldier)
   vec3 green_=mix(vec3(.17,.25,.07),vec3(.4,.46,.13),clamp(b.g*.9+.3*(f.g-.5)+.15*up,0.,1.));
   // Bare wood is silver, with lines of honey along its grain.
   c=mix(wood,green_,fur);
   // (Its grain twice, neither of them so small that one sees the same piece again: inside the trunk that had been knitted.)
   if(bare>0.){
     vec2 q_=mix(vec2(Q_v.x*.8-Q_v.z,Q_v.y*.3),Q_v.xz*.8,step(.6,abs(N_v.y)));
-    float grain=blots(q_*.41+.1).g*.55+blots(q_*1.27).r*.45;
+    float grain=blots(q_*.41+.1).g*.4+blots(q_*1.27).r*.3+blots(q_*vec2(5.3,1.1)).b*.3;
     c=mix(c,C_v*mix(.8+.42*grain+.12*(a.g-.5),.45+1.1*smoothstep(.2,.8,grain),inside),bare);
   }
   n=normalize(mix(n,m+vec3(b.r-.5,.25,b.b-.5)*.9+vec3(f.g-.5,0.,f.r-.5)*.8,fur*.8));

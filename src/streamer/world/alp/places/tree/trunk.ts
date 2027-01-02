@@ -10,7 +10,7 @@ const DEG = Math.PI / 180
 /** Metres of a cube of the net. */
 const CELL = 0.4
 /** The wood inside of it, at the edge of a hole. */
-const HEART: RGB = [0.47, 0.345, 0.225]
+const HEART: RGB = [0.44, 0.335, 0.23]
 /** Metres of a limb that belong to the trunk's own skin. */
 export const GROWN = 9
 
@@ -108,7 +108,7 @@ export function* trunk(land: (x: number, z: number) => number, clear: readonly V
     // In a corner of the wood it is dark.
     const deep = clamp(far(x + m[0] * 0.9, y + m[1] * 0.9, z + m[2] * 0.9) / 0.9, 0.16, 1)
     // Inside it is wood and not bark: warm at the edge, and the deeper in the browner.
-    const o = axis(y - FOOT[1]), in_ = Math.min(roomAt(x, y, z), doorAt(x, y, z), peepAt(x, y, z), holeAt(x, y, z)), under_ = girth(y - FOOT[1]) + 0.1 - Math.hypot(x - o[0], z - o[2]), heart = rise(0.14, -0.02, in_) * rise(0.12, 0.6, under_), lies = rise(0, 1.7, under_)
+    const o = axis(y - FOOT[1]), in_ = Math.min(roomAt(x, y, z), doorAt(x, y, z), peepAt(x, y, z), holeAt(x, y, z)), under_ = girth(y - FOOT[1]) + 0.1 - Math.hypot(x - o[0], z - o[2]), heart = rise(0.14, -0.02, in_) * rise(0.3, 1, under_), lies = rise(0, 1.7, under_)
     const c = paint(x, y, z, m, deep, land(x, z)), k = (0.95 + 0.14 * hills(x * 0.5 + z * 0.4, y * 0.3, 24)) * (1 - 0.35 * lies)
     look.set([...m, ...(heart ? mixed(c, [HEART[0] * k, HEART[1] * k, HEART[2] * k], heart) : c)], i * 6)
     age[i] = mix(1, INSIDE[0] + (INSIDE[1] - INSIDE[0]) * lies, heart)
