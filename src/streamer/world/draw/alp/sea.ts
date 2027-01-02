@@ -385,16 +385,17 @@ export function sea(gl: GL) {
       march.int('hills', 1)
       march.int('through', 2)
       march.int('fleece', 3)
+      march.int('last', 4)
       gl.uniform1f(march.at('steps'), steps)
       if (before) {
         bindTexture(gl, 4, before.depth)
-        march.int('last', 4)
         gl.uniformMatrix3fv(march.at('rays0'), false, before.rays)
         gl.uniform4f(march.at('eye0'), ...before.eye, NEAR)
         gl.uniform1f(march.at('slack'), before.slack)
         gl.uniform4f(march.at('glass'), ...(before.glass ?? [0, 0, 0, 0] as const))
       } else {
-        march.int('last', 1)
+        // (Nobody reads it then. But something has to lie there, and in a slot of its own, or whoever looks for two pictures in one finds them: gpu.ts, `shared`.)
+        bindTexture(gl, 4, hills)
         gl.uniform4f(march.at('eye0'), 0, 0, 0, 0)
       }
       gl.uniformMatrix3fv(march.at('rays'), false, rays)
