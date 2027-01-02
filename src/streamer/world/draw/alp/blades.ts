@@ -4,7 +4,7 @@ import { COVER_DEEP } from '../cover'
 import { COMMON } from '../shade'
 import { WIND } from '../wind'
 import { BLOTS } from '../marks'
-import { MOVED, SHADES, SOWN } from './glsl'
+import { MOVED, PATCHES, SHADES, SOWN } from './glsl'
 
 /** The nearest distance at which a plant changes its net, as a part of the farthest (`handed`). */
 export const HANDS = 0.84
@@ -22,6 +22,7 @@ uniform vec4 covered; // its middle, half a side, the lowest height it knows
 ${COMMON}
 ${WIND}
 ${SOWN}
+${PATCHES}
 ${MOVED}
 #ifndef DARK
 ${SHADES}
@@ -152,7 +153,10 @@ void main(){
   vec2 push=st.xy*1.25+seen.xy*.9+(at-eye.xz)/max(d,.3)*(1.-smoothstep(1.,5.,d))*.75;
 #ifdef HIGH
   // (What lies there lies criss-cross.)
-  vec2 lean=mix(way*(.07+.2*k.z)+wind*.62+push,vec2(cos(k.w*41.),sin(k.w*41.)),down_);
+  float beside_, quiet_=quiet(vec3(at.x,y+.6*tall,at.y),beside_);
+  vec2 parts_=quiet_>0.?parted(vec3(at.x,y+.6*tall,at.y),beside_):vec2(0.);
+  bends*=1.-.5*length(parts_);
+  vec2 lean=mix(way*(.07+.2*k.z)*(1.-.7*length(parts_))+wind*.62+push+parts_*.42,vec2(cos(k.w*41.),sin(k.w*41.)),down_);
 #else
   // (That lies every way, and more of it down the slope.)
   vec2 lean=way*mix(.32,.8,old_)+wind*.5*(1.-old_)+push*.8+b2*1.1*old_;
@@ -223,11 +227,20 @@ void main(){
   // Where it is pressed down, and where it makes way, the sky looks in.
   float free=max(flat_,seen.z), over_=max(g.x*.9-high,0.)*(1.-.7*free);
 #ifdef HIGH
-  float through=mix(through_(P.xz,high,b2),1.,.3*free), sun=through*mix(.5,1.,stemmy(P+key*.5,.7))*sunbeam(P,vec3(0.,1.,0.)), open_=under_(over_,1.);
+  float through=mix(through_(P.xz,high,b2),1.,.3*free), past_=sunbeam(P,vec3(0.,1.,0.)), sun=through*mix(.5,1.,stemmy(P+key*.5,.7))*past_, open_=under_(over_,1.);
 #else
   // Each throws a shadow on the next one: near by that is the picture of them from the sun, and everywhere the tufts on each other, and its own foot stands in the dark.
-  float deep_=mix(.46,1.,smoothstep(0.,.8,high/max(min(g.x,1.05),.2))), through=min(stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))),between_(P.xz,high,min(g.x,1.05)))*mix(deep_,1.,.25), sun=through*sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), open_=deep_*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));
+  float deep_=mix(.46,1.,smoothstep(0.,.8,high/max(min(g.x,1.05),.2))), through=min(stemmy(P+key*.12,flecks(at,through_(P.xz,high,b2))),between_(P.xz,high,min(g.x,1.05)))*mix(deep_,1.,.25), past_=sunbeam(P+vec3(0.,.1,0.),vec3(0.,1.,0.)), sun=through*past_, open_=deep_*mix(.5,1.,(1.-smoothstep(.8,2.5,g.x)));
 #endif
+  float gust_=gusts(at), side_, calm=quiet(P,side_);
+  vec2 lies=patched(at,gust_,d);
+  // In the quiet no blade throws its shadow on the next: it is one even light, little darker at its foot than at its tip. (Dark altogether it was a wall, and the meadow gloomy: what a stranger saw.)
+  // (Less of it where one looks into the sun, for there it comes through them.)
+  float into_=max(dot(normalize(P-eye),key),0.);
+  into_*=into_*into_;
+  sun=mix(sun*patchy(lies),past_*mix(.21,.42,up)/(1.+2.6*into_),calm);
+  // And the dark side of a clump has less of the sky.
+  open_=mix(open_*mix(.78,1.,lies.x),.84-.2*into_,calm);
   // Fresh or parched, blue or yellow in its green, straw of last year. All of it close together: what is bright in a picture is he, and a flower (the art director, 2027-01-01).
   float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
 #ifdef HIGH
@@ -238,11 +251,14 @@ void main(){
   vec3 c=mix(vec3(.285,.435,.135),vec3(.395,.515,.165),clamp(own*.7+dry*.6,0.,1.));
   float straw=step(.94-.06*clamp(dry,0.,1.),fract(own*11.3+k.x));
 #endif
+  // (Behind him one blade is nearly the green of the next, or the wall of them is as full of lines as he is; and a yellow one would be a needle.)
+  c=mix(c,vec3(.335,.465,.155),.55*calm);
+  straw*=1.-.8*calm;
   c=mix(c,vec3(.72,.6,.36),straw*.85);
 #ifdef HIGH
   // Deep and blue at its foot, warm and light at its tip: that is what gives a meadow its depth, from the hill too (Codex's meadow had it, 2026-12-31).
   // (Its lowest third is not half as light as its tip, or a stand of it glows from top to bottom.)
-  c*=mix(vec3(.41,.53,.62),vec3(1.28,1.18,1.02),smoothstep(.12,.95,up));
+  c*=mix(mix(vec3(.41,.53,.62),vec3(.62,.69,.71),calm),mix(vec3(1.28,1.18,1.02),vec3(1.15,1.09,1.),calm),smoothstep(.12,.95,up));
 #else
   c=mix(c,mix(vec3(.55,.42,.28),vec3(.4,.3,.21),own)*(.8+.4*k.w),old_);
   // Pale at its foot, where no light comes; and each tuft has a green of its own, the more of it the farther off, where one sees them and no longer their blades.
@@ -260,8 +276,8 @@ void main(){
   // (At night it is the moon's silver, and that is no paint: a candle beside it shows the blade as it is. So it comes below.)
   c=mix(c,vec3(.92,.94,.64),.76*smoothstep(.42,.95,up)*clamp(sun,0.,1.)*mix(1.,.45,smoothstep(60.,140.,d))*(1.-moonlight));
   // The last hand's breadth of the tip is often dry.
-  c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6);
-  c*=1.+mix(.3,.46,smoothstep(20.,60.,d))*gusts(at)*up;
+  c=mix(c,vec3(.68,.56,.3),smoothstep(.86,1.,up)*step(.6,fract(own*3.3))*.6*(1.-.7*calm));
+  c*=1.+mix(.3,.46,smoothstep(20.,60.,d))*gust_*up;
   P_u=vec4(P,up);
   N_v=vec4(N,side);
   S_s=vec4(S,sun);
