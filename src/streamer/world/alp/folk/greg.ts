@@ -1,4 +1,4 @@
-import { add, atIn, box, clamp, cross, dice, hex, mix3, sub, turned, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, atIn, box, clamp, cross, dice, hex, mix3, Sink, sub, turned, unit, type Frame, type V3 } from '../../../deadwatch/ending/mesh'
 import { through } from '../../cast/craft/clay'
 import { soft } from '../../fx/memory'
 import { rise } from '../../land/noise'
@@ -6,7 +6,7 @@ import { lastSaid, say } from '../../ride/moments'
 import type { Actor, Body, Paint, Site, State } from '../../types'
 import { bell } from '../bells'
 import type { Sown } from '../flora/sown'
-import { drawGreg, gregSolid, HOOK, legsSeen, TAIL, topAt, type GregPose } from './shapes/ox'
+import { drawGreg, eyeIn, gregSolid, HOOK, legsSeen, TAIL, topAt, type GregPose } from './shapes/ox'
 
 // Greg. He lies, he chews, he looks. What he looks like is in shapes/ox.ts.
 //
@@ -53,7 +53,7 @@ export const gregsBank = (g: Lies) => {
   }
 }
 
-const T = { chew: 54, swallow: 170, round: 210, stares: 300, back: 170 }
+const T = { chew: 54, swallow: 170, round: 210, stares: 300, back: 170, /** Once he looks at whoever rang, one sees that eye from his cheek, so many ticks on and for so long; and in it he shuts his eyes once, slowly: then, and it takes so long down and so long up again. */ eye: 15, sees: 108, shuts: 99, lids: 18 }
 /** From the bell on until he turns away again. */
 const LOOKED = 45 + T.round + T.stares + 30
 interface Me {
@@ -95,7 +95,7 @@ function poseOf(me: Me, t: number): GregPose {
     now: t / 60, breath: breathes(t), chew: 0.15 * swallows + open, slide,
     turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.46 * round, tilt: 0.06 * round * me.to,
     // To look at him he opens his eyes a little more; and once, in the middle of it, he shuts them slowly.
-    lids: 0.5 - 0.3 * round - 0.26 * pricks * (1 - round) + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - 170) / 26),
+    lids: 0.5 - 0.3 * round - 0.26 * pricks * (1 - round) + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - T.shuts) / T.lids),
     left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR * (1 - pricks) + 1.15 * pricks + 0.35 * shiver(fly - 4), earL: me.earL * (1 - pricks) + 1.15 * pricks - 0.35 * shiver(fly - 9), hang: 0.25 * (1 - round) * (1 - pricks) - 0.3 * pricks,
     shiverR: me.where === 0 ? shiver(fly) : 0, shiverL: me.where === 1 ? shiver(fly) : 0, shiverB: me.where === 2 ? shiver(fly) : t - me.on < 8 ? 0.06 * Math.sin(t * 1.7) : 0,
     tail: strike * 1.5, swing: strike * (me.where === 1 ? 1 : -1) * 1.3 * Math.sin(clamp((fly - 14) / 30) * Math.PI), ring: 0.05 * Math.sin(t * 0.09) + 0.22 * open * Math.sin(t * 0.21),
@@ -194,6 +194,13 @@ export function bones({ turn = 0, nod = 0 }: GregPose): [V3, V3, V3, V3] {
   const neck: V3 = [7.4, 14.6, 0], throat = on(neck, 0.3, 3.5, 2.6 + 0.9 * nod), poll = on(throat, 0.63, 3, 2.3 + 1.7 * nod)
   return [neck, throat, poll, on(poll, 1, 7.4, -4.4 + 7 * nod)]
 }
+const scratch = new Sink()
+/** One of his eyes as he holds his head now, 1 his right: where it is, and which way it looks. */
+export function eyeNow(s: State, g: Lies, k: 1 | -1): { at: V3; out: V3 } {
+  const me = s.cast[ID] as Me | undefined
+  scratch.clear()
+  return eyeIn(drawGreg(scratch, frameOf(g), me ? poseOf(me, s.tick) : {}).head, k)
+}
 /** His nose, and the way it points. */
 function noseOf(g: Lies, me: Me, t: number): Frame {
   const p = poseOf(me, t), nose = bones(p)[3]
@@ -220,6 +227,8 @@ function flyOf(me: Me, s: State, f: Frame, sink: Parameters<Actor['draw']>[1]): 
   for (const k of [1, -1]) sink.quad(atIn(b, [0.05, 0.05, 0.04 * k]), atIn(b, [-0.16, 0.06 + 0.1 * flap, 0.05 * k]), atIn(b, [-0.15, 0.06 + 0.12 * flap, 0.19 * k]), atIn(b, [0.02, 0.05 + 0.1 * flap, 0.16 * k]), [0, 1, 0], GLASS, 0)
 }
 
+/** Where one looks at his eye from: so far from it, in metres, so far round from where it looks to the side of his nose, in radians, and so much higher; so much of the picture is his who rides; and only as long as he is no farther from it than that. */
+const CHEEK = { far: 9.7, round: 0.8, up: 1.1, his: 0.51, wide: 0.84, near: 9.5 } as const
 /** A point that is under his back, and not on it. */
 const beside = (g: Lies, [x, y, z]: V3): boolean => { const [a] = inside(g, x, z); return y < g.at[1] + topAt(a) - 1.5 }
 /** Where his bell hangs now, and which way he looks. */
@@ -268,6 +277,19 @@ export function layGreg(site: Site, g: Lies): void {
       const up = 0.3 * Math.max(0, p[1] - low), aim: V3 = [p[0], p[1] + 0.75, p[2]]
       const [first, ...or] = ([[3.2, 6.6, 2.1], [3.2, -6.6, 2.1], [-3, 7, 3.4], [-3, -7, 3.4], [6.2, 3, 2.4], [6.2, -3, 2.4]] as const).map(([along, aside, high]) => { const o = on([a + along, 0, c + aside]); return { at: [o[0], Math.max(site.land(o[0], o[2]) + 1.7, low + high + up), o[2]] as V3, aim } })
       return { ...first!, or, up: [0, 1, 0], wide: 0.86, both: true }
+    },
+  })
+  // And when that face has come round: from his cheek, the two of them nose to nose, and in his eye, as large as the whole of a wheel, he who rides (two art directors, 2027-01-01: "nobody else has this picture", and it had been lost). A cut, and one back.
+  site.lens({
+    id: 'greg.eye', at: on([4, 19, 0]), half: [9, 9, 9], blend: 0,
+    eye(s) {
+      const me = s.cast[ID] as Me | undefined, t = me?.rang ? s.tick - me.rang - 45 - T.round - T.eye : -1
+      if (!me || s.fall || t < 0 || t >= T.sees || s.ride.kind !== 'wheel' || Math.abs(s.ride.v) > 1.6) return null
+      const k = me.to < 0 ? 1 : -1, { at, out } = eyeNow(s, g, k), [x, y, z] = s.ride.at, l = Math.hypot(out[0], out[2]) || 1
+      if (Math.hypot(x - at[0], z - at[2]) > CHEEK.near) return null
+      // In two seconds it comes nearer by a hand.
+      const c = Math.cos(CHEEK.round * k), n = Math.sin(CHEEK.round * k), far = CHEEK.far - (0.5 * t) / T.sees, from: V3 = [at[0] + ((out[0] * c - out[2] * n) / l) * far, at[1] + CHEEK.up, at[2] + ((out[0] * n + out[2] * c) / l) * far]
+      return { at: from, aim: mix3(at, [x, y + 2.3, z], CHEEK.his), up: [0, 1, 0], wide: CHEEK.wide, both: true, soft: 0.5 }
     },
   })
   // When it has rung: over him, at the face that comes round.
