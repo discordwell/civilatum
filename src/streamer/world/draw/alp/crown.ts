@@ -8,7 +8,7 @@ import { bindTexture, pass, welded, type GL, type Pass } from '../gpu'
 import type { Hides } from '../hidden'
 import { AIR } from '../light'
 import { BLOTS } from '../marks'
-import { COMMON } from '../shade'
+import { COMMON, PARTLY } from '../shade'
 import { zoned, type Counted, type Much, type Part, type Zone } from '../still'
 import { lean } from '../lean'
 import { spare } from '../spare'
@@ -248,6 +248,7 @@ in vec3 N_v, C_v, Q_v;
 in float gone_;
 out vec4 color;
 ${COMMON}
+${PARTLY}
 ${BARKED}
 void main(){
   vec3 P=P_a.xyz, way=P-eye, n=N_v/max(length(N_v),1e-3), m=n, c=C_v;
