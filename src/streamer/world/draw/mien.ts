@@ -37,7 +37,7 @@ float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),.42); }
 /** His muzzle, turned a little more to us than his head is: his nose all the way, his lips half. \`from\`: where that point lies when he does nothing. */
 vec3 cheated(vec3 q,vec3 from){
   float front=smoothstep(.36,.84,from.x);
-  return q+front*vec3(-.05*abs(FAR),-DOWN_*mix(.45,1.,smoothstep(-.4,-.14,from.y)),ASIDE);
+${once ? '  // The skin round his nearer eye stays where it is: taken along it had cut across the ball (two art directors, 2027-01-01).\n  front*=mix(1.,smoothstep(.17,.38,length(from-vec3(.508,.004,from.z<0.?-.367:.367))),HIGH_UP);\n' : ''}  return q+front*vec3(-.05*abs(FAR),-DOWN_*mix(.45,1.,smoothstep(-.4,-.14,from.y)),ASIDE);
 }
 /** lower: 1 for what belongs to the jaw. Before his muzzle is turned (cheated below). */
 vec3 felt_(vec3 q,float lower){
@@ -104,7 +104,7 @@ void mouthed(inout vec3 q,inout vec3 n){
     q=moved(q${once ? '' : ',data.x'})+n*(.0125-.004*g+.0012*sin(data.y*106.81))+vec3(.004,0.,0.);
   }else if(K==Tooth){
     vec3 r=moved(vec3(${LIP.tooth})${once ? '' : ',0.'});
-    q=r+vec3(.006,-.03,0.)+vec3(q.x*.021+.3*q.y*.05,q.y*.05,q.z*.045);
+    q=r+vec3(.006,-.03,0.)${once ? '+vec3(-.07,.035,0.)*TUCKED' : ''}+vec3(q.x*.021+.3*q.y*.05,q.y*.05,q.z*.045);
     uv=vec2(0.,1.);
   }else if(K==Tongue){
     // It lies in the jaw and goes down with it; its tip comes up when he calls out.
