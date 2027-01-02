@@ -1,7 +1,7 @@
 import { ball, dice, mix3, turned, WORLD, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { mix, rise } from '../../../land/noise'
 import { narrow } from '../../../ride/narrow'
-import type { Prop, Rail, Site } from '../../../types'
+import type { Prop, Rail, Site, Spot } from '../../../types'
 import { sheet } from '../../grown'
 import { ALP } from '../../stuff'
 import { GREY, hewn, pole } from '../hut/timber'
@@ -105,6 +105,12 @@ export function lunch(s: Sink, near: 0 | 1 | 2): void {
   for (let i = 0; i < (near === 2 ? 9 : 19); i++) { const a = i * 2.4, q = 0.3 * Math.sqrt(i + 0.4), r = 0.42 + 0.1 * dice(i); some((t) => berry(t, near === 0 && i < 6 ? 0 : near === 0 ? 1 : 2, r, i + 60, dice(i * 3) < 0.15 ? 0.8 : 1), [1.2 + Math.cos(a) * q, 3.05 - q * q * 0.12 + 0.1 * dice(i), Math.sin(a) * q * 1.1], i * 2.1, 1.1 + 1.4 * dice(i + 9), 1.2 * (dice(i + 4) - 0.5)) }
   for (let i = 0; i < 3; i++) some((t) => carrot(t, near, i + 21), [0.05 + i * 0.12, 3.5 + 0.2 * i, 0.75 - i * 0.5], Math.PI / 2 + 0.16 * (i - 1), -0.8, 0.1 * i, 0.74)
 }
+const BASKET_YAW = AHEAD + Math.PI / 2 - 0.1
+/** Here the snail sits down when she is home (alp/folk/settle.ts): on the lip of the basket that is towards whoever stops for her, before the salad, and looks out over it. */
+export const SNAIL_SITS: Spot = (() => {
+  const [x, y, z] = put(LUNCH.s, LUNCH.t), [a, , b] = weave(Math.atan2(-1.38 / BOX.b, -2.72 / BOX.a), 1, -0.36), c = Math.cos(BASKET_YAW), n = Math.sin(BASKET_YAW), [dx, dz] = [a * c + b * n, b * c - a * n]
+  return { at: [x + dx, y + BOX.high * 1.03 + 0.02, z + dz], yaw: Math.atan2(-dz, dx) }
+})()
 const BASKET: Prop = { id: 'garden.basket', floor: 'wood', plain: 13, between: { upto: 55, draw: (s) => { basket(s, 1); lunch(s, 1) } }, seen: 320, draw: (s) => { basket(s, 0); lunch(s, 0) }, far: (s) => { basket(s, 2); lunch(s, 2) }, solid: (s) => sheet(s, (u, v) => { const a = u * Math.PI; return [Math.cos(a) * 3.2, v * 3, Math.sin(a) * 2.4] }, { kind: 'tin', net: [12, 1], round: true, c: WICKER }) }
 
 /** A ball of twine, with its end lying about. */
@@ -124,7 +130,7 @@ export function* tools(site: Site): Generator<void, void, void> {
   yield
   { const p = put(-6.5, 16.6); site.put({ id: 'garden.spade', floor: 'wood', seen: 420, draw: spade, solid: (s) => { hewn(s, turned([8, 0, 0], 0), { half: [10, 0.4, 0.4], c: GREY, seed: 1, every: 20 }); hewn(s, turned([1.6, 0.1, 0], 0), { half: [2.3, 0.2, 1.4], c: GREY, seed: 1, every: 5 }) } }, p[0], p[2], { y: p[1] - 0.6, abs: true, yaw: RIGHT + 0.5, tilt: [0.05, Math.PI / 2 - 0.13] }) }
   // (Its short side to the gate: lengthwise the post of that had stood in the middle of it.)
-  { const p = put(LUNCH.s, LUNCH.t); site.put(BASKET, p[0], p[2], { y: p[1] - 0.1, abs: true, yaw: AHEAD + Math.PI / 2 - 0.1, tilt: [0.03, 0.02] }) }
+  { const p = put(LUNCH.s, LUNCH.t); site.put(BASKET, p[0], p[2], { y: p[1] - 0.1, abs: true, yaw: BASKET_YAW, tilt: [0.03, 0.02] }) }
   yield
   { const p = put(-28.6, 7.4); site.put({ id: 'garden.twine', seen: 140, plain: 26, floor: 'cloth', draw: twine, far: (s) => ball(s, { ...WORLD, o: [0, 1.02, 0] }, [1.06, 1.06, 1.06], [0.52, 0.43, 0.29], ALP.rope, 10), solid: (s) => ball(s, { ...WORLD, o: [0, 1, 0] }, [1, 1, 1], GREY, ALP.rope, 8) }, p[0], p[2], { y: p[1], abs: true, yaw: 1 }) }
 }

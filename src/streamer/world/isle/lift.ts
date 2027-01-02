@@ -266,15 +266,15 @@ const SIGN = 2.84
 
 /** Seconds in which he becomes as small as he is up there, or as large as he is down here. */
 const SHRINKS = 0.35
-/** On the alp whoever gets off stays nearly as small as he was up there until he sits on something, and some seconds more: in the air the snail had become as large as the basket she wanted to get to (two art directors, 2027-01-02). Then he grows, so slowly that nobody sees it: seconds from, to; and so much larger he may be meanwhile. */
-const GROWS = { from: 5, to: 40, meanwhile: 1.2 } as const
+/** On the alp whoever gets off stays nearly as small as he was up there until he sits on something: in the air the snail had become as large as the basket she wanted to get to (two art directors, 2027-01-02). He is himself again as soon as he has something under him: seconds after he has sat down, from, to; and so much larger he may be before that. */
+const GROWS = { from: 0.05, to: 0.6, meanwhile: 1.2 } as const
 /** How large he is now, as a part of what he is on the ground. */
 function sizeNow(me: LiftMe, l: Lift, s: State): number {
   const small = l.small ?? 1
   if (small === 1) return 1
   if (s.map === 'alp' && me.got !== undefined && (me.does === 'leaves' || me.does === 'there')) {
     const t = (s.tick - me.got) * DT, up = Math.min(1, small * GROWS.meanwhile)
-    return small + (up - small) * smooth(t / T.leave) + (1 - up) * smooth((t - GROWS.from) / (GROWS.to - GROWS.from))
+    return small + (up - small) * smooth(t / T.leave) + (1 - up) * smooth((t - T.leave - GROWS.from) / (GROWS.to - GROWS.from))
   }
   if (me.does === 'rides') return small
   const u = smooth(((s.tick - me.since) * DT) / SHRINKS)
