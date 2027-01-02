@@ -1,4 +1,5 @@
 import { add, clamp, dot, mix3, sub, unit, type V3 } from '../../../../deadwatch/ending/mesh'
+import { both as pictures } from '../../../ride/compose'
 import type { Eye, Site, State } from '../../../types'
 import { COCK_ID, type CockMe } from './cock'
 import { chased, flockOf } from './flock'
@@ -64,8 +65,9 @@ export function film(site: Site): void {
       const me = flockOf(s)
       if (me?.ended?.how !== 'caught' || s.tick - me.ended.tick > 150 || !s.fall) return null
       const h = me.hens.find((q) => q.rank === 0)!, him = s.fall.him.at, head: V3 = [h.x + Math.cos(h.yaw) * 2.6, h.y + 5.2, h.z - Math.sin(h.yaw) * 2.6], [dx, dz] = [him[0] - h.x, him[2] - h.z], l = Math.hypot(dx, dz) || 1
-      const at: V3 = [him[0] + (dx / l) * 4.6 - (dz / l) * 2.2, him[1] + 1.3, him[2] + (dz / l) * 4.6 + (dx / l) * 2.2]
-      return { ...own, at, aim: mix3([him[0], him[1] + 0.8, him[2]], head, 0.5), up: [0, 1, 0], wide: shape < 1 ? 1.35 : 1.12, both: true, also: head, near: 0 }
+      // From far enough that he sits there with all of himself, two wheels and a half off, and over him stands she: between the two it had looked, and his feet were under the edge of it while he already saluted (two art directors, 2027-01-02).
+      const at: V3 = [him[0] + (dx / l) * 6.2 - (dz / l) * 2.9, him[1] + 1.2, him[2] + (dz / l) * 6.2 + (dx / l) * 2.9]
+      return { ...pictures({ ...own, near: 0 }, at, [[[him[0], him[1] + 0.25, him[2]], 1.05], [head, 1.3]], shape), also: head }
     },
   })
   // Each has a lens of its own, and from one to the next it is a cut: one that has lost him for a third of a second is not lent again (ride/lent.ts), and the others shall not go with it.
