@@ -36,6 +36,8 @@ const WOODEN = [1, 1.3, 1.6, 2] as const
 const DIMLY = [0, 0.1, 0.25, 0.4] as const
 /** Grains of its wood, in metres, for a weaker machine. */
 const GRAINS = [0.1, 0.25, 0.4, 0.6, 1.2] as const
+/** In those finer than this its honey stays as it is. */
+const RUNS = 0.5
 /** On a good machine such a part of what one could not tell there: at all of it the twigs before the sky were others. */
 const WHOLE = 0.5
 /** So much nearer its plainer leaves begin there. */
@@ -285,9 +287,9 @@ void main(){
     // What has run out lies on trodden earth, now a finger deep and now a hand: there it is tea, here gold, and where it ends it is clear, and the earth under it only wet. (Over something as pale as paper it was orange enamel: two art directors, 2027-01-02. With crumbs that one can count it was a pizza.)
     if(C_v.g>.5){
       vec3 own_=blots(Q_v.xz*.19+.2), crumbs=blots(Q_v.xz*.83+n.xz*.3);
-      path*=.72+.62*smoothstep(.2,.8,own_.g);
-      thin_=mix(mix(vec3(1.),vec3(.98,.64,.15),smoothstep(0.,.1,path)),vec3(.46,.155,.018),smoothstep(.14,.62,path));
-      lies_=mix(vec3(.27,.205,.14),vec3(.54,.425,.28),smoothstep(.01,.1,C_v.r))*(.86+.28*crumbs.g);
+      path=max(path*(.8+.42*smoothstep(.2,.8,own_.g)),.032);
+      thin_=mix(mix(vec3(1.),vec3(1.,.67,.15),smoothstep(0.,.055,path)),vec3(.5,.17,.018),smoothstep(.1,.68,path));
+      lies_=mix(vec3(.37,.285,.18),vec3(.70,.57,.40),smoothstep(0.,.06,C_v.r))*(.94+.12*crumbs.g);
     }
     lies_=lin(lies_);
     vec3 behind=lies_*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.25);
@@ -297,7 +299,7 @@ void main(){
     // Light that has got into it, and comes out where it is thin and turned away from the sun, as from wax; and next to nothing everywhere else, or it is paint.
     float away=smoothstep(.05,.85,-dot(normalize(n.xz+1e-4),normalize(key.xz+1e-4)))*mix(1.-n.y*n.y,1.,string_), into=max(dot(way,key),0.);
     vec3 gold=mix(vec3(.89,.44,.045),vec3(.27,.075,.006),smoothstep(.1,.42,path));
-    lit+=gold*(1.-exp(-path*5.))*(1.-.45*C_v.g)*(glow*sun*(.05+.05*max(l,0.)+(.34+.3*string_)*away+.9*into*into*into)+(shade*.4*r.a+r.rgb*.6)*.42);
+    lit+=gold*(1.-exp(-path*5.))*(1.-.2*C_v.g)*(glow*sun*(.05+.05*max(l,0.)+(.34+.3*string_)*away+.9*into*into*into)+(shade*.4*r.a+r.rgb*.6)*.42);
     // The sky on it, faint and warm (as much of it as on water, and blue over gold was mauve), and the sun as one thin line along a thread, one small pool on what lies flat.
     float h_=max(dot(n,halfway(way)),0.);
     lit+=mirrored(reflect(way,n),r,.02)*vec3(1.,.86,.62)*(.03+.05*C_v.g+.38*e*e*e*e*e)+glow*sun*(pow(h_,500.)*4.+pow(h_,90.)*.07);
@@ -346,7 +348,8 @@ void main(){
   vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
   // What the leaves over it have let through, and what the grass throws up.
   lit+=c*dark*(shade*vec3(.16,.16,.14)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
-  lit+=c*inside*mix(1.,.6,lies_in)*(glow*vec3(.25,.16,.075)+shade*vec3(.15,.11,.08));
+  // (Most of all when the sun has just gone: then somebody has lit the lamp in there, and it is the only warm thing far and wide.)
+  lit+=c*inside*mix(1.,.6,lies_in)*(glow*vec3(.25,.16,.075)+shade*vec3(.15,.11,.08))*(1.+2.3*afterglow);
   // At its edge against the light, where it is rough, and in the moss.
   float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
@@ -505,12 +508,16 @@ export function crowns(gl: GL, w: World) {
   /** What stands still of it first, as in the whole one, and each corner of that on its own surface; the thousands of twigs are only thinned. */
   function* thinned(grain: number): Generator<void> {
     const { corners, order, stiff } = crown!.wood, n = corners.length / WOOD, at = (i: number, a: number): number => corners[i * WOOD + a]!, ways = (i: number, a: number): number => corners[i * WOOD + 3 + a]!
-    const still = lean(n, at, order.subarray(0, stiff), grain, undefined, ways).lies
+    // (Honey hangs there in threads as thin as a finger, and he with his nose before it: with its corners laid together by a hand it was splinters on every weaker machine, 2027-01-02.)
+    const wood_: number[] = [], honey: number[] = []
+    for (let t = 0; t < stiff; t += 3) (grain < RUNS && at(order[t]!, 9) > 2.5 ? honey : wood_).push(order[t]!, order[t + 1]!, order[t + 2]!)
+    const still = lean(n, at, wood_, grain, undefined, ways).lies
     yield
-    const moves = lean(n, at, order.subarray(stiff), grain).lies, all = new Uint32Array(still.length + moves.length)
+    const moves = lean(n, at, order.subarray(stiff), grain).lies, stands = still.length + honey.length, all = new Uint32Array(stands + moves.length)
     all.set(still)
-    all.set(moves, still.length)
-    plainer.push({ vao: limbs(all), stiff: still.length, all: all.length })
+    all.set(honey, still.length)
+    all.set(moves, stands)
+    plainer.push({ vao: limbs(all), stiff: stands, all: all.length })
   }
   /** Numbers `from` on, so many. */
   const run = ({ first, n }: Net, from: number, many: number, cost: Counted, list: WebGLBuffer | null): void => {

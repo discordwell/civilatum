@@ -108,7 +108,10 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
     return Math.max(down > 0 && down < 2 * drop ? Math.sqrt(down * (2 * drop - down)) : 0, mix(0, mix(neck, run, rise(drop * 2.4, drop * 2.4 + 1.5, down)), rise(drop * 1.25, drop * 1.9, down)))
   }
   /** How thick it is there, in its middle. */
-  const fat = (n: number, q: number): number => { const [, to, half] = runs[n]!, down = (q - to) * high, drop = half * 1.12; return 0.05 + 0.3 * half + (to < 0 ? 0 : 0.5 * drop * Math.sqrt(Math.max(0, 1 - ((down - drop) / (1.3 * drop)) ** 2))) }
+  const fat = (n: number, q: number): number => {
+    const [, to, half] = runs[n]!, down = (q - to) * high, drop = half * 1.12, body = 0.05 + 0.3 * half
+    return to < 0 ? body : body * rise(0, drop * 1.2, down) + 0.55 * drop * Math.sqrt(Math.max(0, 1 - ((down - drop) / drop) ** 2))
+  }
   const smooth = (a: number, b: number, k: number): number => { const m = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + m * m * k * 0.25 }
   /** What hangs under the lid: a sheet, with a lower edge in bows. */
   const sheet = (a: number, q: number): number => { const h = 0.9 * (q - 0.875 - 0.024 * Math.cos(a * 4.3) - 0.016 * Math.sin(a * 9)) * 2.2; return (h > 0 ? 0.13 * (1 - Math.exp(-h / 0.06)) : h) - 0.6 * rise(2.75, 3.3, Math.abs(a)) }
@@ -186,7 +189,8 @@ export function* honey(net: Net, land: Site['land']): Generator<void, void, void
     const a = (i / 72) * Math.PI * 2, v = Math.sin((j / 22) * Math.PI * 0.5), r = v * POOL_R * (0.94 + 0.17 * hills(Math.cos(a) * 1.3 + 3, Math.sin(a) * 1.3, 5) + 0.06 * hills(Math.cos(a) * 3.1, Math.sin(a) * 3.1 + 7, 9)), x = pool.at[0] + Math.cos(a) * r, z = pool.at[2] + Math.sin(a) * r, h = lies(x, z, v)
     // Its rim goes down into the earth, in bays and tongues, for it ran where the ground let it: as a circle it was a plate (a stranger, 2027-01-02).
     const over = h - 0.3 * v ** 14
-    return { p: [x, land(x, z) + over, z], h: Math.max(0, over) }
+    // (What one looks through: a hand in its middle, a finger near its rim, and there nothing.)
+    return { p: [x, land(x, z) + over, z], h: Math.max(0, over) * mix(2.3, 0.45, v ** 1.6) }
   }, [0, 1, 0], 1)
 }
 
@@ -253,9 +257,9 @@ const sticky: Actor<StickyMe> = {
       const rim = add(add(r.at, up, 0.25 + 0.2 * (i % 3)), OUT, ((i % 4) - 1.5) * 0.22), foot = add(h, h[1] > level + 0.5 ? mul(ROW, -0.36) : [0, -0.2, 0]), d = sub(rim, foot), far = Math.hypot(...d), thin = (0.13 - 0.016 * Math.min(far, 5)) * (1 - late)
       if (far < 0.4 || thin < 0.012 || far > 9) return
       // It hangs through, and thins out in its middle.
-      // (It comes slanting out of what it hangs from, and grows broader towards that by and by: cut off flat before it, it had been the head of an axe.)
+      // (It comes slanting out of what it hangs from: broad there, and cut off flat before it, it had been the head of an axe.)
       const line = [0, 0.1, 0.22, 0.4, 0.6, 0.8, 0.92, 1].map((u): V3 => add(add(foot, d, u), [0, -1, 0], 0.16 * far * 4 * u * (1 - u)))
-      tube(sink, rings(line, [1.9, 1.35, 0.9, 0.62, 0.52, 0.62, 0.95, 1.5].map((k) => k * thin)), { c: AMBER, stuff: ALP.resin, segs: 9 })
+      tube(sink, rings(line, [0.95, 0.85, 0.7, 0.56, 0.5, 0.62, 0.95, 1.5].map((k) => k * thin)), { c: AMBER, stuff: ALP.resin, segs: 9 })
     })
   },
 }
