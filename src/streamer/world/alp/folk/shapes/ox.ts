@@ -330,26 +330,34 @@ const girth = (along: number): number[] => {
 /** Both of its edges lie on him, and the strap leans from the one to the other: where his neck comes out of his shoulders it widens, and a band that stood straight up had been a hoop round nothing there (an art director, 2027-01-01). */
 const [LOW, MID, HIGH] = [-WIDE, 0, WIDE].map(girth) as [number[], number[], number[]]
 const outAt = (i: number): V3 => { const a = ((i % 48) / 48) * Math.PI * 2; return add(mul(DOWN, Math.cos(a)), [0, 0, 1], Math.sin(a)) }
-const loop = (() => { const all = Array.from({ length: 49 }, (_, i) => add(STRAP, outAt(i), Math.max(MID[i % 48]!, (LOW[i % 48]! + HIGH[i % 48]!) / 2))); return through([...all, all[1]!]) })()
+// (Where he is rounder than a band can be it is pulled a little into him in its middle: laid on that, both its edges had stood a hand over the hair.)
+const loop = (() => { const all = Array.from({ length: 49 }, (_, i) => { const flat = (LOW[i % 48]! + HIGH[i % 48]!) / 2; return add(STRAP, outAt(i), (Math.max(MID[i % 48]!, flat) + flat) / 2) }); return through([...all, all[1]!]) })()
 /** Which way its width goes there, half of it as long as that. */
 const across = (t: number): V3 => { const q = (((t % 1) + 1) % 1) * 48, i = Math.floor(q), u = q - i, lean = (k: number): number => HIGH[k % 48]! - LOW[k % 48]!, w = unit(mix3(outAt(i), outAt(i + 1), u)); return mul(unit(add(mul(ALONG, 2 * WIDE), w, lean(i) * (1 - u) + lean(i + 1) * u)), WIDE) }
+const NAMES = Object.keys(REST) as Bone[], hide = new Shape(trunk, 1.6, (n) => NAMES.indexOf((n ?? 'body') as Bone))
+/** What holds the strap: his neck, and by as much as it holds his skin under it whatever else does, so that it goes along with every fold of his. Only below his throat it is his neck's alone, for there hangs the bell. (All of it on the one bone, it swung out over his withers as he turned his head, and stood off him like a black bag: an art director, 2027-01-02.) */
+const bound = (p: V3): readonly [Bone, Bone, number] => {
+  const d = sub(p, STRAP), { bones, weights } = hide.held(...p), of_ = (i: number): Bone => NAMES[bones[i]!]!
+  const own = bones.findIndex((_, i) => of_(i) === 'neck1'), next = bones.findIndex((_, i) => of_(i) !== 'neck1'), [n, o] = [weights[own] ?? 0, weights[next] ?? 0]
+  return [next < 0 ? 'neck1' : of_(next), 'neck1', Math.max(n / (n + o || 1), smooth((dot(d, DOWN) / (Math.hypot(...d) || 1) - 0.45) / 0.45))]
+}
 /** Where the bell hangs from, as he was made: below his throat. */
 export const HOOK: V3 = add(round(0), DOWN, 0.5)
 const strap: S[] = [
   // A turned edge catches a narrow line of light above the roots pressed into the neck.
   ...[-1, 1].map((side): S => ({
-    stuff: 'leather', paint: 'leather', bone: 'neck1', worn: 0.75, near: 1,
+    stuff: 'leather', paint: 'leather', bone: 'neck1', worn: 0.75, near: 1, hold: bound,
     line: {
       path: (t) => {
         const p = loop(t * 48 / 49)
-        return add(add(p, unit(sub(p, STRAP)), 0.24), across(t), side * (1 - 0.052 / WIDE))
+        return add(add(p, unit(sub(p, STRAP)), 0.15), across(t), side * (1 - 0.052 / WIDE))
       },
       r: 0.064, steps: 60, closed: true, sides: 6,
     },
   })),
   // Brass nails along it.
-  ...Array.from({ length: 17 }, (_, i): S => { const t = 0.02 + i / 17, q = loop((t * 48) / 49), out = unit(sub(q, STRAP)), p = add(q, out, 0.36); return { stuff: 'wire', paint: 'brass', bone: 'neck1', near: 1, lathe: { at: p, axis: out, rows: [[0.02, 0.26], [0.1, 0.24], [0.2, 0.13], [0.23, 0.001]], sides: 12 } } }),
-  { stuff: 'leather', paint: 'leather', bone: 'neck1', worn: 0.55, line: { path: (t) => { const p = loop((t * 48) / 49); return add(p, unit(sub(p, STRAP)), 0.2) }, r: 0.17, flat: across, steps: 60, closed: true, sides: 14 }, seam: (p) => WIDE - 0.26 - Math.abs(dot(sub(p, STRAP), ALONG)) },
+  ...Array.from({ length: 17 }, (_, i): S => { const t = 0.02 + i / 17, q = loop((t * 48) / 49), out = unit(sub(q, STRAP)), p = add(q, out, 0.26); return { stuff: 'wire', paint: 'brass', bone: 'neck1', near: 1, hold: () => bound(q), lathe: { at: p, axis: out, rows: [[0.02, 0.26], [0.1, 0.24], [0.2, 0.13], [0.23, 0.001]], sides: 12 } } }),
+  { stuff: 'leather', paint: 'leather', bone: 'neck1', worn: 0.55, hold: bound, line: { path: (t) => { const p = loop((t * 48) / 49); return add(p, unit(sub(p, STRAP)), 0.1) }, r: 0.17, flat: across, steps: 60, closed: true, sides: 14 }, seam: (p) => WIDE - 0.26 - Math.abs(dot(sub(p, STRAP), ALONG)) },
   { stuff: 'wire', paint: 'brass', bone: 'neck1', line: { path: (t) => { const a = t * Math.PI * 2, o = round(0.12, 0.42), w = unit(sub(o, STRAP)), s = cross(ALONG, w), q = (v: number) => Math.sign(v) * Math.abs(v) ** 0.55; return add(add(o, ALONG, q(Math.cos(a)) * 1.35), s, q(Math.sin(a)) * 0.95) }, r: 0.15, steps: 36, closed: true, sides: 8 } },
   { stuff: 'wire', paint: 'brass', bone: 'neck1', line: { path: (t) => { const a = t * Math.PI * 2; return add(add(HOOK, DOWN, 0.1 - 0.5 * Math.cos(a)), [0, 0, 1], 0.5 * Math.sin(a)) }, r: 0.13, steps: 22, closed: true, sides: 8 } },
 ]
