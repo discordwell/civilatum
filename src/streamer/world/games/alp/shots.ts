@@ -179,8 +179,12 @@ function good(w: World, s: State, see: Sight, k: Shot, lead: number): number {
   for (let i = 0; i <= n; i++) { const o = place(k, on_(i)); if (!room(w, o) || !sees(w, see, o, on(k.way, on_(i)))) return 0 }
   // A post behind his head for a moment is no matter; for half of it he wears it. A rail or the edge of a wall is as bad (ride/level.ts, `bars`).
   const meets = meetsFor(w, s, true)
-  let worn = 0
-  for (const u of [0.1, 0.3, 0.5, 0.7, 0.9]) { const o = place(k, lead + all * u), by = sub(on(k.way, lead + all * u), s.ride.at); worn += Math.max(wears(s, see, o, by), bars(s, meets, o, by)) / 5 }
+  let worn = 0, tread = 0
+  for (const u of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+    const o = place(k, lead + all * u), him = on(k.way, lead + all * u), by = sub(him, s.ride.at), f = goes(k.way, lead + all * u), x = o[0] - him[0], z = o[2] - him[2]
+    worn += Math.max(wears(s, see, o, by), bars(s, meets, o, by)) / 5
+    if (Math.abs(f[0] * x + f[2] * z) > TREAD * Math.hypot(x, z)) tread += 1 / 5
+  }
   // From above one has to see where the way goes, and by day: in the evening what is bright is the sky, and there is none in it; and from the side what lies under the alp, or it is a picture of a slope.
   const o = place(k, on_(n / 2)), him = on(k.way, on_(n / 2)), line = skyline(w, o, Math.atan2(o[2] - him[2], him[0] - o[0])), open = clamp((0.03 - line) / 0.12)
   const hour = (s.game as Rules).hour
@@ -188,8 +192,10 @@ function good(w: World, s: State, see: Sight, k: Shot, lead: number): number {
   if (worn > 0.4 || (k.kind === 'side' && open < 0.35)) return POOR.much
   // The sun on him, and best of all from the side.
   const sun = lightAt(hour).light.sun as V3, d = unit(sub(him, o)), bright = d[0] * sun[0]! + d[2] * sun[2]!
-  return 0.5 + 0.3 * (1 - Math.abs(bright + 0.35)) + 0.7 * open - 0.5 * worn
+  return 0.5 + 0.3 * (1 - Math.abs(bright + 0.35)) + 0.7 * open - 0.5 * worn - 0.45 * tread
 }
+/** The cosine of 25 degrees: nearer to the way he rolls one sees a red block, and neither the label nor the open strip. */
+const TREAD = 0.906
 
 // ---- when
 

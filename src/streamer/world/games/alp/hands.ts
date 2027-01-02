@@ -93,8 +93,8 @@ function climbs(w: World, from: V3, to: V3): boolean {
   }
   return true
 }
-/** He lies down for the night only where he sees the hut from, for that is the first thing he looks at in the morning (shots.ts, `dawn`); or, after so many ticks of it, where he is. (He had woken in the middle of the wood, and the jackdaw had nowhere to fly to, 2027-01-02.) */
-const HOME: V3 = [0, 74, 20], LATEST = 60 * 108
+/** He lies down for the night only where he sees the hut from, for that is the first thing he looks at in the morning (shots.ts, `dawn`); or, after so many ticks of the night, where he is. (He had woken in the middle of the wood, and the jackdaw had nowhere to fly to, 2027-01-02.) */
+const HOME: V3 = [0, 74, 20], LATEST = 60 * 80
 const seesHome = (w: World, s: State): boolean => { const [x, y, z] = s.ride.at, hit = w.solid.ray([x, y + 5, z], HOME); return !hit || Math.hypot(hit.at[0], hit.at[2]) < 62 }
 /** So fast he rides along a road, metres a second. */
 const FAST = 9.5
