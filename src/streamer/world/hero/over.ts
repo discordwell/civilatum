@@ -22,7 +22,7 @@ export function tipped([x, y, z]: V3, slope: number, much: number): { at: V3; sl
   return { at: [x + BALL.at * (Math.cos(slope) - Math.cos(to)), y + BALL.at * (Math.sin(slope) - Math.sin(to)), z], slope: to }
 }
 /** His hips go a part of the way his chest goes, and so does each foot, on its own spot: with both feet straight on and his chest to us he stood there screwed together, one thigh before the other. */
-const TURNS = { goes: 0.5, most: 0.55 } as const
+const TURNS = { goes: 0.75, most: 0.85 } as const
 export function turnsOut(p: Pose): void {
   const a = clamp(TURNS.goes * p.yaw, -TURNS.most, TURNS.most) * (1 - clamp(Math.abs(p.hips) * 3)), [c, n] = [Math.cos(a), Math.sin(a)]
   p.hips += a
@@ -57,6 +57,8 @@ export function reaches(p: Pose, at: number, r: Wheel, mine: number, dips: numbe
   // Over his feet he is, where those wait.
   p.fore += (beside * 0.9 * r.radius * Math.sin(corner)) / mine
   p.up -= (beside * r.radius * (1 - Math.cos(corner))) / mine
+  // (There he stretches his legs, or his belly lies before them for whoever looks up at him.)
+  p.up += 0.12 * beside
   // The hips go down and he gets longer by as much: so the head stays level.
   p.up -= 0.17 * wide + (0.05 / mine) * gives
   p.coil = mix(p.coil, Math.min(p.coil, 0) - 0.3, wide) + 0.08 * gives
@@ -69,7 +71,7 @@ export function reaches(p: Pose, at: number, r: Wheel, mine: number, dips: numbe
 
 /** The foot that goes on ahead with the edge is the last one to let go, and before it does a paw is down there beside it (`at`: so far beyond the edge; `side`: in radii from the middle, on the red rim, or his own leg hides it): 60 ms at a trot, in radians of the turn from when to when. So nobody
  * has to guess what holds him while that foot is on its way back (an art director, 2027-01-01). Standing he needs none, and at a gallop nobody would see it. */
-const PAW = { at: 0.3, side: 0.47, from: -0.36, to: 0.16, soft: 0.16, slow: 1.6, fast: 11 } as const
+const PAW = { at: 0.3, side: 0.47, from: -0.36, to: 0.16, soft: 0.16, slow: 1.6, fast: 8 } as const
 /** Where that paw lies, over the place he stands on and in his own measure, and how much it does; `near`: which one, 0 or 1. */
 export function props(r: Wheel, mine: number, dips: number, near: 0 | 1): { paw: 0 | 1; at: V3; much: number } | null {
   if (r.air || r.whole || r.danger || r.v < PAW.slow || r.v > PAW.fast) return null
