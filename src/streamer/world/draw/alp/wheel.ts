@@ -80,8 +80,8 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float behind,float px){
     // Where his toes rub it is thin and smooth, and only dust makes it dull.
     float rough=mix(mix(.25,.3,worn),.58,sat(upon.y*.5))*(1.-.4*upon.x);
     // And in the shade it is the paper beside him that one sees in it.
-    vec3 source=mix(lantern.xyz,wick_.xyz,smoothstep(0.,.1,wick_.w));
-    also_+=lamp_*vec3(1.,.9,.82)*(pow(sat(dot(w,safe(V+source))),70.)*.34+.02)*(1.-.7*worn);
+    also_+=lamp_*vec3(1.,.9,.82)*(pow(sat(dot(w,safe(V+lantern.xyz))),70.)*.34+.02)*(1.-.7*worn);
+    if(lamps_>0.) also_+=lampshine(w,-V,46.)*.1*(1.-.6*worn);
     if(moonlight>0.){
       float arc=pow(sat(dot(w,safe(V+key))),24.);
       float band=sq(sat(w.y*.73+dot(w,key)*.61));
@@ -131,11 +131,8 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float behind,float px){
     float through=sat(.3-l)*(.35+.65*sat(-dot(V,key)))*behind;
     vec3 seeps=glow*vec3(1.,.74,.27)*through;
     also_=seeps*(melts(max(ends,0.)*2.3)*.95+.3*lip*sat(-dot(V,key))*sat(catches));
-    if(wick_.w>0.){
-      float edge=melts(max(ends,0.)*2.6).r+.38*lip;
-      float back=sat(-dot(V,wick_.xyz)*.8+.2)*sat(.5-dot(w,wick_.xyz));
-      also_+=flameHue*vec3(1.,.67,.26)*wick_.w*edge*back;
-    }
+    // And so a candle does that stands behind it: where the cheese is thin it is alight.
+    if(lamps_>0.) also_+=lanterned(vec3(0.),vec3(1.,.66,.2)*(melts(max(ends,0.)*2.1)*.75+.015),w)+lampshine(w,-V,20.)*.05;
     // In the shade it is the light that has gone through it that one sees: it stays a warm thing.
     also_+=base*(glow*.09+shade*.05)*vec3(1.1,.72,.26)*(1.-sun*smoothstep(-.1,.5,l))*lent_;
     float rough=(surface==2?mix(.38,.24,smoothstep(.4,.65,mid.b)):mix(.62,.4,trod))*(1.-.45*upon.x);
@@ -176,7 +173,8 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float behind,float px){
 }
 /** In a blue shade it stays red wax and does not turn to plum. */
 vec3 waxen(vec3 lit){
-  if(waxed){ lit.g=max(lit.g,.055*lit.r); lit.b=min(lit.b,.34*lit.g+.012*lit.r); }
+  // (By the moon it does a little: dark as wine.)
+  if(waxed){ lit.g=max(lit.g,.055*lit.r); lit.b=min(lit.b,.34*lit.g+mix(.012,.3,takes_)*lit.r); }
   return lit;
 }
 /** What lies in the wax has next to no colour; and what lies in a hole is no light of the cheese round it. */
@@ -187,7 +185,8 @@ vec3 dulled(vec3 world_){
 }
 /** When all the light is on it: none of it goes blue, and then comes the hole. */
 vec3 finished_(vec3 lit){
-  float cold=moonlight*(1.-smoothstep(0.,1.55,wick_.w));
+  // (By which way it looks and not by where it is: at the rim of a pool one side of it is gold and the other silver.)
+  float cold=moonlight*(1.-smoothstep(.2,.8,warm_));
   vec3 before=lit;
   // In the sun it is butter and no egg: of a red light its green and its blue keep a part, and of a blue one its red.
   if(waxed) lit.b=min(lit.b,.55*lit.g+.014*lit.r);
@@ -208,7 +207,9 @@ vec3 finished_(vec3 lit){
     float up=dot(looks,key);
     silver+=glow*.23*sq(sat(looks.y+.25*up))*(.52+.48*sat(up));
     silver+=vec3(.125,.14,.15)*sq(sat(.4+.47*up+.34*looks.y))*(1.-smoothstep(.08,.42,bright(before)));
-    lit=mix(lit,waxed?before*vec3(1.,.5,.52)+bright(before)*vec3(.06,.04,.05):bright(silver)*vec3(.95,.71,.41),cold);
+    lit=mix(lit,waxed?before*vec3(1.15,.58,.62):bright(silver)*vec3(.95,.71,.41),cold);
+    // In a pool the silver side steps back, as the grass does: it is the flame that one sees by there.
+    lit*=1.-.4*cold*colours_;
   }
   if(hollow_==0.) return lit;
   // So much of the light beside it that in the picture it is that much darker: the film is steeper where there is much of it.
