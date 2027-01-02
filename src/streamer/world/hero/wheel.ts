@@ -38,7 +38,7 @@ import { eachFrame, type HeroFrames } from './props'
 import { gives, groundIn } from './rolls'
 import { snowOn, standsIn } from './snowed'
 import { carried, freesChin, paces, turnsOut } from './soles'
-import { overShoulder, slowly, turnsSlowly } from './springs'
+import { overShoulder, slowly, softly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
 
@@ -224,19 +224,22 @@ function soonDown(w: World, r: Wheel): number {
   return (r.vy + Math.sqrt(r.vy * r.vy + 2 * PULL * Math.min(high, 200))) / PULL
 }
 
+/** On the alp the cheese leans over as something of eight kilos does: on the ridge of the roof it had swung from one side to the other and back in two tenths of a second (an art director, 2027-01-02: "over three tenths at least"). So quick (`softly`), and so much quicker when it is about to go over, for then one has to see it. The rules know nothing of it. */
+const LEANS = { quick: 10, danger: 60 } as const
 /** In the air he is over his cheese and upright, however it leans: carried along with its lean he swung metres out of the picture. Before he is down again he is back in its lean, and
  * where nobody can know that he is about to land, a moment after. */
-function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame): Frame {
+function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame, tilt: number): Frame {
   const high = r.vy < 0 ? overGround(w, r) : 9
   const k = slowly(m, s, 'over', r.air ? ease((r.air - 1) / 8) * ease(high / 0.8) : 0, 0.24)
   if (!k) return seat
-  const f = local(road, WORLD.o, 0, leanOf(r) * (1 - k))
+  const f = local(road, WORLD.o, 0, tilt * (1 - k))
   return { ...f, o: mix3(seat.o, add(hub.o, road.y, Math.hypot(...sub(seat.o, hub.o))), k) }
 }
 
 export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?: HeroFrames) {
   // With snow on it he stands on that and it rolls on that, as thick as it is there (and pressed in by a fiftieth under his weight).
-  const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0), leanOf(r))
+  const tilt = w.map.level ? softly(m, s, 'lean', leanOf(r), LEANS.quick + LEANS.danger * r.danger) : leanOf(r)
+  const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0), tilt)
   if (on) r = { ...r, radius: on.soles }
   if (w.map.level) {
     const aside = slowly(m, s, 'ledge', s.rail || r.wet ? 0 : inward(w, r), 0.03)
@@ -245,8 +248,6 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   // So fast his feet have to go as it rolls under them, and not as fast as he is carried.
   if (w.map.level && s.rail) r = { ...r, v: rollsAt(w, s, r) }
   const road = ground(r.at, r.yaw, r.up)
-  // Out of trouble it snaps upright (ride/body.ts).
-  const tilt = leanOf(r)
   // Into the gap it sinks a little, and over what sticks in there it climbs.
   // On the alp there is none, and it is heavy: it gives where it stands (rolls.ts). On a wire, in the water and under a coat of snow it does not.
   const level = !!w.map.level, give = level && !s.rail && !r.wet && !r.snow && !r.air ? gives(s, r) : 0
@@ -269,7 +270,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
     const [x, y, z] = sub(seat.o, r.at)
     seat.o = add(r.at, [x * spread, y * squash, z * spread])
   }
-  const foot = has('mouseWalks') ? afoot(s, r, w) : above(m, s, w, r, road, hub, seat)
+  const foot = has('mouseWalks') ? afoot(s, r, w) : above(m, s, w, r, road, hub, seat, tilt)
   if (ringSeen(s, r)) buoy(m, road, r, s.tick)
   // His own upright: whoever looks at him looks from the same side, however far he leans.
   const upright = { ...road, o: foot.o }

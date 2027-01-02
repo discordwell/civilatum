@@ -77,6 +77,20 @@ export function slowly(out: Sink, s: State, name: string, to: number, most: numb
   return now
 }
 
+interface Soft { tick: number; map: string; at: number; v: number }
+const softs = new WeakMap<Sink, Map<string, Soft>>()
+/** A number that goes after where it should be as something heavy does: it sets out softly, arrives softly and does not go past. `quick` a second: it has got nine tenths of the way after four times its inverse. */
+export function softly(out: Sink, s: State, name: string, to: number, quick: number): number {
+  let all = softs.get(out)
+  if (!all) softs.set(out, (all = new Map()))
+  const was = all.get(name), gone = was && was.map === s.map ? s.tick - was.tick : -1
+  if (!was || gone < 0 || gone > 10) return all.set(name, { tick: s.tick, map: s.map, at: to, v: 0 }), to
+  // (Worked out, and not stepped: however quick it is it does not overshoot.)
+  const t = gone / 60, off = was.at - to, b = was.v + quick * off, k = Math.exp(-quick * t)
+  Object.assign(was, { tick: s.tick, at: to + (off + b * t) * k, v: (was.v - quick * b * t) * k })
+  return was.at
+}
+
 /** And forgets it, by the beginning of its name: with the next question it is where it should be. */
 export function forgets(out: Sink, name: string): void {
   const it = slow.get(out)
