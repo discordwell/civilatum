@@ -5,7 +5,7 @@ import type { Shot, State, World } from '../../types'
 import { standing } from './jackdaw'
 import { across, laneOf, towards, type Lane } from './lanes'
 import { bearing, firstOf, fits, over, perchOf, stood } from './perches'
-import { EDGE, hides, his, inside, Lens, meets, MID, reach, RIM, type Box, type In } from './picture'
+import { EDGE, hides, his, inside, Lens, meets, MID, reach, RIM, STANDS, type Box, type In } from './picture'
 
 // Where the jackdaw is in the picture. What she does is in the rules (shows.ts, fetch.ts); where one sees her do it is worked out here, for the picture that is being drawn: the way is the wish and the picture is the rule (two art directors, 2027-01-01: right before him she was in six of seven rejects, in
 // pieces, a black thing without a head).
@@ -284,11 +284,16 @@ function decides(p: Play, l: Lens, s: State, w: World, wish: Seeks, h: readonly 
   }
   if (p.is !== 'out') leaves(p, l)
 }
+/** So many ticks the edge may cut her on her bell. */
+const CUT = 20
 /** All but out of the picture. */
 const edge = (l: Lens, mid: V3): boolean => { const [x, y, far] = l.see(mid); return far < 1 || Math.abs(x) > 0.94 || Math.abs(y) > 0.94 }
 /** On the bell. Where one does not see it she is there without a word; far off she is small, and whoever turns his lens past her may. Nearer she is gone before she is in his way. */
 function bell(p: Play, l: Lens, s: State, w: World, at: V3, stays: boolean, h: readonly Box[]): void {
-  const mid = over(at), off = hides(l, mid), [x, y, far] = l.see(mid), good = off || stays || far > SMALL || fits(l, at, h, p.is === 'sits' && len(sub(p.seat!, at)) < 1 ? p.yaw : undefined), out = off || edge(l, mid)
+  const mid = over(at), off = hides(l, mid), [x, y, far] = l.see(mid)
+  // (But not when it comes to rest just there: for three seconds she had sat in the edge of the picture.)
+  if (p.is === 'sits' && !off && !stays && !inside(x, y, l.round(mid, STANDS, standing([0, 0, 0], p.yaw)), 0)) { if ((p.vain += 2) > CUT) return leaves(p, l) } else p.vain = 0
+  const good = off || stays || far > SMALL || fits(l, at, h, p.is === 'sits' && len(sub(p.seat!, at)) < 1 ? p.yaw : undefined), out = off || edge(l, mid)
   // On her way there, and the lens turns away from it: she had slid along the edge of the picture towards a bell nobody saw any more.
   if ((p.is === 'sits' || p.is === 'lands') && len(sub(p.seat!, at)) < 1) { if (!good || (out && p.is === 'lands')) leaves(p, l); else if (p.is === 'lands' && crosses(p, l, at, h)) into(p, l, s, w, beyond(l, at, h)) }
   else if (p.is === 'out' || (p.is === 'sits' && hides(l, p.mid))) {
