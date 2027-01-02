@@ -41,8 +41,12 @@ Fur furAt(vec3 r,vec3 n,float along,vec2 at,int b,float j){
     // Away from the tip of his nose, over the forehead and the cheeks, and there it hangs.
     h.way=r-vec3(.93,-.12,0.);
     // On cheeks, chin and jaw it is long, points out and down, and its ends stand apart: from below his jaw had been one pale plate (two art directors, 2027-01-01).
-    float jowl=(1.-smoothstep(-.14,.08,r.y))*(1.-smoothstep(.42,.72,r.x)), chin=1.-smoothstep(-.5,-.34,r.y);
+    float chin=1.-smoothstep(-.5,-.34,r.y), jowl=(1.-smoothstep(-.14,.08,r.y))*(1.-smoothstep(.42+.2*chin,.72+.2*chin,r.x));
+    // And at the front of his chin it grows forward: combed back along the bone it lay there as flat as a plate (an art director, 2027-01-02).
     h.way.y-=.6*jowl;
+    // (Short when his mouth is open: then it hangs over his chest.)
+    float calls=clamp(face.z*1.6,0.,1.);
+    h.way.x+=.9*chin*smoothstep(.34,.56,r.x)*(1.-calls);
     h.long_=mix(.13,.062,smoothstep(.22,.66,r.x))+(.14+.04*chin)*jowl+.05*(1.-jowl)*(1.-smoothstep(-.44,-.33,r.y));
     h.lift=mix(.17,.44,jowl)+.1*chin*jowl;
     // Round the eyes it is short and leaves them free.

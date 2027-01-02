@@ -335,8 +335,8 @@ void main(){
   // In the pool of a lantern an eye has got used to the flame: there the moon is half as strong on him, or his brown had been washed out by the two of them together.
   sun*=1.-.45*colours_;
   vec3 all_=lamps(n);
-  // What looks down on him looks at a yellow cheese and at the lit ground: by that his jaw is warm and not grey.
-  if(K==Face||K==Lid||K==Collar) all_+=vec3(1.,.8,.55)*(glow*.1+shade*.24)*(1.-smoothstep(-.9,.05,n.y))*(1.-.75*discNight.w);
+  // What looks down on him looks at red wax and at the lit ground: by that his jaw is warm and not grey. By night as well, or it was a plate of tin.
+  if(K==Face||K==Lid||K==Collar) all_+=mix(vec3(1.,.7,.47),vec3(1.,.55,.38),discNight.w)*(glow*.11+shade*.26)*(1.-smoothstep(-.9,.05,n.y))*(1.-.35*discNight.w);
   // Where the moon stands behind him somebody holds a sheet of paper on our side, or he was a dark thing in a silver meadow for half of the ride.
   if(moonlight>0.) all_+=his*moonlight*vec3(.215,.24,.265)*sat(.15-1.3*dot(V,key))*(.35+.65*smoothstep(-.35,.9,dot(n,lantern.xyz)))*(1.-.8*colours_);
   takes_=alpNight.z*(1.-.9*colours_);
@@ -399,10 +399,16 @@ void main(){
       if(K!=Face) turn_+=(texture(pelt,rest_.zy*.55+rest_.x*.3,again.w).b-.5)*.015;
       vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,vec2(floor(many.x*.36+.5),many.y));
       float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?mix(.12,.45,(1.-smoothstep(-.14,.08,rest_.y))*(1.-smoothstep(.42,.72,rest_.x))):.3)+.08, under_=smoothstep(.05,.55,fewer);
+      // Smaller, the strokes beside each other are one grey, and what was left of them was how each changes along its way: rings round his nose, and from below his jaw a ribbed plate (two art directors, 2027-01-02). There it has broad strokes, a tuft each, that run as far as the hair does.
+      float jaw_=K==Face?1.-smoothstep(-.14,.08,rest_.y):0., even_=jaw_*smoothstep(.005,.0105,px);
+      if(even_>0.){
+        vec4 broad_=round_about(turn_,along_,vec2(4.,.3));
+        h=mix(h,.5+2.1*(broad_.r-.45),even_); j*=1.-.7*even_; hair=mix(hair,broad_,even_);
+      }
       Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
       c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream),detail.x);
       // And in tufts, as the locks over it, where he is so small that one sees no single hair: small, or at night, he had been of smooth clay (a stranger, 2027-01-02). From near they would be a marbling, and smaller still a tuft is but a few points, and he would be blotched.
-      float small_=smoothstep(.009,.016,px)*(1.-smoothstep(.02,.042,px));
+      float small_=smoothstep(.009,.016,px)*(1.-smoothstep(.02,.042,px))*(1.-jaw_);
       if(small_>0.&&(K==Face||K==Coat||K==Collar)){
         vec4 tuft_=tuft(rest_);
         float far_off=smoothstep(.015,.065,length(tuft_.xyz-d*dot(d,tuft_.xyz))), clear_=K==Face?smoothstep(.17,.4,length(rest_-vec3(.5,.004,rest_.z<0.?-.367:.367))):1.;
