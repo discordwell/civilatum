@@ -9,6 +9,7 @@ import type { Site, State, V3, World } from '../../types'
 import { crowds } from './crowds'
 import { DORMOUSE } from './dormouse'
 import { fetcher } from './fetch'
+import { backIn, type Back } from '../../hero/dome'
 import { guest, type Guest } from '../guest'
 import { flyers } from './flyers'
 import { FROG, JUMP, type Jumps } from './frog'
@@ -126,6 +127,13 @@ function bathes(me: LiftMe, s: State, w: World): boolean {
   return true
 }
 
+/** Somebody has come down on the pile, or jumped off it: it swings, hat after hat and whoever sits there already, the higher the farther, and settles. It is always about to fall, and it never does. */
+const SHAKES = { rides: 1.5, leaves: 1 } as const
+function shakes(me: LiftMe, s: State): void {
+  const hard = s.tick - me.since === 1 ? (me.does === 'rides' ? SHAKES.rides : me.does === 'leaves' ? SHAKES.leaves : 0) : 0, side = s.tick % 2 ? 1 : -1
+  if (hard) s.swayV.forEach((v, i) => { const k = (i + 1) / s.swayV.length; v[0] += hard * 0.6 * k; v[1] += side * hard * k })
+}
+
 /** Who sits on a hedgehog sits there for so long. */
 const PRICKS = 80
 function pricks(me: LiftMe, s: State, w: World): void {
@@ -192,9 +200,19 @@ const LOOK: Readonly<Record<Who, Lift>> = { snail: SNAIL, frog: FROG, dormouse: 
 /** How each of them sits on the hats. `small`: 0.6 of the mouse at the most, from his sole to the top of his helmet, and no wider than from ear to ear; on the ground each is as large as he is. `shows`: so far he looks past the
  * eye, in radians, so that one sees his face, and the snail's house as well; the marmot from the side, or from far off he is a lump on the helmet. `bows`: how far he leans out when he says hello. `clings`: how far he leans as the
  * helmet slopes; who does all the way lies round it, stays on it and turns only his head. `behind`: nearer to its
- * crown than the others (BEHIND), for lying down he had vanished behind it; `along`: his head is on the side to which the mouse looks, or the ear that is nearer to us lay before his face. (rider.md, 2027-01-01) */
-const UP: Readonly<Record<Who, { small: number; shows: number; bows: number; clings: number; behind?: number; along?: boolean }>> = {
-  snail: { small: 0.4, shows: 0.95, bows: 0.45, clings: 1 }, dormouse: { small: 0.44, shows: 0.7, bows: 0, clings: 1, behind: 0.08, along: true }, frog: { small: 0.55, shows: 0.7, bows: 0.28, clings: 0.45 }, hedgehog: { small: 0.45, shows: 0.75, bows: 0.35, clings: 0.45 }, marmot: { small: 0.345, shows: 1.15, bows: 0.45, clings: 0.15 },
+ * crown than the others (BEHIND), for lying down he had vanished behind it; `along`: his head is on the side to which the mouse looks, or the ear that is nearer to us lay before his face. (rider.md, 2027-01-01)
+ * `back`: what the next one sits on, in his own frame as he rides; `sinks`: so far his belly goes into what he sits on, in metres. */
+const UP: Readonly<Record<Who, { small: number; shows: number; bows: number; clings: number; behind?: number; along?: boolean; back: Back; sinks?: number }>> = {
+  // The next one sits on his house, and his feelers are before that one's feet.
+  snail: { small: 0.4, shows: 0.95, bows: 0.45, clings: 1, back: { at: [-0.34, 0.8, 0], r: [0.72, 0.7, 0.6] } },
+  // On his loins, behind his ears.
+  dormouse: { small: 0.44, shows: 0.7, bows: 0, clings: 1, behind: 0.08, along: true, back: { at: [-0.4, 0.3, 0], r: [1, 0.87, 0.95] } },
+  // Behind his eyes, and those look out under whoever sits there.
+  frog: { small: 0.55, shows: 0.7, bows: 0.28, clings: 0.45, back: { at: [-0.3, 0.5, 0], r: [0.62, 0.6, 0.5] }, sinks: 0.03 },
+  // A hand deep in his spines: pricks().
+  hedgehog: { small: 0.45, shows: 0.75, bows: 0.35, clings: 0.45, back: { at: [-0.3, 0.95, 0], r: [0.95, 0.9, 1] }, sinks: 0.03 },
+  // On his skull.
+  marmot: { small: 0.345, shows: 1.15, bows: 0.45, clings: 0.15, back: { at: [0, 2.2, 0], r: [0.6, 0.52, 0.55] }, sinks: 0.02 },
 }
 /** So far behind the crown of the helmet they sit, in metres: a head's depth behind his face, and not yet where it goes down steeply. */
 const BEHIND = 0.22
@@ -207,7 +225,7 @@ const part = new Sink()
 /** Which way he looks up there, measured from the eye: `past`, in radians to his left of it. So it does not matter that his own way turns in steps (isle/lift.ts), nor on which side the shorter way round is. */
 interface Turned { now: number; past: number; by: number }
 function onHim(id: Who, draw: Lift['draw']): Lift['draw'] {
-  const { small, shows, bows, clings, along } = UP[id], all = new WeakMap<object, Turned>()
+  const { small, shows, bows, clings, along, back } = UP[id], all = new WeakMap<object, Turned>()
   return (sink, p) => {
     const was = p.me && all.get(p.me), rides = p.does === 'rides', off = p.does === 'leaves' || p.does === 'flies'
     if (!p.me || !p.eye || (!rides && !(off && was))) {
@@ -235,6 +253,7 @@ function onHim(id: Who, draw: Lift['draw']): Lift['draw'] {
     // The tower leans to his own side as far as he has not turned away from it.
     draw(part, { ...p, lean: p.lean * Math.cos(by), eye: inside(f, p.eye), dome: p.dome && { o: inside(f, p.dome.o), x: turnedIn(f, p.dome.x), y: turnedIn(f, p.dome.y), z: turnedIn(f, p.dome.z) }, him: hello > 0.05 ? inside(f, add(mul(ahead, 1 / small), [0, -0.45 / small, 0])) : p.him })
     stamp(sink, part, f)
+    p.back = backIn(f, back)
   }
 }
 const turn = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a))
@@ -261,7 +280,7 @@ export function passengers(site: Site): void {
     // (`awake`: he sleeps at night as everybody does, but nobody up here has a lamp of his own for it.)
     site.spot(`${id}.home`, x, z, yaw)
     site.spot(id, ...(does.at ?? LOOK[id].at))
-    const it = guest({ ...LOOK[id], ...does, ...HANGS[id], small: UP[id].small, clings: UP[id].clings, behind: UP[id].behind ?? BEHIND, clear: CLEAR, rests: 0, to: `alp.${id}.home`, step(me, s, w) { finds(w); does.step?.(me, s, w) } })
+    const it = guest({ ...LOOK[id], ...does, ...HANGS[id], small: UP[id].small, clings: UP[id].clings, behind: UP[id].behind ?? BEHIND, back: UP[id].back, sinks: UP[id].sinks, clear: CLEAR, rests: 0, to: `alp.${id}.home`, step(me, s, w) { finds(w); shakes(me, s); does.step?.(me, s, w) } })
     it.lift.draw = onHim(id, it.lift.draw)
     site.actor(it)
   }

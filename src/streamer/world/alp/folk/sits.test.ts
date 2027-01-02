@@ -24,7 +24,7 @@ it.each(['snail', 'dormouse', 'frog', 'hedgehog', 'marmot'])('the %s touches his
     step(w, s, { drive: s.ride.v < 5 ? 1 : 0 })
     const frames: HeroFrames = {}, top = draws(s, frames)
     one.clear()
-    riders(one, w, s, lens(eyeOf(w, s, 1.7), 1600, 900), top, frames.lid)
+    riders(one, w, s, lens(eyeOf(w, s, 1.7), 1600, 900), top, frames)
     if (t % 40) continue
     const { bones: b } = found(one.data, 0)!, ahead = unit([b[0]!, b[4]!, b[8]!]), foot: V3 = [b[3]!, b[7]!, b[11]!], shell = domeOf(frames.lid!), skin = fleshed(one, 'outline')
     // How far the lowest of him is over the shell, in metres, a hand's breadth at a time from behind to the front.

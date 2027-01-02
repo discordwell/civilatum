@@ -144,7 +144,7 @@ export function hero(f: First, sink: Sink, s: State, w: World, shot: Shot): bool
   const bed = bedOf(w), r = s.ride as Wheel, c = cheese(bed, t), hub = hubOf(bed, c), give = gives(s, r), frames: HeroFrames = {}
   drawWheel(sink, s, within({ ...hub, o: add(hub.o, [0, 1, 0], -give) }, spin(UPRIGHT + c.rolls)), r.radius, { at: c.at, up: [0, 1, 0], give })
   const on = foot(bed, t), top = mouse(sink, { ...s, foot: on, tall: TALL }, on, pose(t, s.tick), 1, shot, frames, undefined, (head) => lid(bed, t, head))
-  tower(sink, s, top, frames.body)
+  tower(sink, s, top, frames)
   const air = bubble(t, s.tick)
   if (air && frames.head) blown(sink, frames.head, shot, air)
   return true
