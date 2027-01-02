@@ -298,8 +298,8 @@ export function step(r: Rules, s: State, w: World): void {
   if (r.shot && r.shot !== was) r.shot = casts(r, s, w, r.shot)
   acts(r, s)
 }
-/** From where one sees him wake and the hut beside him: the hut lies as far to the one side of the picture as he does to the other, and nothing with an edge is behind his head. So far off, so high, and that many radians from there. */
-const WAKES = { beside: 0.72, nose: 1.3, far: [8, 6.6, 9.6], up: [2.5, 3.6], turns: [0, 0.25, -0.25, 0.5, -0.5] } as const
+/** From where one sees him wake and the hut beside him: the hut lies as far to the one side of the picture as he does to the other, and nothing with an edge is behind his head. So far off, so high, and that many radians from there: with more than that the hut is out of the picture. */
+const WAKES = { beside: 0.72, nose: 1.3, far: [8, 6.6, 9.6], up: [2.5, 3.6], turns: [0, 0.16, -0.2, -0.4] } as const
 function wakesTo(s: State, w: World): Shot | null {
   const { at, yaw } = s.ride, way = pilots.get(s)!.way(), ways = [4, 9, 15].map((d) => on(way, d)), hut = Math.atan2(-at[2], -at[0]), see = sightOf(w, s), meets = meetsFor(w, s, true)
   let best: { k: Shot; dear: number } | null = null
