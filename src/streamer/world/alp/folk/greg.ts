@@ -65,16 +65,17 @@ interface Me {
   fly: number; where: 0 | 1 | 2
   /** The tick when somebody last squeaked near him. */
   hears: number
-  /** The tick when his bell last rang, and to which side he looks. */
-  rang: number; to: 1 | -1
+  /** The tick when his bell last rang, and to which side he looks; and from where one looks at his eye then (cheekOf). */
+  rang: number; to: 1 | -1; cheek?: number
   /** Somebody rolls on him: where along his back, and how long that is ago. */
   on: number; at: number
   t: number
   /** What somebody who directs him wants of him (`directs`); in everything else he is as ever. */
   pose?: GregPose
 }
-/** And so many ticks after it has rung that is over. */
-export const SEEN = 45 + T.round + T.eye + T.sees
+/** So many ticks after it has rung that begins, and is over. */
+const LOOKS = 45 + T.round + T.eye
+export const SEEN = LOOKS + T.sees
 /** In and out: longer out than in. */
 const breathes = (t: number): number => Math.sin(t * 0.0185 + 0.4 * Math.sin(t * 0.0185))
 const LIFT = 0.17
@@ -160,7 +161,8 @@ export function greg(g: Lies): Actor<Me> {
       me.turn = ease(me.turn, near && !rides ? clamp(side, -0.5, 0.5) : 0.12 * Math.sin(s.tick * 0.0031), 0.012)
       me.nod = ease(me.nod, near && !rides && up < 8 ? -0.16 : 0.05 * Math.sin(s.tick * 0.0043), 0.012)
       const rung = lastSaid(s, 'bell', ID)
-      if (rung && rung.tick > me.rang && looks(me, s.tick) === 0) Object.assign(me, { rang: rung.tick, to: c < -5 ? 1 : -1 })
+      if (rung && rung.tick > me.rang && looks(me, s.tick) === 0) Object.assign(me, { rang: rung.tick, to: c < -5 ? 1 : -1, cheek: 0 })
+      if (me.rang && s.tick === me.rang + LOOKS) me.cheek = cheekOf(s, g, me.to)
     },
     // He stops chewing, both ears come up, and his eyes open half as far again: for an ox that is a lot.
     heard(me, s) { me.stops = Math.max(me.stops, s.tick + 130); me.hears = s.tick }, hears: 44,
@@ -230,8 +232,20 @@ function flyOf(me: Me, s: State, f: Frame, sink: Parameters<Actor['draw']>[1]): 
   for (const k of [1, -1]) sink.quad(atIn(b, [0.05, 0.05, 0.04 * k]), atIn(b, [-0.16, 0.06 + 0.1 * flap, 0.05 * k]), atIn(b, [-0.15, 0.06 + 0.12 * flap, 0.19 * k]), atIn(b, [0.02, 0.05 + 0.1 * flap, 0.16 * k]), [0, 1, 0], GLASS, 0)
 }
 
-/** Where one looks at his eye from: so far from it, in metres, so far round from where it looks to the side of his nose, in radians, and so much higher; so much of the picture is his who rides; and only as long as he is no farther from it than that. */
-const CHEEK = { far: 12, round: 0.55, up: 1.1, his: 0.52, wide: 0.86, near: 9.5 } as const
+/** Where one looks at his eye from: so far from it, in metres, so far round from where it looks, in radians, towards his ear if whoever rides stands before his nose, and towards his nose if he has come as far as his cheek; and so much higher; so much of the picture is his who rides. He is no farther from that eye than `near`, and as one sees it
+ * at least so far beside it, in radians: or there is no such picture. */
+const CHEEK = { far: 12, round: [0.55, -0.9], up: 1.1, his: 0.52, wide: 0.86, near: 9.5, beside: 0.23 } as const
+/** In two seconds (`u`, 0 to 1) it comes nearer by a hand. */
+function cheek(s: State, g: Lies, to: 1 | -1, round: number, u = 0): { at: V3; aim: V3 } {
+  const k = to < 0 ? 1 : -1, { at, out } = eyeNow(s, g, k), [x, y, z] = s.ride.at, l = Math.hypot(out[0], out[2]) || 1, c = Math.cos(round * k), n = Math.sin(round * k), far = CHEEK.far - 0.5 * u
+  return { at: [at[0] + ((out[0] * c - out[2] * n) / l) * far, at[1] + CHEEK.up, at[2] + ((out[0] * n + out[2] * c) / l) * far], aim: mix3(at, [x, y + 2.3, z], CHEEK.his) }
+}
+/** From which of the two one sees them beside each other; 0: from neither. */
+function cheekOf(s: State, g: Lies, to: 1 | -1): number {
+  const { at } = eyeNow(s, g, to < 0 ? 1 : -1), [x, , z] = s.ride.at
+  if (Math.hypot(x - at[0], z - at[2]) > CHEEK.near) return 0
+  return CHEEK.round.find((round) => { const from = cheek(s, g, to, round).at, a = Math.atan2(at[2] - from[2], at[0] - from[0]) - Math.atan2(z - from[2], x - from[0]); return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > CHEEK.beside }) ?? 0
+}
 /** A point that is under his back, and not on it. */
 const beside = (g: Lies, [x, y, z]: V3): boolean => { const [a] = inside(g, x, z); return y < g.at[1] + topAt(a) - 1.5 }
 /** Where his bell hangs now, and which way he looks. */
@@ -286,13 +300,8 @@ export function layGreg(site: Site, g: Lies): void {
   site.lens({
     id: 'greg.eye', at: on([4, 19, 0]), half: [9, 9, 9], blend: 0,
     eye(s) {
-      const me = s.cast[ID] as Me | undefined, t = me?.rang ? s.tick - me.rang - 45 - T.round - T.eye : -1
-      if (!me || s.fall || t < 0 || t >= T.sees || s.ride.kind !== 'wheel' || Math.abs(s.ride.v) > 1.6) return null
-      const k = me.to < 0 ? 1 : -1, { at, out } = eyeNow(s, g, k), [x, y, z] = s.ride.at, l = Math.hypot(out[0], out[2]) || 1
-      if (Math.hypot(x - at[0], z - at[2]) > CHEEK.near) return null
-      // In two seconds it comes nearer by a hand.
-      const c = Math.cos(CHEEK.round * k), n = Math.sin(CHEEK.round * k), far = CHEEK.far - (0.5 * t) / T.sees, from: V3 = [at[0] + ((out[0] * c - out[2] * n) / l) * far, at[1] + CHEEK.up, at[2] + ((out[0] * n + out[2] * c) / l) * far]
-      return { at: from, aim: mix3(at, [x, y + 2.3, z], CHEEK.his), up: [0, 1, 0], wide: CHEEK.wide, both: true, soft: 0.5 }
+      const me = s.cast[ID] as Me | undefined, t = me ? s.tick - me.rang - LOOKS : -1
+      return me?.cheek && !s.fall && t >= 0 && t < T.sees && s.ride.kind === 'wheel' && Math.abs(s.ride.v) < 1.6 ? { ...cheek(s, g, me.to, me.cheek, t / T.sees), up: [0, 1, 0], wide: CHEEK.wide, both: true, soft: 0.5 } : null
     },
   })
   // When it has rung: over him, at the face that comes round.
