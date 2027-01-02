@@ -9,7 +9,7 @@ import { clamp, follows, wrap } from './tuning'
 
 // How the eye stands where the map says `level` (MapDef.level: the alp). On the island it is low and looks up at him. Here it is a hand over his eyes and looks down a little: so the horizon is two fifths from the top, his head stands on it, and one sees how far
 // one can see ("the lens looks at the floor", an art director, 2027-01-01). Uphill and down it goes along with the land by a part of it, and where he stands in the picture stays the same (compose.ts). And nothing stands between the two: it looks for a clear view of a box round him, and goes
-// nearer, up or round him for it, whichever is least (`clears`). What is not solid, and what it cannot get round, the painter leaves out (draw/strip.ts).
+// nearer, up or round him for it, whichever is least (`clears`). Nothing is left out for him: what it cannot get round is for glide.ts.
 //
 // ride/eye.ts asks; nothing here is asked by the rules.
 
@@ -109,8 +109,11 @@ const CALMLY = TURNS * 0.55
 const CUTS = [5, 2.6] as const
 const lasts = new WeakMap<State, { tick: number; eye: Eye; /** Where he was then. */ him: V3 }>(), where = (s: State): V3 => (s.fall ? s.fall.him.at : s.ride.at)
 /** What one saw last, all done. And what one sees now: eye.ts says so at the very end. */
-export const lastLook = (s: State): { eye: Eye; him: V3 } | undefined => { const l = lasts.get(s); return l && s.tick - l.tick >= 0 && s.tick - l.tick < 9 ? l : undefined }
+export const lastLook = (s: State): { eye: Eye; him: V3 } | undefined => { const l = seen.get(s) ?? lasts.get(s); return l && s.tick - l.tick >= 0 && s.tick - l.tick < 9 ? l : undefined }
 export const looks = (s: State, eye: Eye): Eye => (lasts.set(s, { tick: s.tick, eye, him: where(s) }), eye)
+/** And that is what is shown, if it is not the same (glide.ts). */
+const seen = new WeakMap<State, { tick: number; eye: Eye; him: V3 }>()
+export const saw = (s: State, eye: Eye): Eye => (seen.set(s, { tick: s.tick, eye, him: where(s) }), eye)
 /** Where it would have been in the last look, had nothing held it back. */
 const asked = new WeakMap<State, V3>()
 /** How far round him it is, as an angle on the map. */

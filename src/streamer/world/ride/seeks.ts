@@ -3,7 +3,7 @@ import { heightAt } from '../solid'
 import { meetsFor, sightOf, type Sight } from './sight'
 import { cheeseOf } from './skid'
 import { clamp, wrap } from './tuning'
-import { bars, rounds, touched } from './level'
+import { bars, lastLook, rounds, touched } from './level'
 
 // Where the lens stands level (level.ts) it waits for him who falls where it was. As a rule one sees him from there. But he had hung by his paws and the lens below him, and then he lay on the stone over it: two seconds of the underside of a cheese, and a post before it (two art directors, 2027-01-01: "a post hangs in the air, he in
 // the corner, from behind"). So it asks whether one does see him, and if not, from where round him: a few places in every look, and the best of them is a cut. Nobody flies through a stone to get there.
@@ -25,12 +25,21 @@ export const calm = (): Seeking => ({ bad: 0, next: 0, best: null, since: -1e6 }
 /** The same for a place that offers several (Eye.or): which of them, by its number; it stays with the one it has unless another is much better, and not at once again. `was`: null, it has none yet. */
 export function picks(w: World, s: State, all: readonly V3[], was: { i: number; since: number } | null): { i: number; since: number } {
   if (was && (s.tick - was.since < SOONEST || s.tick % 6)) return was
-  const see = sightOf(w, s), meets = meetsFor(w, s), airy = meetsFor(w, s, true), f = s.fall, rides = s.ride.kind === 'wheel' && !f && s.tick - (s.ride.fell ?? -1e6) > FELL, him: V3 = f ? f.him.at : [s.ride.at[0], s.ride.at[1] + 2.2, s.ride.at[2]], it: V3 = f ? cheeseOf(s, f).at : [him[0], him[1] - 50, him[2]], bad = (i: number): number => badly(w, see, all[i]!, him, it) + i * 0.02 + (!rides ? 0 : Math.max(LINED * touched(s, meets, all[i]!), EDGED * bars(s, airy, all[i]!, [0, 0, 0])) + ROUND * rounds(s, see, all[i]!, [0, 0, 0]) + BEFORE * faces(s, all[i]!))
+  const see = sightOf(w, s), meets = meetsFor(w, s), airy = meetsFor(w, s, true), f = s.fall, rides = s.ride.kind === 'wheel' && !f && s.tick - (s.ride.fell ?? -1e6) > FELL, him: V3 = f ? f.him.at : [s.ride.at[0], s.ride.at[1] + 2.2, s.ride.at[2]], it: V3 = f ? cheeseOf(s, f).at : [him[0], him[1] - 50, him[2]], bad = (i: number): number => badly(w, see, all[i]!, him, it) + i * 0.02 + OTHER * turnsBack(s, him, all[i]!) + (!rides ? 0 : Math.max(LINED * touched(s, meets, all[i]!), EDGED * bars(s, airy, all[i]!, [0, 0, 0])) + ROUND * rounds(s, see, all[i]!, [0, 0, 0]) + BEFORE * faces(s, all[i]!))
   const now = was && all[was.i] ? bad(was.i) : Infinity
   // Hidden there he is looked for at once.
   if (now < BAD || (now < HIDDEN && s.tick - was!.since < STAYS)) return was!
   const each = all.map((_, i) => bad(i)), least = Math.min(...each)
   return least < now - BETTER ? { i: each.indexOf(least), since: s.tick } : was!
+}
+
+/** From there he goes the other way across the picture than he does in the one before: nobody cuts to that side (two art directors, 2027-01-02: off the ox he had rolled to the left, and after the cut to the right). As bad as a third of him behind something. */
+const OTHER = 0.35
+function turnsBack(s: State, him: V3, p: V3): number {
+  const last = lastLook(s), { yaw, v } = s.ride, [x, , z] = s.fall?.him.v ?? [Math.cos(yaw) * v, 0, -Math.sin(yaw) * v], fast = Math.hypot(x, z)
+  if (!last || fast < 1) return 0
+  const across = (eye: V3, of: V3): number => { const [a, b] = [eye[0] - of[0], eye[2] - of[2]]; return (x * b - z * a) / (fast * (Math.hypot(a, b) || 1)) }, was = across(last.eye.at, last.him), is = across(p, him)
+  return was * is < 0 && Math.min(Math.abs(was), Math.abs(is)) > 0.2 ? 1 : 0
 }
 
 /** As long as he rides: something that runs on behind his head; and a place before him, for there his left is not the picture's left. */

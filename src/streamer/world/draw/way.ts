@@ -1,6 +1,6 @@
 import { add, cross, dot, len, mul, sub, unit, type Frame, type V3 } from '../../deadwatch/ending/mesh'
 import { isTree } from '../ride/crowns'
-import type { Prop, Shot } from '../types'
+import type { Prop, Shot, World } from '../types'
 
 // Nothing stands between the eye and him, and nothing that is nearer than he is fills more than a twelfth of the picture: it goes, and always as a whole. Never a hole in it and never dots. What is smaller than a third of
 // him stays as it is, and covers him: seen through, with the hard edge of his cheese in it, it had looked like glass (the flamingos of the coast, 2026-12-31).
@@ -25,10 +25,8 @@ const CROWN = 0.2, IN = 0.4, LEAVES = -0.5
 const BACK = { by: 0.16, share: 0.85 }
 /** Ticks in which it goes, and comes back: longer than a tenth of a second nothing is half there, or it looks like glass (the letters of the title, 2026-12-31). After so many without a picture there is nothing to go on from. */
 const GOES = 5, LOST = 20
-/** On the alp, where it goes as glass does and is laid over the picture at the end (draw/still.ts, `panes`), in so many: a quarter of a second (two art directors, 2027-01-01: "goes out whole, in 0.25 s"). */
-export const SOFTLY = 15
-/** And there it comes back only after nothing has been in his way for so many: a post beside the bell had come and gone three times in two seconds (a stranger, 2027-01-01). */
-const CLEAR = 45
+/** On the alp nothing goes, whatever it is: no post, no bell, no leaf (two art directors, 2027-01-02: "nothing is ever half there"). There the lens goes round it (ride/glide.ts). All who ask what has to go ask with the shot they get from here. */
+export const givesWay = <S extends Shot>({ map }: Pick<World, 'map'>, shot: S): S => (map.level ? { ...shot, on: undefined } : shot)
 
 /** Whoever is out of his way in this picture and was drawn by hand: his light is not there either (cones.ts). Written by land/stage.ts. */
 export const outOfTheWay = new Set<string>()
@@ -37,15 +35,6 @@ export const outOfTheWay = new Set<string>()
  * sees is why one looks at that picture at all; `soft`: as all, but however large it is, for the eye does not see it; `tree`. */
 export type Whose = 'all' | 'lure' | 'lives' | 'soft' | 'tree'
 export const whoseIs = (p: Pick<Prop, 'id' | 'solid' | 'lures'>): Whose => (p.lures ? 'lure' : isTree(p.id) ? 'tree' : p.solid ? 'all' : 'soft')
-/** What is thin (Prop.thins: a field of wire netting, a rope) is no house however long it is, and nearer to the lens than this, in metres, three wheels and a half, it is soon a black bar over half of the picture (begun at two wheels it was gone too late), its foot of glass where the lens begins to see (two art directors, 2027-01-02). There it does not only get thinner
- * but goes, all of it; unless it is so near to him, or he would ride at what nobody sees: once he has come through it, past its middle, it may go: where it is torn it curls out after him for three metres. */
-const WIRE = { lens: 7, back: 8.5, him: 2.6, past: 0.4 } as const
-export function atTheLens(m: V3, axes: readonly V3[], him: V3, shot: Shot, was = false): boolean {
-  const off = (p: V3): { far: number; to: V3 } => { const d = sub(p, m), near = axes.reduce((q, a) => { const l = len(a) || 1, u = dot(d, a) / l; return add(q, a, Math.max(-l, Math.min(l, u)) / l) }, m); return { far: len(sub(p, near)), to: near } }
-  const lens = off(shot.at), d = sub(lens.to, shot.at), him_ = sub(him, shot.at), flat = unit(axes.reduce((a, b) => (len(a) < len(b) ? a : b))), his = dot(sub(him, m), flat), through = his * dot(sub(shot.at, m), flat) < 0 && Math.abs(his) > WIRE.past
-  // (And not when it lies behind the lens.)
-  return lens.far < (was ? WIRE.back : WIRE.lens) && (lens.far < 1 || dot(d, him_) > -0.25 * len(d) * len(him_)) && (through || off(him).far > WIRE.him)
-}
 /** Has it to go? `m` is its middle, the others half of its sides; `him`: the middle of him, two metres over his foot; `was`: it is gone already. */
 export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Whose, was = false): boolean {
   if (Math.max(len(x), len(y), len(z)) > (shot.still ? HOUSE * STILL : whose === 'all' || whose === 'lure' ? HOUSE : LARGE)) return false
@@ -70,11 +59,6 @@ export function hides(m: V3, x: V3, y: V3, z: V3, him: V3, shot: Shot, whose: Wh
   const px = shot.h / (2 * Math.tan(shot.wide / 2) * Math.max(p.far, 0.3)), there = (at: number, by: number, all: number): number => Math.max(0, Math.min(at + by, all) - Math.max(at - by, 0)) / all
   const share = there(p.x, w * px, shot.w) * there(p.y, h * px, shot.h), all = (4 * w * px * h * px) / (shot.w * shot.h)
   return share > (whose === 'tree' ? CROWN : share < 0.84 * all && near < 0.82 ? CUT : SHARE) * (was ? BACK.share : 1)
-}
-/** He is over it, and so is whoever looks: then it is what he stands on, however it is tilted, and hides no more of him than his soles. The uppermost stone of the cairn had gone from under him, for it leans too much to be a floor, and he rode on air for half a second (a stranger, 2027-01-01). */
-function under(m: V3, axes: readonly V3[], him: V3, eye: V3): boolean {
-  const steep = (a: V3): number => Math.abs(a[1]) / (len(a) || 1), k = [0, 1, 2].reduce((b, i) => (steep(axes[i]!) > steep(axes[b]!) ? i : b), 0), l = len(axes[k]!) || 1, up = mul(axes[k]!, (axes[k]![1] < 0 ? -1 : 1) / l), d = sub(him, m)
-  return dot(d, up) > l && dot(sub(eye, m), up) > l && axes.every((a, i) => i === k || Math.abs(dot(d, a)) / (len(a) || 1) < (len(a) || 1) + 0.5)
 }
 /** Of him, over and under his middle, what one has to see. */
 const HIS = [0.9, -0.6] as const
@@ -109,15 +93,14 @@ export function inHisWay(f: Frame, mid: V3, half: V3, shot: Shot, whose: Whose =
 export const GOING = 14
 /** How far each thing the painter knows by a number or a name of its own has gone: within five ticks, or as many as one says, and at once where there was no picture before this one. What has begun to go is gone before it comes back. */
 export function goings() {
-  const all = new Map<unknown, { u: number; is: boolean; goes: boolean; tick: number; picture: number; last: number }>()
-  let shot: Shot | null = null, him: V3 = [0, 0, 0], now = -1e9, step = 0, picture = 0, softly = false
+  const all = new Map<unknown, { u: number; is: boolean; goes: boolean; tick: number; picture: number }>()
+  let shot: Shot | null = null, him: V3 = [0, 0, 0], now = -1e9, step = 0, picture = 0
   return {
     /** A new picture. Without somebody who has to stay in sight nothing goes. */
-    look(tick: number, seen: Shot, goes: number = GOES) {
+    look(tick: number, seen: Shot) {
       const since = tick - now
       picture++
-      softly = goes === SOFTLY
-      step = since < 0 || since > LOST || seen.still ? 1 : since / goes
+      step = since < 0 || since > LOST || seen.still ? 1 : since / GOES
       shot = seen.on ? seen : null
       him = seen.on ?? him
       now = tick
@@ -125,26 +108,17 @@ export function goings() {
     },
     /** Nothing farther from the eye than that can hide him. */
     far: (): number => (shot ? len(sub(him, shot.at)) : 0),
-    /** How much of what is thin has gone: as far as 1 it only gets thinner, and from there to 2 it goes (surface.ts). */
-    thin(who: unknown, m: V3, x: V3, y: V3, z: V3): number {
-      if (!shot || !softly) return this.of(who, m, x, y, z, 'all')
-      const key = `thin ${who}`, o = all.get(key), is = atTheLens(m, [x, y, z], him, shot, o?.is), u = Math.max(0, Math.min(1, (o?.u ?? 0) + (o?.tick === now ? 0 : is ? step : -step)))
-      if (u || is) all.set(key, { u, is, goes: is, tick: now, picture, last: now })
-      else all.delete(key)
-      return u + Math.max(u, this.of(who, m, x, y, z, 'all'))
-    },
     /** How much of it is gone, 0 to 1. `one`: it is of several pieces, and the first that asks in a picture has the answer for all of them. */
     of(who: unknown, m: V3, x: V3, y: V3, z: V3, whose: Whose, one = false): number {
       if (!shot) return 0
       const o = all.get(who)
       if (one && o?.picture === picture) return o.u
-      // (`last`: the tick at which it was in his way last. Only on the alp.)
-      const hid = !(softly && under(m, [x, y, z], him, shot.at)) && hides(m, x, y, z, him, shot, whose, o?.is), last = hid ? now : o?.last ?? -1e9, is = hid || (softly && !!o?.is && now - last < CLEAR && !under(m, [x, y, z], him, shot.at))
+      const is = hides(m, x, y, z, him, shot, whose, o?.is)
       if (!o && !is && !one) return 0
       const goes = o && o.u > 0 && o.u < 1 ? o.goes : is, u = Math.max(0, Math.min(1, (o?.u ?? 0) + (o?.tick === now ? 0 : goes ? step : -step)))
-      if (u || is) all.set(who, { u, is, goes, tick: now, picture, last })
+      if (u || is) all.set(who, { u, is, goes, tick: now, picture })
       // Nothing of it goes: that is known for this picture only.
-      else if (one) all.set(who, { u, is, goes, tick: -Infinity, picture, last })
+      else if (one) all.set(who, { u, is, goes, tick: -Infinity, picture })
       else all.delete(who)
       return u
     },

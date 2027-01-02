@@ -74,7 +74,7 @@ export function* scarecrow(site: Site): Generator<void, void, void> {
       s.quad(p, q, r, o, [0, 1, 0], COAT, ALP.wool)
       for (const [e, f] of [[p, q], [r, o]] as const) s.quad(e, f, [f[0], f[1] - 1.6, f[2]], [e[0], e[1] - 1.6, e[2]], dir(e === p ? -1 : 1, 0, 0), COAT, ALP.wool)
     }
-  }, { solid: 'only', floor: 'cloth', airy: true })
+  }, { solid: 'only', floor: 'cloth' })
   yield
   site.draw((s) => {
     for (const [i, t] of [0.62, -0.58].entries()) ball(s, turned(him(t, 16.86 - 0.1 * i, -1.66), 0), [0.24, 0.24, 0.12], [0.06, 0.05, 0.045], ALP.horn, 12)

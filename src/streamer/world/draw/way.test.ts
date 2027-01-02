@@ -2,8 +2,9 @@ import { expect, test } from 'vitest'
 import { FLOATS, Sink, turned, type V3 } from '../../deadwatch/ending/mesh'
 import { ox } from '../cast'
 import { lens } from '../land/lens'
+import type { World } from '../types'
 import { goers, oneOf, type One } from './troupe'
-import { goings, SOFTLY, hides, whole, whoseIs, type Whose } from './way'
+import { givesWay, goings, hides, whole, whoseIs, type Whose } from './way'
 
 // The best picture of an hour, his face just before the fall, had a mug before it (2026-12-31). What stands between the eye and him goes, and what stands beside him does not.
 const him: V3 = [0, 1.95, 0], shot = lens({ at: [-9, 4, 0], aim: him, up: [0, 1, 0], wide: 0.9 }, 1600, 900)
@@ -98,35 +99,8 @@ test('whoever goes out of his way takes along what he wears and what he has in h
   expect(went).toBe(1)
 })
 
-// Regression (2027-01-01): the uppermost stone of the cairn leans too much to be a floor; it went from under him, and he rode on air for half a second. All as it was in that moment, from his foot.
-test('on the alp what he stands on never goes, however it is tilted, and what has gone comes back once and not three times', () => {
-  const seen = lens({ at: [10.3, 2.69, -6.11], aim: [-0.51, 2.57, -1.09], up: [0, 1, 0], wide: 0.72 }, 1600, 900), him: V3 = [0, 2, 0]
-  const last = (goes?: number): number => {
-    const all = goings()
-    let u = 0
-    for (let i = 0; i < 40; i++) { all.look(100 + i, { ...seen, on: him }, goes); u = all.of('stone', [0.85, -0.77, -1.12], [-2.02, 0.38, 0.81], [0.1, 0.58, -0.03], [-0.99, 0.05, -2.47], 'all') }
-    return u
-  }
-  expect([last(), last(SOFTLY)]).toEqual([1, 0])
-  // A post that is before him, and beside him, and before him again, every third of a second.
-  const all = goings(), post = (tick: number, off: number): number => { all.look(tick, { ...seen, on: him }, SOFTLY); return all.of('post', [5 + off * 0.5, 1.5, -3 + off], [0.3, 0, 0], [0, 3, 0], [0, 0, 0.3], 'all') }
-  let [back, was] = [0, 0]
-  for (let i = 0; i < 160; i++) { const u = post(1000 + i, Math.floor(i / 20) % 2 ? 3 : 0); if (was === 1 && u < 1) back++; was = u }
-  expect(was).toBe(1)
-  expect(back).toBe(0)
-})
-// A field of the hens' fence stood on the line of the lens: a black pipe with three corners over the whole height of a lovely morning, its lower half of glass (two art directors, 2027-01-02).
-test('wire right before the lens goes whole and softly, however long it is; farther off it stays, and so it does as long as he rides at it', () => {
-  const all = goings(), net = (tick: number, x: number, at = him): number => { all.look(tick, { ...shot, on: at }, SOFTLY); return all.thin('net', [x, 6, 0], [0.4, 0, 0], [0, 6, 0], [0, 0, 7.5]) }
-  const near = Array.from({ length: 20 }, (_, i) => net(100 + i, -7))
-  expect(near.at(-1)).toBe(2)
-  // First it gets thinner, and then it goes: nothing of it jumps.
-  expect(Math.max(...near.slice(1).map((u, i) => u - near[i]!))).toBeLessThan(0.2)
-  for (let i = 0; i < 20; i++) net(200 + i, 3)
-  expect(net(221, 3)).toBe(0)
-  // He rides at it, the lens behind him: it stays to be seen. Through it, and it may go.
-  for (let i = 0; i < 20; i++) net(300 + i, -6, [-7.5, 1.95, 0])
-  expect(net(321, -6, [-7.5, 1.95, 0])).toBe(0)
-  for (let i = 0; i < 20; i++) net(400 + i, -6, [-4.5, 1.95, 0])
-  expect(net(421, -6, [-4.5, 1.95, 0])).toBe(2)
+// Regression (2027-01-02): he had climbed up to the great bell, and it melted before his face, post by post, and its ribbon hung in the air with nothing to hold it. On the alp the lens goes round things, and nothing of them goes.
+test('on the alp nothing goes, and elsewhere what stands before him does', () => {
+  const gone = (level: boolean): number => { const all = goings(), map = { level: level ? {} : undefined } as unknown as World['map']; let u = 0; for (let i = 0; i < 40; i++) { all.look(100 + i, givesWay({ map }, { ...shot, on: him })); u = all.of('bell', [-4, 2.6, 0], [0.7, 0, 0], [0, 0.7, 0], [0, 0, 0.7], 'all') } return u }
+  expect([gone(true), gone(false)]).toEqual([0, 1])
 })

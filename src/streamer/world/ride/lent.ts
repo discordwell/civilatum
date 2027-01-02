@@ -1,5 +1,6 @@
 import { heightAt } from '../solid'
 import type { Eye, Lens, State, V3, World } from '../types'
+import { along } from './glide'
 import { goesIn } from './level'
 import { closes, FRAME, leastOf, shareOf, whole } from './frame'
 import { around, round, type Round } from './round'
@@ -186,6 +187,8 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   }
   // Where the horizon stays it takes the time it needs for that.
   if (w.map.level && !fresh && blend && since === tick) blend = Math.max(blend, goesIn(was.last, to, off.round?.turn, (now?.lens ?? was.on) !== 'game' && !s.fall))
+  // Nor past anything that would come between the two on its way: then it is a cut (two art directors, 2027-01-02: round him it had gone through the post of the bell).
+  if (w.map.level && !fresh && blend && since === tick && !s.fall && !s.held && s.ride.kind === 'wheel' && !along(w, s, see, was.last.at, to.at)) blend = 0
   // And none goes softly through the skin of the water.
   if (!fresh && drowned(w, s, was.last.at) !== drowned(w, s, to.at)) blend = 0
   // To where he hangs show.ts goes by itself, from what one saw last.

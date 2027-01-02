@@ -32,8 +32,8 @@ const half = ([a, b]: readonly [number, number]): number => (a + b) / 2
 const EYES = 2.9, CROWN = 3.65, OVER = 0.05
 /** The points of him a picture is made from. `lag`: so far over or under him is what the eye follows: he moves in the picture by that, and not the world. `up_`: which way he stands, if not as he does just now. */
 export interface Him { sole: V3; eyes: V3; crown: V3; top: V3; /** What is drawn is so much higher than `top`, in metres (`tips`). */ more: number }
-/** Hats say how high they are without their feather, and sway. Whoever rides along says it for the scales, and the first one says nought: a frog looks over that by half a metre, and two of them, one on the other, by twice as much. (Measured on all of a ride, games/alp/all.check.ts.) */
-const tips = ({ load }: State): number => (load ? 0.55 + 0.35 * Math.max(0, (load.bulk ?? 1) - 1.6) : 0.45)
+/** Hats say how high they are without their feather, and sway. Whoever rides along says it for the scales, and the first one says nought: a frog looks over that by half a metre, and two of them, one on the other, by twice as much; and bent to one side they swing higher up at the other. (Measured on all of a ride.) */
+const tips = ({ load }: State): number => (load ? 0.85 + 0.35 * Math.max(0, (load.bulk ?? 1) - 1.6) : 0.45)
 /** As `along` (frame.ts) has him, and as he is drawn: on a slope across his way all of him leans with the ground, and a cheese that has rolled itself a coat of snow is larger (hero/wheel.ts). */
 export function himOf(s: State, lag = 0, up_?: V3): Him {
   const { at, yaw } = s.ride, r = s.ride.kind === 'wheel' ? s.ride : null, [vx, vy, vz]: V3 = up_ ?? (r ? r.up : [0, 1, 0]), long = Math.hypot(vx, vy, vz) || 1, [ux, uy, uz] = [vx / long, vy / long, vz / long] as const, c = Math.cos(yaw), n = -Math.sin(yaw), f = c * ux + n * uz
@@ -99,7 +99,7 @@ export function holdsAll(at: V3, him: Him, wide: number, shape: number, left: nu
 }
 /** His face, both hands, what he stands on and all of whoever sits on him, and no more: the rest of his cheese is out of it. `foot`: so high over the ground that begins. */
 export function portrait(at: V3, him: Him, shape: number, left: number, foot: number): { yaw: number; tilt: number; wide: number } {
-  const on: V3 = [0, 1, 2].map((k) => him.sole[k]! + (him.eyes[k]! - him.sole[k]!) * (foot / EYES)) as unknown as V3, low = steep(at, on), top = steep(at, [him.top[0], him.top[1] + him.more, him.top[2]]), flat = Math.hypot(him.eyes[0] - at[0], him.eyes[2] - at[2]) || 1
+  const on: V3 = [0, 1, 2].map((k) => him.sole[k]! + (him.eyes[k]! - him.sole[k]!) * (foot / EYES)) as unknown as V3, low = steep(at, on), top = steep(at, [him.top[0], him.top[1] + him.more + (him.top[1] - him.crown[1] > 0.1 ? SWAYS : 0), him.top[2]]), flat = Math.hypot(him.eyes[0] - at[0], him.eyes[2] - at[2]) || 1
   // His foot is at the edge of it and the tips of the feelers are `over` under the other: of a picture that looks up by `tilt`, half as high as `t`.
   let tilt = (low + top) / 2, t = 1
   for (let i = 0; i < 6; i++) {
@@ -109,6 +109,8 @@ export function portrait(at: V3, him: Him, shape: number, left: number, foot: nu
   const wide = clamp(2 * Math.atan(t), LENS.least, LENS.most), side = Math.atan(left * Math.tan(wide / 2) * shape)
   return { wide, tilt, yaw: Math.atan2(him.eyes[2] - at[2], him.eyes[0] - at[0]) + side }
 }
+/** So near to them whoever sits on top of hats or of somebody sways out of the picture with that much less over him, in metres: in every second portrait the snail had lost a feeler, or the hedgehog his head (2027-01-02). */
+const SWAYS = 0.45
 /** As far as his hands reach to each side of his nose, and a little, in metres. */
 const HANDS = 1.75
 /** From a point that a place has chosen he is as large as always and stands where he always does, and looks into the wide side: for an eye that goes along with him and is his own in all but where it is. */
