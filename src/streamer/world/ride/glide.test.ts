@@ -5,6 +5,8 @@ import type { Eye, State, V3, Wheel, World } from '../types'
 import { glides, hiddenFrom } from './glide'
 import { eyeOf } from './eye'
 import { create, step } from './index'
+import { looks } from './level'
+import { picks } from './seeks'
 import { sightOf } from './sight'
 import { learns } from './softs'
 
@@ -71,5 +73,15 @@ test('a lamp on its hook hides whoever is behind it', () => {
     step(w, s, {})
     s.tick++
     expect(Math.min(...[0, 0.8, 1.6, 2.4].map((a) => { const [c, n] = [Math.cos(a) * 1.6, Math.sin(a) * 1.6]; return sightOf(w, s)([x + c, y - 2, z + n], [x - c, y - 2, z - n]) })), id).toBeLessThan(1)
+  }
+})
+// Regression (2027-01-02): off the ox he had rolled to the left, and after the cut to the right.
+test('of several places it takes one from which he goes on the same way across the picture', () => {
+  for (const side of [1.4, -1.4]) {
+    const s = stands('meadow.view')
+    Object.assign(s.ride, { v: 6 })
+    looks(s, from(s, side))
+    s.tick += 2
+    expect(picks(w, s, [from(s, -side).at, from(s, side).at], null).i).toBe(1)
   }
 })
