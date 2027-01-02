@@ -254,14 +254,11 @@ out vec4 color;
 const vec4 FEEL[${feel.length}]=vec4[${feel.length}](${feel.join()});
 ${MAY}
 ${COMMON}
-#if (!OF || defined(WAY)) && !defined(HERO)
+#if !OF && !defined(HERO)
 ${PARTLY}
 uniform float glass; // where a pixel has one sample (steady.ts), of what fades before him or before the lens: 1 only what is whole, 2 only what is not, which is laid over the picture at the end; 0: points of it are left out;
-// 3: what stands round the free place before him, for a picture of its own (rims.ts); 4: his floor alone, in the free place too
-float there_=1.; // how much of it is there
 float paned(float cover){
-  if(glass<.5||glass>3.5) return partly(cover);
-  if(glass>2.5){ there_=cover; if(cover<.02) discard; return cover; }
+  if(glass<.5) return partly(cover);
   if(glass<1.5?cover<.999:cover>=.999||cover<.02) discard;
   return cover;
 }

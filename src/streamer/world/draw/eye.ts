@@ -1,7 +1,6 @@
 // What the eye sees: matrices, and which boxes are in the picture.
 import { add, cross, dot, len, mul, sub, type V3 } from '../../deadwatch/ending/mesh'
 import type { Eye, Shot } from '../types'
-import type { Strip } from './strip'
 
 /** Nearer than this nothing is drawn. There is no farthest: 1 less the depth is NEAR over the distance. */
 export const NEAR = 0.22
@@ -19,8 +18,6 @@ export interface View {
   wide: number
   high: number
   vp: Float32Array
-  /** Where what is built makes way for him (strip.ts). */
-  strips?: readonly Strip[] | null
   /** So far beside its place everything is drawn, in halves of the picture: a fraction of a point, another one each time (steady.ts). `vp` has it in it. */
   off?: readonly [x: number, y: number]
 }

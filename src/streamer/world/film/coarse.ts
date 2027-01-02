@@ -18,7 +18,7 @@ import type { Eye, Game, Prop, State, V3, World } from '../types'
 const COLS = 96, ROWS = 54
 
 /** Triangles that lie together, and a ball round them. `each`: so many numbers from one corner to the next, if not FLOATS. */
-export interface Chunk { data: Float32Array; from: number; to: number; o: V3; r: number; each?: number; /** It is built, and makes way for him where the painter does that (draw/strip.ts). */ built?: boolean }
+export interface Chunk { data: Float32Array; from: number; to: number; o: V3; r: number; each?: number; }
 
 export function chunk(data: Float32Array, from: number, to: number): Chunk {
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]
@@ -172,10 +172,10 @@ type Cells = Float32Array
 const world: Cells = new Float32Array(COLS * ROWS), him: Cells = new Float32Array(COLS * ROWS)
 const p = new Float64Array(12)
 
-/** `whose`: and which of them that is, by its number. `gone`: a point of what is built that is left out. */
-function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], whose?: Int32Array, gone?: (p: V3) => boolean): void {
+/** `whose`: and which of them that is, by its number.*/
+function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], whose?: Int32Array): void {
   cells.fill(0)
-  let number = -1, asks = false
+  let number = -1
   const back = unit(sub(eye.at, eye.aim)), right = unit(cross(eye.up, back)), up = cross(back, right)
   const ty = Math.tan(eye.wide / 2), tx = ty * shape, [ox, oy, oz] = eye.at
   const kx = COLS / 2 / tx, ky = ROWS / 2 / ty
@@ -195,17 +195,12 @@ function fill(cells: Cells, eye: Eye, shape: number, chunks: readonly Chunk[], w
       if (b < 0 || c < 0 || b + c > 1) continue
       const z = az + (bz - az) * b + (cz - az) * c, at = y * COLS + x
       if (z <= cells[at]!) continue
-      if (asks) {
-        const f = 1 / z, r = ((u - COLS / 2) / kx) * f, h = ((ROWS / 2 - v) / ky) * f
-        if (gone!([0, 1, 2].map((k) => eye.at[k]! + right[k]! * r + up[k]! * h - back[k]! * f) as unknown as V3)) continue
-      }
       cells[at] = z
       if (whose) whose[at] = number
     }
   }
-  for (const { data: d, from, to, o, r, each = FLOATS, built } of chunks) {
+  for (const { data: d, from, to, o, r, each = FLOATS } of chunks) {
     number++
-    asks = !!gone && !!built
     const [cx, cy, cz] = [o[0] - ox, o[1] - oy, o[2] - oz]
     const deep = -(cx * back[0] + cy * back[1] + cz * back[2])
     if (deep + r < NEAREST) continue
@@ -276,18 +271,14 @@ export function seen(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape = 16 
 }
 const whose = new Int32Array(COLS * ROWS)
 /** Of each of these, by its number: what part of him it hides, and what part of the picture it takes, nearer than two thirds of the way to him, on his `left` and on his `right`. What is no higher there
- * than his foot hides nothing: that is the floor he rolls on. `circle`: and what part of a circle of `r` metres round his head; and `cut`, what part of the picture is missing of something of which there is still something to be seen. */
-export function whoCovers(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape: number, gone?: (p: V3) => boolean, circle?: { o: V3; r: number }): { hid: Map<number, number>; near: Map<number, { left: number; right: number }>; round: Map<number, number>; cut: Map<number, number> } {
-  const his = slab(eye, him_), hid = new Map<number, number>(), near = new Map<number, { left: number; right: number }>(), round = new Map<number, number>(), cut = new Map<number, number>()
+ * than his foot hides nothing: that is the floor he rolls on. `circle`: and what part of a circle of `r` metres round his head. */
+export function whoCovers(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape: number, circle?: { o: V3; r: number }): { hid: Map<number, number>; near: Map<number, { left: number; right: number }>; round: Map<number, number> } {
+  const his = slab(eye, him_), hid = new Map<number, number>(), near = new Map<number, { left: number; right: number }>(), round = new Map<number, number>()
   const back = unit(sub(eye.at, eye.aim)), right = unit(cross(eye.up, back)), up = cross(back, right), ty = Math.tan(eye.wide / 2), tx = ty * shape, to = sub(his.o, eye.at)
   const far = Math.max(NEAREST, -dot(to, back)), floor = him_.foot[1] + 0.6, middle = dot(to, right) / far / tx
   /** One looks there at a point that is higher than his foot. */
   const over = (i: number, z: number): boolean => eye.at[1] + z * (right[1] * (((i % COLS) + 0.5) / (COLS / 2) - 1) * tx + up[1] * (1 - (Math.floor(i / COLS) + 0.5) / (ROWS / 2)) * ty - back[1]) >= floor
-  if (circle && gone) {
-    fill(world, eye, shape, chunks, whose)
-    for (let i = 0; i < world.length; i++) if (world[i] && over(i, 1 / world[i]!)) cut.set(whose[i]!, (cut.get(whose[i]!) ?? 0) + 1 / world.length)
-  }
-  fill(world, eye, shape, chunks, whose, gone)
+  fill(world, eye, shape, chunks, whose)
   fill(him, eye, shape, [his])
   let all = 0
   for (let i = 0; i < world.length; i++) {
@@ -302,25 +293,23 @@ export function whoCovers(eye: Eye, chunks: readonly Chunk[], him_: Slab, shape:
   }
   for (const [i, n] of hid) hid.set(i, n / all)
   if (circle) {
-    const left = new Map<number, number>(), d = sub(circle.o, eye.at), deep = -dot(d, back), x = dot(d, right) / deep / tx, y = dot(d, up) / deep / ty, [rx, ry] = [circle.r / deep / tx, circle.r / deep / ty]
+    const d = sub(circle.o, eye.at), deep = -dot(d, back), x = dot(d, right) / deep / tx, y = dot(d, up) / deep / ty, [rx, ry] = [circle.r / deep / tx, circle.r / deep / ty]
     let of = 0
     for (let i = 0; i < world.length; i++) {
-      if (world[i] && cut.has(whose[i]!)) left.set(whose[i]!, (left.get(whose[i]!) ?? 0) + 1 / world.length)
       const a = ((i % COLS) + 0.5) / (COLS / 2) - 1, b = 1 - (Math.floor(i / COLS) + 0.5) / (ROWS / 2)
       if (deep < NEAREST || Math.hypot((a - x) / rx, (b - y) / ry) > 1) continue
       of++
       if (world[i] && 1 / world[i]! < deep - THICK) round.set(whose[i]!, (round.get(whose[i]!) ?? 0) + 1)
     }
     for (const [i, n] of round) round.set(i, n / of)
-    for (const [i, n] of cut) { const rest = left.get(i) ?? 0; if (rest > 0.002 && n - rest > 0.002) cut.set(i, n - rest); else cut.delete(i) }
   }
-  return { hid, near, round, cut }
+  return { hid, near, round }
 }
 /** So much farther away than what is beside it, in metres and as a part of how far off that is, and there is an edge between the two; and what is so many metres beyond him is soft in every picture, and no bar behind his head. */
 const EDGE = { more: 0.7, part: 0.1, deep: 17 } as const
 /** What has a hard edge in a small picture round his head (`eye` looks at that and is no wider): how long those edges are, 1 from side to side or from top to bottom, and which of these has most of them, by its number. `far`: how far off he is. */
-export function edges(eye: Eye, shape: number, chunks: readonly Chunk[], far: number, gone?: (p: V3) => boolean): { long: number; i: number } {
-  fill(world, eye, shape, chunks, whose, gone)
+export function edges(eye: Eye, shape: number, chunks: readonly Chunk[], far: number): { long: number; i: number } {
+  fill(world, eye, shape, chunks, whose)
   const by = new Map<number, number>()
   const between = (a: number, b: number, much: number): void => {
     const [za, zb] = [world[a] ? 1 / world[a]! : Infinity, world[b] ? 1 / world[b]! : Infinity], near = Math.min(za, zb)

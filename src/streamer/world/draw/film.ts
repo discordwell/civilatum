@@ -1,5 +1,6 @@
 // From light to a picture. Between the two: the small dark where things meet (shade of corners), the light that hangs in the dusty air, the glow round what is
 // very bright, a lens that is sharp where he is, rain, and at the end the film: a curve that never burns out, and the colours somebody chose.
+import { LESS_BEFORE } from './focus'
 import { AIR, RAYS } from './light'
 import { DARKENS, TOUCHES } from './alp/contact'
 import { ALP } from './alp/block'
@@ -21,7 +22,7 @@ float metres(vec2 q){ return near/max(1.-texture(depth,q).r,2e-6); }
  * uneven about it goes in the next pass.
  */
 /** By how many pixels the lens blurs what is so far away. */
-const SOFTLY = `float softly(float far){ return clamp(lens.y*max(max(far-lens.x*1.15-.4,(lens.x*.8-far)*lens.w),0.)/(far*lens.x),0.,lens.z); }`
+const SOFTLY = (before: number): string => `float softly(float far){ return clamp(lens.x*max(far-lens.y,(lens.w-far)*${before.toFixed(2)})/far,0.,lens.z); }`
 export const CORNERS = `
 ${AIR}
 in vec2 uv;
@@ -161,7 +162,7 @@ in vec2 uv;
 out vec4 color;
 uniform sampler2D layer;
 uniform vec2 size;      // of the whole picture
-uniform vec4 lens;      // metres to what is sharp, how wide it is open, the most it blurs, in pixels of the whole picture; 1: what is nearer is soft too
+uniform vec4 lens;      // how wide it is open; metres from which on it is soft; the most it blurs, in pixels of the whole picture; and metres up to which it is soft before that
 ${LIGHT}
 #ifdef TOUCH
 uniform sampler2D corners;
@@ -171,7 +172,11 @@ ${ALP}
 ${MOONLEAF}
 #endif
 ${DEEP}
-${SOFTLY}
+#ifdef TOUCH
+${SOFTLY(LESS_BEFORE)}
+#else
+${SOFTLY(1)}
+#endif
 void main(){
   vec4 sum=vec4(0.);
   for(int i=0;i<4;i++){
@@ -282,7 +287,11 @@ uniform vec3 drawn_;       // and how far beside its place that was; how much is
 ${LIGHT}
 ${HEAVEN}
 ${DEEP}
-${SOFTLY}
+#if AS_ALP
+${SOFTLY(LESS_BEFORE)}
+#else
+${SOFTLY(1)}
+#endif
 #ifdef LIGHTS
 ${WENT}
 #endif

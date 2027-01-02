@@ -9,7 +9,7 @@ import { add, cross, dot, FLOATS, Sink, sub, unit } from '../../../deadwatch/end
 import { AT, NUMBERS } from '../../cast/craft/clay'
 import { sculpt, type Figure } from '../../cast/craft/figure'
 import { found, lengthOf, outline } from '../../cast/craft/flesh'
-import { seenOf } from '../../draw/strip'
+import { partsOf } from '../../draw/focus'
 import { game, type Rules } from '../../games/alp'
 import { hero } from '../../hero'
 import { buildNow } from '../../land/build'
@@ -109,7 +109,7 @@ function look(w: World, s: State, shot: Shot, f: Her): Look {
   round.fill(0)
   his.clear()
   hero(his, { ...s }, w, shot)
-  const { balls, cheese } = seenOf(s, his), rim: [V3, number][] = [0, 0.5, 0.85].flatMap((q) => Array.from({ length: q ? 14 : 1 }, (_, i): [V3, number] => { const a = (i / 14) * Math.PI * 2; return [add(add(cheese.o, cheese.x, Math.cos(a) * q), cheese.y, Math.sin(a) * q), 0.45] }))
+  const { balls, cheese } = partsOf(s, his), rim: [V3, number][] = !cheese ? [] : [0, 0.5, 0.85].flatMap((q) => Array.from({ length: q ? 14 : 1 }, (_, i): [V3, number] => { const a = (i / 14) * Math.PI * 2; return [add(add(cheese.o, cheese.x, Math.cos(a) * q), cheese.y, Math.sin(a) * q), 0.45] }))
   for (const [m, r] of [...balls, ...rim]) {
     const [x, y, z] = flat(m)
     if (z < 0.3) continue

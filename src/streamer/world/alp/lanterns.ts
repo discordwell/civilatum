@@ -1,7 +1,6 @@
-import { add, cross, dice, Sink, smooth, stamp, sub, tube, turned, unit, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
-import { inHisWay } from '../draw/way'
+import { add, dice, Sink, smooth, stamp, tube, turned, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import { heightAt } from '../solid'
-import type { Actor, Cone, Lamp, Prop, Shot, Site, Spot, State, World } from '../types'
+import type { Actor, Cone, Lamp, Prop, Site, Spot, State, World } from '../types'
 import { footing } from './foot'
 import { flameAt } from './hours'
 import { lit, told } from './now'
@@ -89,8 +88,6 @@ const lantern = (shape: Shape, plain: boolean) => (s: Sink): void => {
   tube(s, Array.from({ length: round + 1 }, (_, i) => { const a = (i / round) * Math.PI, [p, q] = [Math.cos(a), Math.sin(a)]; const w = 0.58 + 0.16 * Math.min(1, q * 2.2); return { o: [p * w, 2.56 + q * 1.38 * c, q * 1.38 * d], x: [p, q * c, q * d], z: [0, -d, c], rx: thick * 0.9, rz: thick * 0.9 } }), { c: TIN, stuff: ALP.iron, segs })
 }
 export const LANTERNS: readonly Prop[] = ([0, 1, 2] as const).map((shape) => ({ id: `alp.lantern.${shape}`, draw: lantern(shape, false), far: lantern(shape, true), solid: (s) => tube(s, [{ o: [0, 0, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.86, rz: 0.86 }, { o: [0, 3.2, 0], x: [1, 0, 0], z: [0, 0, 1], rx: 0.7, rz: 0.7 }], { c: TINS[0]!, segs: 8 }), floor: 'metal', seen: 300, lures: true }))
-/** The box it stands in, from its middle, for whoever asks whether it hides him. */
-const HALF: V3 = [0.9, 1.75, 0.9]
 
 /** How thick a flame is at each part of its height: a drop that runs out into a point. And how bright: dark and red at the wick, where it drinks, and white from its middle on. */
 const thick = (y: number): number => 0.155 * Math.sin(Math.PI * Math.min(1, 0.06 + y * 1.25) ** 0.7) * (1 - y) ** 0.35 + 0.012 * (1 - y), white = (y: number): number => 0.42 + 0.58 * Math.min(1, y / 0.42) ** 1.3
@@ -159,8 +156,6 @@ export function lanterns(site: Site): void {
         const k = burns(s, i)
         if (k <= 0.02) return
         const far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), own = STAND[i]?.size ?? 1
-        // Where the lantern is not in the picture because he stands behind it, its flame is not either: it had hung in the air by itself (2027-01-01).
-        if (inHisWay(turned(o, 0, 0, 0), [0, HALF[1] * own, 0], [HALF[0] * own, HALF[1] * own, HALF[2] * own], shot, 'lure')) return
         const size = own * (1 + Math.max(0, far - 30) * (lit(s) ? 0.04 - 0.025 * night : 0.01))
         flame(sink, flames[i]!, size, k * (1 - 0.33 * night * smooth((far - 25) / 95)), s.tick / 60, i, far)
       })

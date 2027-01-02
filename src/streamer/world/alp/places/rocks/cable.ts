@@ -70,7 +70,7 @@ export function* station(site: Site): Generator<void> {
     beam(s, on(FRAME.d, -FRAME.side - 2.2, DECK.y + FRAME.high), on(FRAME.d, FRAME.side + 2.2, DECK.y + FRAME.high), 2.2, 2.4, 23)
   }
   site.draw(timber, { seen: 900 })
-  site.draw(timber, { solid: 'only', floor: 'wood', airy: true })
+  site.draw(timber, { solid: 'only', floor: 'wood' })
   // Along the edges a beam lies, so that nothing rolls off; and at its end two more lead to where the wire begins.
   const kerbs = (s: Sink): void => {
     for (const k of [-1, 1]) {

@@ -1,4 +1,4 @@
-import { cross, Sink, stamp, unit, type V3 } from '../../deadwatch/ending/mesh'
+import { add, cross, Sink, stamp, unit, type V3 } from '../../deadwatch/ending/mesh'
 import { say } from '../ride/moments'
 import type { Site, State } from '../types'
 import { flameAt } from './hours'
@@ -49,6 +49,8 @@ export function hung(site: Site, { id, at, pool, r, burns = atDusk, strong = 1, 
         me.over[k] += me.v[k] / 60
       }
     },
+    // The lens goes round it: falling past the hives he had been behind this one for a second.
+    hides: () => [{ shape: 'box', f: { o: add(at, [0, -2, 0]), x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, half: [0.85, 1.9, 0.85], floor: 'metal' }],
     draw(me, sink) {
       // Its foot goes the way it was knocked: along x and along z.
       const y = unit([-me.over[0], 1, -me.over[1]]), x = unit(cross(y, [0.4, 0, 0.92]))

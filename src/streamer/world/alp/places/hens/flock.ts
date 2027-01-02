@@ -383,6 +383,8 @@ export const flock: Actor<Flock> = {
   },
   copies: (me) => sailing(me.flies.filter((f) => f.kind === 'feather').map((f) => ({ ...f, seconds: (me.tick - f.tick) * DT })), me.sight),
   body: (me) => me.hens.filter((h) => h.does !== 'runs' && h.does !== 'starts' && h.level === 0).map((h): Body => ({ shape: 'post', f: turned([h.x, h.y + 3.2, h.z], h.yaw), half: [1.25, 3.2, 1.25], floor: 'cloth', v: [Math.cos(h.yaw) * h.v, 0, -Math.sin(h.yaw) * h.v] })),
+  // For the lens they are as large as they look, from their tails to their beaks: from inside of one it had looked at him (2027-01-02).
+  hides: (me) => me.hens.map((h): Body => ({ shape: 'box', f: turned([h.x + 0.3 * Math.cos(h.yaw), h.y + 3.4, h.z - 0.3 * Math.sin(h.yaw)], h.yaw), half: [2.9, 3, 1.5], floor: 'cloth', v: [Math.cos(h.yaw) * h.v, 0, -Math.sin(h.yaw) * h.v] })),
 }
 /** Her head stands still in the air while she goes on under it, and then it comes after her: twice for two steps. */
 export function poseOf(h: Hen, i: number): HenPose {

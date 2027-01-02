@@ -113,7 +113,7 @@ function logs(site: Site): void {
       for (const v of [0, 1]) skin(s, 11, 1, (u, w) => at(v, (u * 2 - 1) * most, R + THICK * w), { c: RINGS, stuff: ALP.cut, flip: v > 0 })
     }, { floor: 'wood', seen: 420 })
     // Plain below, for whoever comes against it from outside; he himself is on its line.
-    site.draw((s) => skin(s, 6, Math.ceil(m / 2), (u, v) => at(v, (u * 2 - 1) * most, R + THICK), { c: tone, stuff: 0, flip: true }), { solid: 'only', floor: 'wood', airy: true })
+    site.draw((s) => skin(s, 6, Math.ceil(m / 2), (u, v) => at(v, (u * 2 - 1) * most, R + THICK), { c: tone, stuff: 0, flip: true }), { solid: 'only', floor: 'wood' })
   }
 }
 interface Frame { o: V3; go: V3; side: V3; up: V3 }
@@ -132,7 +132,7 @@ function fork(site: Site, d: number, lean: number, n: number): void {
     stone(s, [foot[0] + 0.9, y + 0.2, foot[2] + 0.3], [0.9, 0.6, 0.8], [0.45, 0.44, 0.4], ALP.rock, n, 9)
     stone(s, [foot[0] - 0.7, y + 0.1, foot[2] - 0.7], [0.8, 0.55, 0.7], [0.4, 0.4, 0.38], ALP.rock, n + 1, 9)
   }, { floor: 'wood', seen: 420 })
-  site.draw((s) => plain(s, foot, crotch, 0.5, 0.5, [1, 0, 0]), { solid: 'only', floor: 'wood', airy: true })
+  site.draw((s) => plain(s, foot, crotch, 0.5, 0.5, [1, 0, 0]), { solid: 'only', floor: 'wood' })
 }
 const BEAM = { c: GREY, end: RINGS, stuff: ALP.beam, cut: ALP.cut } as const
 /** Along the wall it lies on beams that somebody has let into it. */
