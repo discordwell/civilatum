@@ -2,6 +2,7 @@ import { add, clamp, cross, dice, FLOATS, mix3, mul, Sink, sub, turned, unit, ty
 import { hills } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { rooted } from '../../foot'
+import { cushion } from '../../moss'
 import { ALP } from '../../stuff'
 
 // What a hut is made of, shaped as an axe and a hundred winters leave it: nothing is a box. Everything of wood lies along the x of its own frame, for that way its grain runs.
@@ -125,8 +126,8 @@ export function pole(s: Sink, f: Frame, { half, r, c, seed, stuff = ALP.beam, si
     cap(s, stump[1]!, unit(sub(stump[1]![0]!, stump[0]![0]!)), end, ALP.cut)
   }
 }
-/** A stone: a ball from which a few flat pieces have broken off. `r` half of each way, `flat` how many of them; `fine` how many corners go round it. */
-export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff = ALP.rock as number, fine = 11, flat = 8, square = 0, root = 0 } = {}): void {
+/** A stone: a ball from which a few flat pieces have broken off. `r` half of each way, `flat` how many of them; `fine` how many corners go round it. `worn`: so soft the edges of those pieces have become, of its size; but one in four of them is what the last frost has split off, and sharp. */
+export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff = ALP.rock as number, fine = 11, flat = 8, square = 0, root = 0, worn = 0 } = {}): void {
   const cuts = Array.from({ length: flat }, (_, i) => ({ n: unit([dice(seed + i * 3) - 0.5, dice(seed + i * 3 + 1) - 0.5, dice(seed + i * 3 + 2) - 0.5]), d: 0.62 + 0.26 * dice(seed * 3 + i) }))
   if (square) for (const a of [0, 1, 2]) for (const k of [1, -1]) cuts.push({ n: [0, 1, 2].map((b) => (a === b ? k : 0.07 * (dice(seed + a * 5 + b + k) - 0.5))) as unknown as V3, d: 1 - square + 0.1 * dice(seed + a + k) })
   const rows = Math.max(4, Math.round(fine * 0.62))
@@ -134,7 +135,7 @@ export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff =
     const t = (i / rows) * Math.PI, a = (j / fine) * Math.PI * 2 + i * 0.2
     let p: V3 = [-Math.cos(t), Math.sin(t) * Math.cos(a), Math.sin(t) * Math.sin(a)]
     if (square) p = mul(p, 1.35)
-    for (const { n, d } of cuts) { const over = p[0] * n[0] + p[1] * n[1] + p[2] * n[2] - d; if (over > 0) p = add(p, n, -over) }
+    for (const [c_, { n, d }] of cuts.entries()) { const over = p[0] * n[0] + p[1] * n[1] + p[2] * n[2] - d, soft = worn * (c_ % 4 === 1 ? 0.08 : 1), by = soft && Math.abs(over) < 6 * soft ? soft * Math.log(1 + Math.exp(over / soft)) : Math.max(0, over); if (by) p = add(p, n, -by) }
     p = mul(p, 1 + 0.05 * hills(p[0] * 2.3 + seed, p[1] * 2.3 + p[2] * 1.7, 11))
     // (`root`: so much deeper it goes on in the ground, foot.ts.)
     const o: V3 = [p[0] * r[0], p[1] * r[1], p[2] * r[2]]
@@ -142,17 +143,9 @@ export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff =
   }))
   skin(s, all(f, grid), c, stuff)
 }
-/** Moss, as it lies on something: a few cushions that have grown into one another, the largest in the middle. `r` how wide, `high` how thick. */
-export function moss(s: Sink, f: Frame, r: number, high: number, seed: number, c: RGB = MOSS): void {
-  const one = (o: V3, q: number, h: number, k: number, n: number): void => {
-    const grid = (n > 6 ? [0.02, 0.42, 0.76, 1] : [0.02, 0.66, 1]).map((u, i, rings) => Array.from({ length: n }, (_, j): V3 => {
-      const a = (j / n) * Math.PI * 2, w = q * u * (1 + 0.34 * hills(Math.cos(a) * 1.7 + k, Math.sin(a) * 1.7 + k * 0.3, 12))
-      return [o[0] + Math.cos(a) * w, (rings.length > 3 ? [0.92, 0.82, 0.46, -0.12] : [0.9, 0.62, -0.12])[i]! * h * (1 + 0.24 * hills(j * 0.9 + k, i, 13)), o[2] + Math.sin(a) * w * 0.86]
-    }))
-    skin(s, all(f, grid), (i, j) => paler(c, [1.3, 1.08, 0.72][i]! * (0.9 + 0.2 * dice(k * 3 + j + i * 7))), ALP.moss)
-  }
-  one([0, 0, 0], r * 0.72, high * 0.85, seed, 8)
-  for (let i = 0; i < 3; i++) { const a = i * 2.2 + dice(seed + i) * 1.2, d = r * (0.62 + 0.3 * dice(seed + i * 3)), q = r * (0.24 + 0.24 * dice(seed + i * 5)); one([Math.cos(a) * d, 0, Math.sin(a) * d * 0.86], q, high * (0.45 + 0.4 * dice(seed + i * 7)), seed + i * 11, 5) }
+/** Moss on something (../../moss.ts): `r` how wide, `high` how thick; `along`: so many times as long, along the x of its frame, for it comes out of a joint. */
+export function moss(s: Sink, f: Frame, r: number, high: number, seed: number, c: RGB = MOSS, along = 1.3): void {
+  cushion(s, f, { along: r * along * 0.95, across: r * (0.66 + 0.2 * dice(seed * 1.3)), high: high * (0.8 + 0.35 * dice(seed * 2.1)), seed, c, bend: r * 0.5 * (dice(seed * 3.7) - 0.5) })
 }
 /** A frame that lies on the slope of the roof: x down it, y out of it. */
 export const flatOn = (o: V3, n: V3, turn = 0): Frame => {

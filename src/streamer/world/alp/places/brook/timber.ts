@@ -1,5 +1,6 @@
 import { add, box, cross, dice, dot, mix3, mul, sub, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { clamp, mix } from '../../../land/noise'
+import { cushion } from '../../moss'
 import { ALP } from '../../stuff'
 import { lumps } from './rocks'
 
@@ -55,15 +56,10 @@ export function shingles(s: Sink, { o, x, y, z }: Frame, wide: number, up: numbe
     s.quad(p(a, top, 0.02), p(a + slip, at, lift), p(a + slip, at, lift + 0.22), p(a, top, 0.24), mul(x, -1), front, ALP.shingle)
   }
 }
-/** A cushion of moss on something: its middle, which way is up there, how large. Flat at its rim, humped, and never round. `swells`: so much higher than a mat. */
+/** A cushion of moss on something (../../moss.ts): its middle, which way is up there, how large. `swells`: so much higher than a mat. */
 export function moss(s: Sink, o: V3, n: V3, r: number, seed: number, swells = 1): void {
-  const x = unit(cross(n, Math.abs(n[1]) > 0.9 ? [dice(seed) - 0.5, 0, 1] : [0, 1, 0])), z = cross(x, n), rows = 3, segs = swells > 1 ? 15 : 9, c = GREEN[Math.floor(dice(seed) * 2.99)]!, long = r * (1.3 + 0.9 * dice(seed + 1)), wide = r * (0.55 + 0.4 * dice(seed + 2)), high = r * (0.1 + 0.12 * Math.max(0, n[1])) * swells
-  const at = (i: number, j: number): { p: V3; n: V3; c: RGB } => {
-    const a = (i / segs) * Math.PI * 2, k = j / rows, rim = 1 + (swells > 1 ? 0.4 : 1) * (0.24 * Math.sin(a * 2 + seed) + 0.16 * Math.sin(a * 3 + seed * 2.3) + 0.1 * Math.sin(a * 5 + seed)), h = high * Math.sqrt(Math.max(0, 1 - k * k)) * (0.85 + 0.3 * dice(seed + i * j)) - 0.03
-    return { p: add(add(add(o, x, Math.cos(a) * long * k * rim), z, Math.sin(a) * wide * k * rim), n, h), n: unit(add(add(mul(n, 1.15 - 0.75 * k), x, Math.cos(a) * k), z, Math.sin(a) * k)), c: mul(c, mix(1.12, 0.7, k) * (0.9 + 0.2 * dice(seed + i + j * 7))) as RGB }
-  }
-  s.room(segs * rows * 6)
-  for (let j = 0; j < rows; j++) for (let i = 0; i < segs; i++) for (const q of [at(i, j), at(i + 1, j + 1), at(i, j + 1), at(i, j), at(i + 1, j), at(i + 1, j + 1)]) s.corner(...q.p, ...q.n, q.c, ALP.moss)
+  const x = unit(cross(n, Math.abs(n[1]) > 0.9 ? [dice(seed) - 0.5, 0, 1] : [0, 1, 0])), along = r * (1.3 + 0.9 * dice(seed + 1))
+  cushion(s, { o: add(o, n, -0.02), x, y: n, z: cross(x, n) }, { along, across: r * (0.55 + 0.4 * dice(seed + 2)), high: r * (0.16 + 0.14 * Math.max(0, n[1])) * swells, seed, c: GREEN[Math.floor(dice(seed) * 2.99)]!, bend: 0.3 * r * (dice(seed + 3) - 0.5) })
 }
 /** A wall laid dry of whatever stones there were, larger ones below: `o` its lower left corner on the face, x along it, y up, z out. */
 export function stones(s: Sink, { o, x, y, z }: Frame, long: number, high: number, seed: number): void {

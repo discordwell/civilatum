@@ -129,7 +129,8 @@ export function weights(site: Site): void {
 function lies(site: Site, at: V3, n: V3, r: V3, turn: number, seed: number): void {
   const f = flatOn(at, n, turn), c = each(mix3(ROCK, WARM, dice(seed + 9)), seed, 0.16)
   site.draw((s) => {
-    stone(s, f, r, c, seed)
+    // (As near as one rolls past it, eleven corners round it had been nine straight edges: an art director, 2027-01-01.)
+    stone(s, f, r, c, seed, { fine: Math.round(18 + 7 * Math.max(r[0], r[2])), worn: 0.15 })
     if (dice(seed * 3) > 0.45) for (let i = 0; i < 2; i++) moss(s, flatOn(add(place(f, [0, -r[1] * 0.75, 0]), [Math.cos(turn + i * 2) * r[0] * 0.95, 0, Math.sin(turn + i * 2) * r[2] * 0.95]), n), 0.7 + 0.5 * dice(seed + i), 0.35, seed + i, each(MOSS, seed + i))
   }, { seen: 480 })
   site.draw((s) => stone(s, f, r, c, seed, { fine: 6, flat: 4 }), { solid: 'only', floor: 'stone' })
@@ -147,7 +148,9 @@ function* ridge(site: Site): Generator<void, void, void> {
     for (let i = 0; i < 26; i++) {
       const z = north + 2 + i * 3.9 + dice(i) * 2, side = dice(i * 3) > 0.35 ? -1 : 1
       if (z > gap - 1 && z < on + 1) continue
-      moss(s, turned([side * (1.05 + 0.5 * dice(i + 7)), roofAt(1.4) + 0.55, z], i), 0.8 + 1 * dice(i + 2), 0.34, i, each(MOSS, i, 0.2))
+      // In the joint between the trunk and the shingles, along it and on their slope.
+      const x = side * (half + 0.16 + 0.3 * dice(i + 7)), r = 0.42 + 0.75 * dice(i + 2) ** 1.5
+      moss(s, flatOn([x, roofAt(x) + ROOF.lies + 0.1, z], unit([side * ROOF.fall, 1, 0]), Math.PI / 2 + 0.16 * (dice(i + 4) - 0.5)), r, 0.2 + 0.16 * r, i, each(MOSS, i, 0.2), 1.5 + 1.3 * dice(i + 6))
     }
   }, { seen: 200 })
   yield
