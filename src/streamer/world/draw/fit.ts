@@ -61,12 +61,12 @@ vec3 lagsIn(mat4 f){ return transpose(mat3(f))*act(4).yzw/max(.00001,length(f[0]
 const vec3 PAD=vec3(.7,-.2,.266);
 ${own.lean ? `/** Asked before anything of his face is placed: where what it hangs on is now. */
 void feelsFor(vec3 q,vec3 n){
-  int many=K==Face?5:K==Mouth?2:K==Thread||K==Tooth||K==Whisker?1:0;
+  int many=K==Face?5:K==Mouth?2:K==Thread||K==Tooth||K==Whisker||K==Tape?1:0;
   vec3 t=vec3(0.), b=t;
   if(K==Face){ t=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))); b=cross(n,t)*.034; t*=.034; }
   if(K==Tooth) q=vec3(${LIP.tooth});
   if(K==Whisker) q=PAD*vec3(1.,1.,sign(q.z));
-  feels(q,t,b,K==Mouth?-1.:K==Face||K==Thread?data.x:0.,many);
+  feels(q,t,b,K==Mouth?-1.:K==Face||K==Thread?data.x:K==Tape?1.:0.,many);
 }
 ` : ''}${own.lean ? `/** Where a whisker leaves his cheek: three small dimples, one a little behind the next (\`dimples\` in alp/he.ts has them too). */
 vec3 rootOf(float d,float j){ return PAD*vec3(1.,1.,d)+vec3(-.03*(1.-abs(j))-.012,.045*j-.035,d*(.03*(1.-abs(j))+.008)); }
@@ -240,7 +240,9 @@ ${own.lean ? `      // Half open it goes down to the middle of the eye at both c
       q=e.o+way*(q*vec3(.179,.19,.179)*e.big);
       n=way*n;
     }else if(K==Tape){
-      float up=smoothstep(.13,.32,q.y);
+${own.lean ? `      // It lies on his cheek, whatever that does: with his mouth wide open it had hung there beside it (an art director, 2027-01-02).
+      q=moved(q);
+` : ''}      float up=smoothstep(.13,.32,q.y);
       vec3 pin=vec3(.223+(data.x-.5)*.088,.062,sign(q.z)*.681);
       vec3 cap=relative(f,pose[1][3].xyz)-vec3(-.039,.251,0.);
       vec3 on=mix(q,relative(f,(pose[1]*vec4(pin,1.)).xyz),up);

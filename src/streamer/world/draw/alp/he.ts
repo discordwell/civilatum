@@ -210,7 +210,8 @@ vec3 nosed(vec3 n,vec3 V,vec3 d,float sun,vec4 r,float px){
   vec2 o=vec2(z-.5,d.y+.2);
   float hole=1.-smoothstep(.0,.075,length(vec2(o.x*.8,o.y+.9*max(o.x,0.)*o.x*3.))-.13);
   hole*=smoothstep(.1,.35,d.x);
-  float groove=(1.-smoothstep(.0,.06,z))*(1.-smoothstep(-.5,-.05,d.y));
+  // A notch at its lower edge, soft: as a line down all of it it had been the seam of a mould (an art director, 2027-01-02).
+  float groove=.6*(1.-smoothstep(.0,.13,z))*(1.-smoothstep(-.85,-.45,d.y));
   vec3 c=mix(vec3(.013,.0085,.008),vec3(.05,.026,.022),(1.-smoothstep(-.9,-.1,d.y))*.8);
   c*=(.65+.5*h)*(1.-.85*hole)*(1.-.5*groove);
   float shut=(1.-hole)*(1.-.6*groove);
@@ -289,6 +290,8 @@ void leathered(vec3 n,vec3 V,float px){
     float dash=abs(fract(detail.y*46.)-.5);
     seam=(1.-smoothstep(.055,.09,abs(edge_-.66)))*(1.-smoothstep(.3,.36,dash))*smoothstep(.0,.6,fine);
     c*=1.-.4*(1.-smoothstep(.08,.16,abs(edge_-.66)))*fine;
+    // (Up to the helmet it is drawn out as far as that has gone, and its stitches were white squares beside his ear.)
+    seam*=1.-smoothstep(.0,.12,Q.y);
     c=mix(c,vec3(.5,.4,.26),seam);
   }else{ c=mix(c*1.7,vec3(.3,.2,.12),.35*b.b); lamp_+=(glow*.12+shade*.2)*smoothstep(.2,.9,length(Q.xz)); }
   paints(c,m,.15,1.);

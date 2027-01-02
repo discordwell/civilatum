@@ -33,7 +33,9 @@ vec2 swung(vec2 q,float a){ vec2 d=q-HINGE, c=vec2(cos(a),sin(a)); return vec2(c
 /** How far the jaw has swung down, in radians. */
 float jaw(){ float g=gapes(); return -(.43*g+.06*PUCKER)*(1.+.1*sin(extra.z*.9)*smoothstep(.8,1.,g)); }
 /** The opening between its corners, 1 in the middle. */
-float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),.42); }
+${once ? `/** How much he screams: wide open, and no laugh in it. Then his mouth is round. */
+float screams(){ return HIGH_UP*smoothstep(.45,.9,gapes())*(1.-clamp(face.w*1.5,0.,1.)); }
+float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),mix(.42,.52,screams())); }` : 'float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),.42); }'}
 /** His muzzle, turned a little more to us than his head is: his nose all the way, his lips half. \`from\`: where that point lies when he does nothing. */
 vec3 cheated(vec3 q,vec3 from){
   float front=smoothstep(.36,.84,from.x);
@@ -55,7 +57,11 @@ vec3 felt_(vec3 q,float lower){
   d.z+=side*corner*(.045*up+.03*g-.115*PUCKER);
   d.x+=middle*.085*PUCKER-corner*(.018*up-.03*PUCKER);
   d.y+=(1.-lower)*middle*(.03*g+.022*GRIT);
-  // The cheeks go along: apples under the eyes when he laughs, and long ones when the jaw is down.
+${once ? `  // Screaming: the upper lip is a bow as well, and the corners come in. Flat above and below and with four corners it was a hole cut in a board (two art directors, 2027-01-02).
+  float cry_=screams();
+  d.y+=(1.-lower)*cry_*.04*sqrt(max(0.,1.-u*u))*band;
+  d.z-=side*corner*.02*cry_;
+` : ''}  // The cheeks go along: apples under the eyes when he laughs, and long ones when the jaw is down.
   float apple=exp(-sq((z-.37)/.15)-sq((y+.15)/.13))*front, joy=up*(.45+.75*g);
 ${once ? `  // Shut, they come up under his eyes and hold them.
   joy+=.55*HIGH_UP*smoothstep(.6,1.,face.x);
