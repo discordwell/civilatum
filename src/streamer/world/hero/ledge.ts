@@ -1,7 +1,7 @@
 import type { V3, Wheel, World } from '../types'
 
-// The ride carries him as long as half of his tread is on something (ride/rest.ts), and that is how he gets up a narrow board. But one saw it: on the ramp to the cellar roof his axle was beside the board, one red edge lay on it, and under the
-// rest of the cheese there was a step of air (an art director, 2027-01-01). So on the alp he is drawn that much further in; the ride knows nothing of it.
+// The ride carries him as long as half of his tread is on something (ride/rest.ts), and that is how he gets along a narrow board: on the ridge of the hut, on the mill, some nine times in seven minutes. But one saw his axle beside the board, one
+// red edge on it and a step of air under the rest of his cheese. So on the alp he is drawn that much further in; the ride knows nothing of it. (Off its end he rolls over the corner and is in the air: that is hero/mark.ts.)
 
 /** From his middle outwards he is looked for ground so many metres to either side; and what is farther below him than that is none. Then so much more of his tread lies on it. */
 const LOOKS = [0.1, 0.2, 0.3, 0.4, 0.5] as const, BELOW = 0.35, LIES = 0.1
