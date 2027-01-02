@@ -6,6 +6,7 @@ import { along, holds } from '../../ride/frame'
 import type { Eye, Input, State, V3, Wheel, World } from '../../types'
 import type { Rules } from './state'
 import { lightAt } from '../../alp/hours'
+import { watched } from './shots'
 import { fits, VIEWS, type View } from './views'
 
 // A bell rings for the first time, and for a moment one looks at nothing else: he and the bell in one picture, and behind them as much of the world as there is.
@@ -21,6 +22,8 @@ const HELD = 'bell', DOOR = 'yard'
 export const LETS = 116
 /** So long he looks up at it, and then he laughs; so long the lens stands still, and in so many it goes nearer, or is his own again where nothing holds him; and when it is over by itself. */
 const UP = 40, STILL = 73, NEARS = 48, STANDS = 84, SHOWS = 165
+/** While nobody plays he stays two seconds longer under those two: what one has waited for a minute for had been gone with the next look (two art directors, 2027-01-02: "the film stays for the answer"). */
+const STAYS: ReadonlySet<string> = new Set(['hut', 'cairn']), STAYS_ON = 120
 /** By such a part of the way to him, and it turns to him by that much: the bell stays in the picture. */
 const NEARER = 0.33, ASIDE = 0.4
 /** Up to this, in metres a second, he comes to stand. */
@@ -97,7 +100,7 @@ export function step(r: Rules, s: State, w: World, i: Input): void {
   if (it.first && it.view && !it.held && t < STANDS && !s.held && free(s) && it.taken) Object.assign(it, { held: true, taken: false }), (s.held = HELD)
   const lets = (): void => { if (s.act?.kind === 'lookUp' || s.act?.kind === 'cheer') s.act = null }
   if (it.held) {
-    const over = t >= SHOWS || (t > LETS && !!(i.drive || i.lean || i.jump)) || s.held !== HELD
+    const more = STAYS.has(it.id) && watched(s) ? STAYS_ON : 0, over = t >= SHOWS + more || (t > LETS + more && !!(i.drive || i.lean || i.jump)) || s.held !== HELD
     if (!over) {
       slows(ride, w, Math.abs(ride.v) > 2.5 ? 0.9 : 0.86)
       return

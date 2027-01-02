@@ -10,8 +10,8 @@ import { bodyOf } from '../../ride/body'
 import { composes, himOf, holdsAll, portrait } from '../../ride/compose'
 import { notices } from '../../ride/mind'
 import { fit } from '../../ride/lent'
-import { skyline, wears } from '../../ride/level'
-import { sightOf, type Sight } from '../../ride/sight'
+import { bars, skyline, wears } from '../../ride/level'
+import { meetsFor, sightOf, type Sight } from '../../ride/sight'
 import { DT } from '../../ride/tuning'
 import { heightAt } from '../../solid'
 import type { Eye, State, V3, Wheel, World } from '../../types'
@@ -46,11 +46,12 @@ export const STEP = 2
 /** How each of them stands to him: so far along the way before him, beside it, and over the ground there; how wide the lens is; where he stands in the picture, to the left of the middle, and `low`, his middle from its top, if not where he always is; for how long, in ticks; and by what part of his way it goes along. It comes with a cut, or in so many seconds. */
 interface Stand { ahead: number; aside: number; up: number; wide: number; left: number; low?: number; long: number; along: number; takes: number; soft: number }
 const VIEWS: Readonly<Record<Exclude<Kind, 'stands'>, readonly Stand[]>> = {
+  // (As far to his side that one sees the label, and not only the tread: 25 degrees.)
   front: [
-    { ahead: 7.4, aside: 1.9, up: 0.95, wide: 1.04, left: -0.16, long: 215, along: 1, takes: 0, soft: 1.5 },
-    { ahead: 6.6, aside: 2.6, up: 1.5, wide: 1.1, left: -0.16, long: 205, along: 1, takes: 0, soft: 1.5 },
+    { ahead: 6.8, aside: 3.6, up: 0.95, wide: 1.04, left: -0.16, long: 215, along: 1, takes: 0, soft: 1.5 },
+    { ahead: 6.2, aside: 3.4, up: 1.5, wide: 1.1, left: -0.16, long: 205, along: 1, takes: 0, soft: 1.5 },
     // Right before him, for where the grass stands on both sides.
-    { ahead: 5.9, aside: 0.8, up: 1.35, wide: 1.16, left: -0.1, long: 190, along: 1, takes: 0, soft: 1.5 },
+    { ahead: 5.4, aside: 2.5, up: 1.35, wide: 1.16, left: -0.1, long: 190, along: 1, takes: 0, soft: 1.5 },
   ],
   side: [
     { ahead: 2.5, aside: 12, up: 2.2, wide: 1.02, left: 0.24, low: 0.66, long: 225, along: 0.72, takes: 0, soft: 0.4 },
@@ -60,8 +61,8 @@ const VIEWS: Readonly<Record<Exclude<Kind, 'stands'>, readonly Stand[]>> = {
   // So far off that whoever sits on him is in it too; `up` is over the ground he is on and not over that before him: uphill one had looked down on his helmet, and its badge was what one saw (two art directors, 2027-01-02).
   face: [{ ahead: 3.5, aside: 2.6, up: 2.6, wide: 0.72, left: -0.1, long: 165, along: 1, takes: 0, soft: 2.2 }],
   above: [
-    { ahead: -7.4, aside: 3, up: 9.6, wide: 0.86, left: 0.18, low: 0.66, long: 225, along: 0.95, takes: 0, soft: 0.4 },
-    { ahead: -6.6, aside: 3.6, up: 8, wide: 0.9, left: 0.18, low: 0.66, long: 220, along: 0.95, takes: 0, soft: 0.4 },
+    { ahead: -7, aside: 4, up: 9.6, wide: 0.86, left: 0.18, low: 0.66, long: 225, along: 0.95, takes: 0, soft: 0.4 },
+    { ahead: -6.3, aside: 3.9, up: 8, wide: 0.9, left: 0.18, low: 0.66, long: 220, along: 0.95, takes: 0, soft: 0.4 },
   ],
   // His own stands behind him on the right (ride/level.ts), and this one on the left; or it goes along beside him, a little before him.
   other: [
@@ -167,9 +168,10 @@ function good(w: World, s: State, see: Sight, k: Shot, lead: number): number {
   const v = Math.max(5, Math.abs(s.ride.v)), last = (k.way.length - 1) * STEP, all = v * k.long * DT + 2, n = Math.max(7, Math.round(k.long / 32)), on_ = (i: number): number => lead + (all * i) / n
   if (lead + all + Math.max(0, standOf(k).ahead) > last + 1) return 0
   for (let i = 0; i <= n; i++) { const o = place(k, on_(i)); if (!room(w, o) || !sees(w, see, o, on(k.way, on_(i)))) return 0 }
-  // A post behind his head for a moment is no matter; for half of it he wears it.
+  // A post behind his head for a moment is no matter; for half of it he wears it. A rail or the edge of a wall is as bad (ride/level.ts, `bars`).
+  const meets = meetsFor(w, s, true)
   let worn = 0
-  for (const u of [0.15, 0.4, 0.65, 0.9]) worn += wears(s, see, place(k, lead + all * u), sub(on(k.way, lead + all * u), s.ride.at)) / 4
+  for (const u of [0.1, 0.3, 0.5, 0.7, 0.9]) { const o = place(k, lead + all * u), by = sub(on(k.way, lead + all * u), s.ride.at); worn += Math.max(wears(s, see, o, by), bars(s, meets, o, by)) / 5 }
   // From above one has to see where the way goes, and by day: in the evening what is bright is the sky, and there is none in it; and from the side what lies under the alp, or it is a picture of a slope.
   const o = place(k, on_(n / 2)), him = on(k.way, on_(n / 2)), line = skyline(w, o, Math.atan2(o[2] - him[2], him[0] - o[0])), open = clamp((0.03 - line) / 0.12)
   const hour = (s.game as Rules).hour
