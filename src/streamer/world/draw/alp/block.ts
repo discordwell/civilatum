@@ -40,7 +40,8 @@ layout(std140) uniform Alp {
   vec4 alpWander;    // the shades of all the other clouds, far off: how far they have gone, in kilometres, x and z; how much of them there is; how near the cloud is to the sun, 1: before it
   vec4 alpBack;      // how much there is of the light that comes back from everything (bounce/), 0 to 1: until then it is guessed; and how strong it is (bounce/index.ts, STRONG)
   vec4 alpStands[2]; // the two spots on which his cheese stands: where, x and z; how long each is along his way; how near it is to the ground, 1: it touches (hero/rolls.ts)
-  vec4 alpEagle;     // where the shadow of the eagle is, x and z; which way it flies, as long as its wings are open; 0: nowhere (alp/places/rocks/eagle.ts)${LAMP_BLOCK}
+  vec4 alpEagle;     // where the shadow of the eagle is, x and z; which way it flies, as long as its wings are open; 0: nowhere (alp/places/rocks/eagle.ts)
+  ${LAMP_BLOCK}
 };
 /** How much of a night it is by the moon: 0 until the red has gone (nightAt in alp/hours.ts). Whatever a program does for the night hangs on it. */
 #define moonlight alpNight.x

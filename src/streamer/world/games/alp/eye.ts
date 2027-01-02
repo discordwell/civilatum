@@ -1,5 +1,6 @@
 import { tallAt } from '../../alp/flora/grows'
 import { onwardEye, thereEye } from '../../isle/pair'
+import { both } from '../../ride/compose'
 import type { Eye, State, V3, World } from '../../types'
 import * as evening from './evening'
 import type { Rules } from './state'
@@ -22,7 +23,7 @@ function looksAtYou(s: State, w: World, own: Eye, shape: number): Eye | null {
     const x = at[0] + Math.cos(yaw + round) * off, z = at[2] - Math.sin(yaw + round) * off
     // In high grass from above it, and from nearer: else one sees grass.
     const grass = Math.max(...[0.3, 0.65, 1].map((u) => tallAt(w, at[0] + (x - at[0]) * u, at[2] + (z - at[2]) * u))), k = grass > 1.5 ? 0.62 : 1, o: V3 = [at[0] + (x - at[0]) * k, at[1] + Math.max(2.3, Math.min(7, grass + 1)), at[2] + (z - at[2]) * k]
-    if (!w.solid.ray(o, face) && !w.solid.touch(o, 0.5).length && (w.solid.under(o[0], o[1] + 2, o[2])?.y ?? -99) < o[1] - 0.5) return { ...struck.both(own, o, [[[at[0], at[1] + 2.2, at[2]], 2.9]], shape), soft: 1.7 }
+    if (!w.solid.ray(o, face) && !w.solid.touch(o, 0.5).length && (w.solid.under(o[0], o[1] + 2, o[2])?.y ?? -99) < o[1] - 0.5) return { ...both(own, o, [[[at[0], at[1] + 2.2, at[2]], 2.9]], shape), soft: 1.7 }
   }
   return null
 }

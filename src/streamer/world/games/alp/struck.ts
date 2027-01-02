@@ -1,6 +1,7 @@
 import { cross, dot, smooth, sub, unit } from '../../../deadwatch/ending/mesh'
 import { bellsOf, GREAT, middleOf, tailOf } from '../../alp/bells'
 import { blink, delight } from '../../ride/body'
+import { both } from '../../ride/compose'
 import { along, holds } from '../../ride/frame'
 import type { Eye, Input, State, V3, Wheel, World } from '../../types'
 import type { Rules } from './state'
@@ -39,10 +40,13 @@ export function comes(r: Rules, s: State): void {
   if (!free) return
   for (const id of Object.keys(VIEWS)) if (!r.bells.includes(id) && !(r.away?.id === id && s.tick - r.away.tick < AGAIN) && coming(s, id)) return void (r.comes = { id, tick: s.tick, seen: s.tick, view: VIEWS[id]!.view })
 }
+/** No lens sets out for a bell that is farther off than this, in metres. */
+const REACH = 24
 /** He rides at the place from which it rings, and is so near to it that the lens has to set out. */
 function coming(s: State, id: string): boolean {
   const { him, comes, far = WHEELS } = VIEWS[id]!, { at, yaw, v } = s.ride, x = him[0] - at[0], z = him[2] - at[2], d = Math.hypot(x, z)
-  if (comes) return comes(s)
+  // And only near it: the one behind the fall said from where on and not up to where, and in the vault of ice, sixty metres farther up, the lens had set out for the brook, and he was a dot in the picture (two art directors, 2027-01-02).
+  if (comes) return Math.hypot(x, at[1] - him[1], z) < REACH && comes(s)
   const on = (Math.cos(yaw) * x - Math.sin(yaw) * z) * Math.sign(v || 1), aside = Math.abs(Math.cos(yaw) * z + Math.sin(yaw) * x)
   return d < Math.max(far, Math.abs(v) * SETS) && Math.abs(at[1] - him[1]) < 4 && Math.abs(v) > 0.3 && (on > d * 0.6 || d < 1.5) && aside < 3.4
 }
@@ -161,16 +165,3 @@ function roundWith({ x, z, him }: NonNullable<View['round']>, at: V3): (p: V3) =
 const UPRIGHT = 1.3
 /** So far from the middle of it he may come, 1 is its edge: as long as he is on his way to it, it turns with him for that. */
 const INSIDE = 0.68
-
-/** An eye at a point with several things in its picture, each with its middle and how large it is round that. Without an `on` the painter leaves out nothing of what is large and near: the bell is that, and it is what one looks at. */
-export function both(own: Eye, o: V3, all: readonly (readonly [V3, number])[], shape: number, k = 1): Eye {
-  let [left, right, low, top] = [Infinity, -Infinity, Infinity, -Infinity]
-  const c = all.reduce<V3>((m, [p]) => [m[0] + p[0] / all.length, m[1] + p[1] / all.length, m[2] + p[2] / all.length], [0, 0, 0]), f = unit(sub(c, o)), x = unit(cross(f, [0, 1, 0])), y = cross(x, f)
-  for (const [p, r] of all) {
-    const d = sub(p, o), far = Math.max(1, dot(d, f)), a = dot(d, x) / far, b = dot(d, y) / far, e = r / far
-    ;[left, right, low, top] = [Math.min(left, a - e), Math.max(right, a + e), Math.min(low, b - e), Math.max(top, b + e)]
-  }
-  const m = [(left + right) / 2, (low + top) / 2 + (top - low) * 0.04] as const, go = unit([f[0] + x[0] * m[0] + y[0] * m[1], f[1] + x[1] * m[0] + y[1] * m[1], f[2] + x[2] * m[0] + y[2] * m[1]]), l = Math.hypot(...sub(c, o))
-  const half = Math.max((top - low) / 2 / 0.8, (right - left) / 2 / 0.84 / shape) * k
-  return { ...own, at: o, aim: [o[0] + go[0] * l, o[1] + go[1] * l, o[2] + go[2] * l], up: [0, 1, 0], wide: Math.max(0.42, Math.min(1.35, 2 * Math.atan(half))), both: true, soft: 1.2, on: undefined }
-}

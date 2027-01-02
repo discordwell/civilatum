@@ -15,7 +15,15 @@ export const each = (c: RGB, n: number, by = 0.14): RGB => paler(c, 1 + by * (di
 
 type Tint = RGB | ((row: number, col: number) => RGB)
 // Timber that never stands in the rain is given as yellow as honey (DRY, HONEY, BURNT): by that the painter knows it, and everything greyer he makes silver where the sun gets to it and green where it does not (draw/alp/look.ts).
-/** A skin over rows of points. The rows go along x; round in a row it goes from y to z. Where two large faces meet at a small one, that one is their worn edge: the large ones stay flat and the light runs round between them. */
+/** Whether the looks of a closed skin, three numbers for each of its points, go outwards (1) or have to be turned round (-1). */
+export function outwards(rows: readonly (readonly V3[])[], normal: ArrayLike<number>): 1 | -1 {
+  const m = rows[0]!.length, mid = [0, 1, 2].map((a) => rows.reduce((sum, r) => sum + r.reduce((t, p) => t + p[a]!, 0), 0) / (rows.length * m))
+  let full = 0
+  for (const [i, r] of rows.entries()) for (let k = 0; k < m; k++) for (let a = 0; a < 3; a++) full += (r[k]![a]! - mid[a]!) * normal[(i * m + k) * 3 + a]!
+  return full < 0 ? -1 : 1
+}
+/** A skin over rows of points. The rows go along x; round in a row it goes from y to z. Where two large faces meet at a small one, that one is their worn edge: the large ones stay flat and the light runs round between them. What is closed looks outwards, whichever way round its rows go:
+ * both shingle roofs had been laid the other way, lit from below for two days, and from near they were one black mass (two art directors, 2027-01-02). */
 export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: number, closed = true): void {
   const n = rows.length, m = rows[0]!.length, cols = closed ? m : m - 1, normal = new Float64Array(n * m * 3)
   for (let i = 0; i < n - 1; i++) for (let k = 0; k < cols; k++) {
@@ -28,8 +36,9 @@ export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: 
       normal[at * 3 + 2] += z
     }
   }
+  const out = closed ? outwards(rows, normal) : 1
   const put = (i: number, k: number, tint: RGB): void => {
-    const at = (i * m + k) * 3, l = Math.hypot(normal[at]!, normal[at + 1]!, normal[at + 2]!) || 1, p = rows[i]![k]!
+    const at = (i * m + k) * 3, l = (Math.hypot(normal[at]!, normal[at + 1]!, normal[at + 2]!) || 1) * out, p = rows[i]![k]!
     s.corner(p[0], p[1], p[2], normal[at]! / l, normal[at + 1]! / l, normal[at + 2]! / l, tint, stuff)
   }
   s.room((n - 1) * cols * 6)
@@ -142,6 +151,23 @@ export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff =
     return root ? rooted(unit(p), o, root) : o
   }))
   skin(s, all(f, grid), c, stuff)
+}
+/** A stone as it lies in a wall, and only what one sees of it from outside (z of its frame): it rests on the one below along `low` and carries the next one along `high`, and is as long as it is to its two neighbours; each of the four is given by where on it one is. Its faces above
+ * and below are flat, its corners are off, and in front a few pieces have broken from it. */
+export interface Laid { low(x: number): number; high(x: number): number; left(y: number): number; right(y: number): number; /** So far it goes in, and how far it stands out. */ deep: number; out: number; c: RGB; seed: number; fine?: number; /** At a corner one sees it from the side as well, and there it has a back. */ whole?: boolean }
+export function laid(s: Sink, f: Frame, { low, high, left, right, deep, out, c, seed, fine = 12, whole = false }: Laid): void {
+  const round = whole ? Math.round(fine * 1.4) : fine
+  const rows = Math.max(5, Math.round(fine * 0.62)), d = (i: number): number => dice(seed * 3.1 + i), cuts = Array.from({ length: 5 }, (_, i) => ({ n: unit([d(i) * 2 - 1, (d(i + 9) * 2 - 1) * 0.8, 0.5 + d(i + 18)]), d: 0.86 + 0.24 * d(i + 27) })), n = 4.2 + 2.6 * d(40)
+  const grid = Array.from({ length: rows + 1 }, (_, i) => Array.from({ length: round }, (_, j): V3 => {
+    const t = (i / rows) * Math.PI, a = whole ? (j / round) * Math.PI * 2 : -0.6 + (j / (round - 1)) * (Math.PI + 1.2)
+    let p: V3 = [-Math.cos(t), Math.sin(t) * Math.cos(a), Math.sin(t) * Math.sin(a)]
+    p = mul(p, (Math.abs(p[0]) ** n + Math.abs(p[1]) ** n + Math.abs(p[2]) ** n) ** (-1 / n))
+    for (const q of cuts) { const over = p[0] * q.n[0] + p[1] * q.n[1] + p[2] * q.n[2] - q.d; if (over > -0.3) p = add(p, q.n, -0.06 * Math.log(1 + Math.exp(over / 0.06))) }
+    p = mul(p, 1 + 0.035 * hills(p[0] * 2.3 + seed, p[1] * 2.3 + p[2] * 1.7, 11))
+    const [u, v] = [clamp(p[0] * 1.04, -1, 1) * 0.5 + 0.5, clamp(p[1] * 1.1, -1, 1) * 0.5 + 0.5], y0 = low(0) + (high(0) - low(0)) * v, x = left(y0) + (right(y0) - left(y0)) * u
+    return [x, low(x) + (high(x) - low(x)) * v, p[2] * deep + out]
+  }))
+  skin(s, all(f, grid), c, ALP.rock, whole)
 }
 /** Moss on something (../../moss.ts): `r` how wide, `high` how thick; `along`: so many times as long, along the x of its frame, for it comes out of a joint. */
 export function moss(s: Sink, f: Frame, r: number, high: number, seed: number, c: RGB = MOSS, along = 1.3): void {

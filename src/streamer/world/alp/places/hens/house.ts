@@ -4,7 +4,7 @@ import type { Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { between, cap, CUT, DARK, each, flatOn, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from '../hut/timber'
 import { board, nails } from './boards'
-import { BELL, BELL_SIZE, CLIMB, EAST, GROUND, HATCH, HOLE, HOUSE, LADDER, LADDER_HALF, LID, lidAt, NORTH, PERCH, PITCH, PLANK_HALF, PLANKS, POLE, POLES, RIDGE, RIDGE_HALF, ROOF, roofAt, SOUTH, TRUNK, WEST, WINDOW } from './plan'
+import { BELL, BELL_SIZE, CLIMB, EAST, GROUND, HATCH, HOLE, HOUSE, LADDER, LADDER_HALF, LID, LID_POSTS, lidAt, NORTH, PERCH, PITCH, PLANK_HALF, PLANKS, POLE, POLES, RIDGE, RIDGE_HALF, ROOF, roofAt, SOUTH, TRUNK, WEST, WINDOW } from './plan'
 
 // The hen house: four posts, a floor of boards, red walls with the light between them, and a roof of shingles through which a winter has thrown a young spruce.
 
@@ -311,7 +311,7 @@ export function* house(site: Site): Generator<void, void, void> {
   forks(site)
   yield* perches(site)
   // Two posts carry the little roof, and a beam lies on them.
-  for (const [i, z] of [LID.z0 + 1.5, LID.z1 - 1.5, 83.4].entries()) { const x = LID.x1 - 1.1, a: V3 = [x + 0.2, site.land(x, z) - 0.4, z + 0.3 * (i - 0.5)], b: V3 = [x, lidAt(x) - 2, z], w = between(a, b, [0, 0, 1]); once(site, `coop.stand${i}`, w.f.o, w.yaw, w.roll, (s) => pole(s, w.f, { half: w.half, r: [0.72, 0.56], c: each(SILVER, i + 4), seed: i + 130, knots: 6 }), { solid: true, floor: 'wood', seen: 420 }) }
+  for (const [i, z] of LID_POSTS.z.entries()) { const { x } = LID_POSTS, a: V3 = [x + 0.2, site.land(x, z) - 0.4, z + 0.3 * (i - 0.5)], b: V3 = [x, lidAt(x) - 2, z], w = between(a, b, [0, 0, 1]); once(site, `coop.stand${i}`, w.f.o, w.yaw, w.roll, (s) => pole(s, w.f, { half: w.half, r: [0.72, 0.56], c: each(SILVER, i + 4), seed: i + 130, knots: 6 }), { solid: true, floor: 'wood', seen: 420 }) }
   once(site, 'coop.plate', [LID.x1 - 1.1, lidAt(LID.x1 - 1.1) - 1.6, (LID.z0 + LID.z1) / 2], Math.PI / 2, 0, (s) => hewn(s, { o: [LID.x1 - 1.1, lidAt(LID.x1 - 1.1) - 1.55, (LID.z0 + LID.z1) / 2], x: [0, 0, -1], y: [0, 1, 0], z: [1, 0, 0] }, { half: [(LID.z1 - LID.z0) / 2, 0.5, 0.5], c: each(GREY, 8), seed: 133 }), { seen: 420 })
   void rise
   void DARK

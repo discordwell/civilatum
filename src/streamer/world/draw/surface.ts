@@ -39,7 +39,7 @@ layout(location=2) in vec4 tint;
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
 #if !OF
-uniform vec2 goes[${GOING}]; // those that are out of his way (way.ts): the number of the copy and one more, and how much of it is gone, 0 to 1; below 0, how much thinner it is
+uniform vec2 goes[${GOING}]; // those that are out of his way (way.ts): the number of the copy and one more, and how much of it is gone, 0 to 1; below 0, how much thinner it is, and from -1 to -2 how much of that is gone
 #endif
 #endif
 #ifdef LIVE
@@ -151,16 +151,8 @@ void main(){
   O=o;
 #if !OF
   for(int k=0;k<${GOING};k++) if(int(goes[k].x)==i+1) gone_=goes[k].y;
-  // Wire only gets thinner (Prop.thins).
-  if(gone_<0.){
-    p+=n*.03*gone_;
-#ifdef ON_ALP
-    // And what of it is right before the lens goes, mesh by mesh: one of them had stood in the sky as a bent black pipe (two art directors, 2027-01-02).
-    gone_=1.-smoothstep(3.,4.4,length(p-eye));
-#else
-    gone_=0.;
-#endif
-  }
+  // Wire only gets thinner (Prop.thins), and goes only where it stands right before the lens (way.ts, thin).
+  if(gone_<0.){ p-=n*.03*min(-gone_,1.); gone_=max(-gone_-1.,0.); }
 #endif
   p.y+=swell(o.xz)*1.5;
 #ifdef BOTH

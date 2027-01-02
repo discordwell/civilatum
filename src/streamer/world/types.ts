@@ -353,7 +353,7 @@ export interface Prop {
   needles?: boolean
   /** It hangs high up in a tree: for the light from above it is not there, or each had laid a black spot on whatever is under it. Read by draw/still.ts. */
   hangs?: true
-  /** Where it would go out of his way it only gets thinner, and one still sees that it is there: wire. On the alp what of it is right before the lens is gone, wherever he is. Read by draw/still.ts. */
+  /** Where it would go out of his way it only gets thinner, and one still sees that it is there: wire. Read by draw/still.ts. */
   thins?: true
   /** He can steer to it, as Actor.lure: it goes from before him only where it hides him or is right before the lens, and beside him it stays. Read by draw/way.ts. */
   lures?: true
@@ -1421,7 +1421,9 @@ export interface Eye {
   /** Which take it is of a film: from one to another, and back to none, it is a cut, however near the two stand (ride/level.ts `steady`). games/alp/shots.ts */
   take?: number
   /** Other places for the same picture, the one before them the dearest: where the lens stands level it takes the one from which one sees him, and stays there as long as one does. ride/lent.ts */
-  or?: readonly Pick<Eye, 'at' | 'aim'>[]
+  or?: readonly (Pick<Eye, 'at' | 'aim'> & Partial<Pick<Eye, 'wide'>>)[]
+  /** A portrait: part of him is out of it on purpose, and nothing opens or turns for that (ride/compose.ts, `keepsAll`). */
+  part?: boolean
   /** A game's own (Game.eye): so many seconds one takes to get there, and from there; left out: as many as always (ride/lent.ts). games/alp/struck.ts */
   takes?: number
 }
