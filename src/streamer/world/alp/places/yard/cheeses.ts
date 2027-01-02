@@ -74,8 +74,11 @@ function small(s: Sink, f: Frame, coat: Coat, n: number, fine: 0 | 1 | 2): void 
     return mix3(mix3(WAX, DARKER, clamp(0.3 - 0.45 * big)), [0.5, 0.2, 0.16], 0.1 * rise(0.2, 0.8, hills(c * 3 + n, d * 3, n + 9)))
   } })
   // (It has one on its other side too, but that looks at the wall: nobody sees it, and it was half of all there is to a cheese.)
-  label(s, side(atIn(f, [0, 0, HALF - 0.007]), f.z, (dice(n * 7 + 1) - 0.5) * 0.5), fine)
+  // They have been set down as they came: of the picture on it only every third one is the right way up. (A shelf of faces that all grin the same way was the same joke ten times: an art director, 2027-01-02.)
+  label(s, side(atIn(f, [0, 0, HALF - 0.007]), f.z, HANGS[n % HANGS.length]! + (dice(n * 7 + 1) - 0.5) * 0.3), fine)
 }
+/** So far its picture is turned round, in radians. */
+const HANGS = [0.1, -0.7, 2, 0.75, -2.3] as const
 /** One way a small one is there, in three sizes of corners. */
 const kept = (id: string, how: (n: number) => Frame, coat: Coat, more: number, also?: (s: Sink, n: number) => void): Prop[] => Array.from({ length: more }, (_, i): Prop => {
   const n = i + 1 + id.length, draws = (fine: 0 | 1 | 2) => (s: Sink): void => { small(s, how(n), coat, n, fine); if (fine) also?.(s, n) }
@@ -133,8 +136,9 @@ function rack(site: Site, x: number, from: number, bays: number, front: 1 | -1, 
       if (!first && roll(b, j, i + 40) < 0.035) continue
       const v = 0.84 + 0.26 * roll(b, j, i + 90), tint: RGB = [v, v, v], kind = first && b < 1 && seed === 3 ? 0 : roll(b, j, i + 130), high = { y: at[1], abs: true, tint } as const
       if (first && b < 2 && seed === 3 && kind < 0.58) {
-        // (The one at his elbow, when he stands in the aisle, looks away: there two of them had grinned beside each other. An art director, 2027-01-02.)
-        row.push({ o: [at[0] + 0.1, at[1], at[2]], turn: (roll(b, j, i + 150) - 0.5) * 0.24, aside: b || i ? 0 : AWAY })
+        // (The one at his elbow, when he stands in the aisle, looks away: there two of them had grinned beside each other; and of those on his other side one grins with him, and the next has been rolled on and put back half turned. Two art directors, 2027-01-02.)
+        const [turn, aside] = b ? ([[2, 0], [0, AWAY], [-0.6, 0], [0.1, 0.85]] as const)[i]! : ([[0, AWAY], [0, 0], [0, 0], [1.9, 0.75]] as const)[i]!
+        row.push({ o: [at[0] + 0.1, at[1], at[2]], turn: turn + (roll(b, j, i + 150) - 0.5) * 0.24, aside })
         continue
       }
       // Whoever lies among them lies flat; those that stand look into the aisle, some of them not quite.
