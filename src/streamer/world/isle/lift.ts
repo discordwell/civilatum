@@ -690,9 +690,7 @@ export function comeBack(w: World, s: State): void {
 /** His face turns about under his helmet as the picture has it, and nobody sits before it (Lift.behind): which way it looked in the picture before, and how far from his seat of the rules each of them sits in the picture therefore. Whoever
  * is in the air comes down there and sets out from there: thrown off as he hangs over, somebody had been two metres away from one tick to the next. */
 const faces = new WeakMap<State, { ahead: V3; shifts: Map<string, V3> }>()
-/** On a hat there is less room behind than on his helmet, and on somebody's back none. */
-const ON_HATS = 0.4
-/** What is under somebody: how round it is, which way is up there, how far behind its highest point he sits; and is it a hat? */
+/** What is under somebody: how round it is, which way is up there, how far behind its highest point he sits (a hat is high over his face: there, in the middle); and is it a hat? */
 interface Under { dome: Dome; y: V3; behind: number; hat?: boolean }
 /** Rounder than the first number on top, as the radius there in metres, and his feet go down beside it; from the second on he sits on his belly altogether. */
 const POINTED = [0.5, 0.28] as const
@@ -711,7 +709,7 @@ export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3, { li
   if (!s.rider || s.fall) return
   const by: V3 = s.stays ? [0, 0, 0] : add(top, topOf(s).o, -1), seats = seatsOf(w, s), drawn = new Map<string, Frame>(), shifts = new Map<string, V3>(), ahead: V3 = lid ? unit([lid.x[0], 0, lid.x[2]]) : [1, 0, 0]
   if (lid) faces.set(s, { ahead, shifts })
-  let under: Under | null = seat && !s.stays ? { dome: seat, y: s.hats.length ? unit(seat.y) : topOf(s).y, behind: s.hats.length ? ON_HATS : 1, hat: !!s.hats.length } : null
+  let under: Under | null = seat && !s.stays ? { dome: seat, y: s.hats.length ? unit(seat.y) : topOf(s).y, behind: s.hats.length ? 0 : 1, hat: !!s.hats.length } : null
   for (const { a, me } of pileOf(w, s)) {
     const l = a.lift, rule = seats.get(a.id)
     if (!rule) continue
@@ -757,8 +755,8 @@ export function wishesAt(w: World, s: State, shot: Shot): { at: V3; r: number }[
   return [...them.map(({ me, a: { lift: l } }) => ({ at: add(me.at, [0, 1, 0], tallUp(l) * 0.5), r: Math.max(0.8, tallUp(l) * 0.62) })), ...(word ? [bubbleAt(word.at, shot)] : [])]
 }
 
-/** So far he leans towards where it goes, in radians. */
-const LEANS = 0.4
+/** So far he leans towards where it goes, in radians; and on a hat on the alp, or on somebody's back, where there is less under him than a helmet: with all of it he had hung over the edge of the crown. */
+const LEANS = 0.4, ON_A_CROWN = 0.16
 /** A point as somebody sees it who stands in that frame and is drawn `size` times as large. */
 const inFrame = ({ o, x, y, z }: Frame, p: V3, size: number): V3 => {
   const d = add(p, o, -1), along = (v: V3): number => (d[0] * v[0] + d[1] * v[1] + d[2] * v[2]) / size
@@ -807,7 +805,7 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
   // Where it is not straight on he leans over that way, before the crossing and in it.
   // (Who lies round a helmet cannot, without getting up from it.)
   if (points && !(round && l.clings === 1) && f.y[1] > 0.5) {
-    const k = LEANS * clamp(Math.abs(turn(me.yaw - r.yaw)) / 0.9), y = unit(add(f.y, f.x, k)), x = unit(add(f.x, f.y, -k))
+    const k = (l.behind !== undefined && (s.hats.length || me.nth) ? ON_A_CROWN : LEANS) * clamp(Math.abs(turn(me.yaw - r.yaw)) / 0.9), y = unit(add(f.y, f.x, k)), x = unit(add(f.x, f.y, -k))
     f = { ...f, x, y }
   }
   const asleep = me.does === 'waits' || me.does === 'there' ? sleeps(s, near) : 0
