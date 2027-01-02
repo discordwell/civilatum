@@ -38,6 +38,8 @@ const MISSED = 7, FIRST = 90, FEW = 3
 const RIG = 9, YARN = 8
 /** Whoever is farther than so many metres from where he was has not gone there. In the picture of how far everybody has gone (goes.ts) he is swollen by so much, in metres. */
 const LEAPS = 3, SWOLLEN = 0.02
+/** Who is in his finest net keeps it, as long as one sees him, until he is so many times as far as he got it (`Figure.close`). */
+const KEEPS = 2.6
 /** So many of one kind side by side are sent to the card by themselves. */
 const CROWD = 24
 
@@ -97,7 +99,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
   let picture: WebGLTexture | null = null, high = 0
   /** The one of the picture before, as it was sent: the two change places each time. In which row of it everybody stood, by the numbers he comes with, which are written anew in place; and where, in the how manieth. */
   let other: WebGLTexture | null = null, room = 0, sent = 0
-  const stood = new WeakMap<Float32Array, { it: Figure; row: number; foot: V3; n: number }>()
+  const stood = new WeakMap<Float32Array, { it: Figure; row: number; foot: V3; n: number; /** The net he was seen in, or -1. */ level: number }>()
   let bands: Band[] = []
   /** Those who do not come through the sink. */
   const flock: One[] = []
@@ -112,7 +114,7 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
   function next(): Generator<void> | null {
     const lacks = (it: Figure, level: number): boolean => level <= finest && !nets[it.n]?.[level]
     for (const level of [1, 2]) for (const [it, l] of missed.values()) if (l === level && lacks(it, l)) return net(it, l)
-    for (const level of [1, 2]) for (const it of FIGURES) if (here(it) && lacks(it, level)) return net(it, level)
+    for (const close of [true, false]) for (const level of [1, 2]) for (const it of FIGURES) if (!!it.close === close && here(it) && lacks(it, level)) return net(it, level)
     left = false
     return null
   }
@@ -224,8 +226,10 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         const mesh = ((it.cell * COARSER[1] * px) / it.reach / 2 / (it.easy ?? 1)) * (it.afar || soft ? MODEST : 1)
         const coarse = LEANER.find(({ upto }) => px < upto)?.level ?? (it.afar && px < (easy ? TINIER : TINY) ? AFAR : mesh > FAIR && !easy ? 2 : (mesh * COARSER[0] * (it.soon ?? 1)) / COARSER[1] > FAR ? 1 : 0)
         // Whoever sits on his head up there is small, and one looks at him: in the coarsest nets the hedgehog had no quills.
-        const level = his && alp && (coarse === 0 || coarse >= LEAN) ? 1 : coarse
-        const seen = sees(see, x, y, z, size)
+        const seen = sees(see, x, y, z, size), was = it.close ? stood.get(one.row) : undefined
+        // (The jackdaw had been made of chips until she filled the picture, and changed before one's eyes: two art directors, 2027-01-02.)
+        const close = it.close && !easy && far - size * 0.5 < it.close * (was?.it === it && was.n === sent && was.level === 2 ? KEEPS : 1)
+        const level = close ? 2 : his && alp && (coarse === 0 || coarse >= LEAN) ? 1 : coarse
         if (seen && !nets[it.n]?.[level]) missed.set(`${it.id} ${level}`, [it, level])
         const dx = x - him[0], dy = y - him[1], dz = z - him[2], along = dx * sun[0] + dy * sun[1] + dz * sun[2]
         const near = long(dx - along * sun[0], dy - along * sun[1], dz - along * sun[2]) < SHARP.half * 1.42 + 6 + size && (his || !falls || !misses(falls, x, y, z, size, size))
@@ -279,8 +283,8 @@ export function troupe(gl: GL, yarn: () => WebGLTexture | null) {
         if (!alp) continue
         const was = stood.get(row), goes_ = !!was && was.it === it && was.n === sent && long(was.foot[0] - foot[0], was.foot[1] - foot[1], was.foot[2] - foot[2]) < LEAPS
         numbers[(k * ROW + STOOD) * 4 + 3] = goes_ ? was.row + 1 : 0
-        if (was) [was.it, was.row, was.foot, was.n] = [it, k, foot, sent + 1]
-        else stood.set(row, { it, row: k, foot, n: sent + 1 })
+        if (was) [was.it, was.row, was.foot, was.n, was.level] = [it, k, foot, sent + 1, seen ? level : -1]
+        else stood.set(row, { it, row: k, foot, n: sent + 1, level: seen ? level : -1 })
       }
       if (waits) for (const [it, level] of missed.values()) for (const making = net(it, level); !making.next().done;);
       if (n) send(n)

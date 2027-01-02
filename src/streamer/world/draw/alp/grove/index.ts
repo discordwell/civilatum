@@ -45,7 +45,7 @@ const AGAIN = { goes: 1.5, turns: 0.12 }
  */
 const AFAR = { stands: KINDS.branch.near[2], away: 0.6, slim: 0.14, plain: 0.3, fills: 40 } as const
 /** At the most so many boughs have all their shoots, the nearest ones, and so many more the broader ones: whoever stands under the crowns has a thousand of them over him. */
-const FULL = [{ all: 100, broad: 250 }, { all: 70, broad: 180 }, { all: 40, broad: 110 }, { all: 20, broad: 60 }] as const
+const FULL = [{ all: 80, broad: 110 }, { all: 60, broad: 75 }, { all: 36, broad: 45 }, { all: 18, broad: 22 }] as const
 interface Net { vao: WebGLVertexArrayObject; n: number }
 interface Picked { n: number; list: Float32Array; buffer: WebGLBuffer }
 

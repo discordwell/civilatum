@@ -29,7 +29,7 @@ export function begin(s: State, w: World, kept?: unknown): Rules {
   const was = (kept ?? {}) as Kept, bells = (was.bells ?? []).filter((id) => bellsOf(w).some((a) => a.bell.id === id)), old = bells.length > 0 || !!was.at
   // Whoever comes from the island comes with his helmet only: what he wears here he has found here.
   const hats = (was.hats ?? s.found).filter((id) => alpHats.some((h) => h.id === id))
-  Object.assign(s, { hats: [...hats], found: [...hats], sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]), laid: undefined, slung: undefined } satisfies Partial<State>)
+  Object.assign(s, { hats: [...hats], found: [...hats], sway: hats.map(() => [0, 0]), swayV: hats.map(() => [0, 0]), laid: undefined } satisfies Partial<State>)
   if (w.map.wears) wearsLast(s, w.map.wears)
   bringAll(w, s, was.home ?? [])
   const r: Rules = {

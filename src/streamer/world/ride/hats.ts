@@ -7,11 +7,6 @@ import { DT, clamp } from './tuning'
 
 // The tower on his head. Each hat sways against the one below it: `sway` is how far, ahead and to the right, in metres.
 
-/** Those on his head, from the bottom up: none while they hang on his back. Whoever asks how high he is, or where somebody sits, asks here and not `s.hats`. */
-export const onHead = (s: State): readonly string[] => (s.slung?.back ? [] : s.hats)
-/** Ticks in which they slip onto his back, and in which they are back on his head; so long he waits until whoever has sat there is out of the way. */
-export const SLIPS = 26, FLICKS = 34, WAITS = 40
-
 const NEAR = 1.8, AWAY = 7
 /** One that has to be climbed to lies at his feet, or at most so much higher. */
 const UP_THERE = 0.6
@@ -70,27 +65,8 @@ export function stepHats(w: World, s: State): void {
     if (most && s.hats.length > most) lays(s, h.hat)
     else if (laid) delete s.laid![h.hat]
   }
-  if (most) slings(s)
   sways(s)
 }
-/** Somebody gets on: onto his back with them, before he sits. He has got off: a moment later he flicks them up over his head, and is pleased with himself. */
-function slings(s: State): void {
-  const it = s.slung
-  if (s.rider) {
-    if (it?.back) delete it.free
-    else s.slung = { back: true, tick: s.tick }
-  } else if (it?.back && !s.fall) {
-    it.free ??= s.tick
-    if (s.tick - it.free < WAITS) return
-    s.slung = { back: false, tick: s.tick }
-    if (s.hats.length && s.ride.kind === 'wheel') delight(s.ride, 1)
-  } else if (it && !it.back && s.tick - it.tick === FLICKS && s.hats.length) {
-    // They come down on his head, and give.
-    for (const v of s.swayV) v[0] += 1.8
-    say(s, 'plop', 1, s.ride.at, 0.5)
-  }
-}
-
 const T = { stiff: 62, less: 0.1, damp: 2.6, nod: 0.022, most: 0.8, jolt: 1.6 }
 
 /** What shakes the tower in this tick: how far he tips over, how he gets going or brakes, and how hard he has come down or run into something. */
@@ -132,4 +108,4 @@ function sways(s: State): void {
 }
 
 /** How high it all is above his own head, in metres: hats, and who sits on them. */
-export const towerHigh = (s: State): number => onHead(s).reduce((high, id, i, all) => high + rises(hatOf(id), i < all.length - 1 ? hatOf(all[i + 1]!) : undefined) / (1 + 0.052 * i), 0) + (s.load?.tall ?? 0)
+export const towerHigh = (s: State): number => s.hats.reduce((high, id, i, all) => high + rises(hatOf(id), i < all.length - 1 ? hatOf(all[i + 1]!) : undefined) / (1 + 0.052 * i), 0) + (s.load?.tall ?? 0)

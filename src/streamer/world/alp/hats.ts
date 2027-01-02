@@ -3,7 +3,7 @@ import { figure, show } from '../cast/craft/figure'
 import { fleshed } from '../cast/craft/flesh'
 import { wisp } from '../isle/pocket/smoke'
 import { hatOf, LANDS } from '../hero/hats'
-import { hatsAt } from '../isle/tower'
+import { towerOf } from '../isle/tower'
 import { lastSaid, say } from '../ride/moments'
 import type { Actor, Cone, HatSpot, Site, State } from '../types'
 import { nothing, type Sown } from './flora/sown'
@@ -178,7 +178,7 @@ function sunray(s: State, to: V3, n: number): void {
 }
 /** From where it lay up onto the others: it turns once, and slows down before it sits. And `down`, the other way round, from under them. */
 function flies(sink: Sink, s: State, hat: string, from: Frame, u: number, down: boolean): void {
-  const all = hatsAt(s), top = (down ? all[0] : all[s.hats.indexOf(hat)]) ?? all.at(-1)!, k = u * u * (3 - 2 * u), o: V3 = add(add(from.o, sub(top.o, from.o), k), [0, 1, 0], (down ? 0.5 : 1.5) * 4 * u * (1 - u))
+  const all = towerOf(s), top = (down ? all[0] : all[s.hats.indexOf(hat)]) ?? all.at(-1)!, k = u * u * (3 - 2 * u), o: V3 = add(add(from.o, sub(top.o, from.o), k), [0, 1, 0], (down ? 0.5 : 1.5) * 4 * u * (1 - u))
   // Down it slips out to one side of him, and not through his face.
   const aside = down ? Math.sin(Math.PI * u) * 1.5 : 0, f = within({ ...top, o: add(o, top.z, aside) }, turned([0, 0, 0], (1 - k) * 5.2, (1 - k) * 0.5, (1 - k) * -0.4))
   stamp(sink, partOf(hat, 1 - k), f)

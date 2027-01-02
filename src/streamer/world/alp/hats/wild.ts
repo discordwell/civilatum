@@ -51,7 +51,7 @@ export const walnut: Hat = { ...fits(hat('walnut', 0.9, 0.64, 0.05, {
       lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 108, rows: [[0.02, 0.4], [0, 0.42], [0.004, 0.452], [0.04, 0.475], [0.1, 0.492], [0.18, 0.504], [0.27, 0.506], [0.36, 0.496], [0.45, 0.474], [0.54, 0.44], [0.62, 0.395], [0.69, 0.342], [0.75, 0.282], [0.8, 0.216], [0.84, 0.15], [0.875, 0.092], [0.91, 0.05], [0.945, 0.026], [0.96, 0]] } },
     { stuff: 'nut', paint: ['inside', 'wall'], worn: 0.2, patch: (p) => 1.05 - 2.6 * p[1] + 0.5 * hilly(p[0] * 7, p[1] * 7, p[2] * 7), lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 40, rows: [[0.7, 0], [0.66, 0.13], [0.56, 0.25], [0.42, 0.33], [0.25, 0.355], [0.1, 0.37], [0.02, 0.4]] } },
   ],
-}), { hollow: [[0, 0.4], [0.2, 0.43], [0.4, 0.41], [0.55, 0.35], [0.68, 0.24], [0.78, 0]], crown: [[0, 0.03], [0.08, 0.16], [0.17, 0.3], [0.3, 0.42], [0.5, 0.5], [0.86, 0.5]] }), cocks: -12 }
+}), { hollow: [[0, 0.4], [0.2, 0.43], [0.4, 0.41], [0.55, 0.35], [0.68, 0.24], [0.78, 0]], crown: [[0, 0.03], [0.08, 0.16], [0.17, 0.3], [0.3, 0.42], [0.5, 0.5], [0.86, 0.5]] }), cocks: -6 }
 
 /** A small fly agaric, pulled out with a bit of the wood it stood in. It is his parasol; when he lands it smokes (alp/hats/live.ts). Short and thick, as a young one is, and its warts lie flat on it: on a long thin stem, with an edge of
  * warts, it had been a tree (a stranger before eighteen black shapes, 2027-01-01). */

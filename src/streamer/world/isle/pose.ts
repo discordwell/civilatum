@@ -1,4 +1,4 @@
-import type { Dome } from '../hero/dome'
+import type { Back, Dome } from '../hero/dome'
 import type { V3 } from '../types'
 
 /** What a passenger is at. */
@@ -44,8 +44,10 @@ export interface LiftPose {
   him?: V3 | null
   /** And where the lens is, as a point in his own frame: up there somebody may turn his face to it. By alp/folk/settle.ts. */
   eye?: V3
-  /** Up there, if nothing is between: the helmet he sits on, in his own frame. Whoever is soft lies round it (hero/dome.ts). */
+  /** Up there: what he sits on, in his own frame, the helmet, a hat or somebody's back. Whoever is soft lies round it (hero/dome.ts). */
   dome?: Dome
+  /** And what the next one sits on, in his own frame: whoever turns him about writes it here (alp/folk/settle.ts). */
+  back?: Dome
   /** Up there: which way the mouse's face looks in the picture, in radians to his left of the way he looks himself, for he leans past an ear and never before an eye; and metres to where he wants to be. */
   face?: number
   left?: number
@@ -57,3 +59,5 @@ export interface LiftPose {
 }
 /** How high somebody is on the hats, in metres: for the tower, and for the eye that makes room for it. */
 export const tallUp = (l: { tall: number; small?: number }): number => l.tall * (l.small ?? 1)
+/** And how much higher than he the next one sits, who sits on his back and not on his head. */
+export const stepUp = (l: { tall: number; small?: number; back?: Back }): number => (l.back ? l.back.at[1] + l.back.r[1] : l.tall) * (l.small ?? 1)

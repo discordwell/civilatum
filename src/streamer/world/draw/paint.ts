@@ -846,7 +846,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     const pool = old || joined || style === 'grey' || style === 'card' ? null : k.pools.look(w, view)
     // (In a mirror one sees what is beside the picture.)
     const worth = style === 'alp' && !eased && !always && !look.inset ? { sees: [view, ...(pool ? [below(view, pool.at[1])] : [])].map(({ vp }) => planes(vp)), by: mul(sky.sun, -1), low: lowest(w, s.ride.at) } : null
-    k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine, falls: worth }, herdsOf(w, s))
+    k.troupe.fill(k.live.ones, k.live.others(), { goes, view, see: planes(view.vp), height, him: s.ride.at, sun: sky.sun, slow: pace.level() >= 2, blurs, waits: look.fine || look.waits, falls: worth }, herdsOf(w, s))
     k.over.fill(look.over, shotOf(eye, view, width, height), view)
     // Only the programs with CUT know glass that stands in the world (isle/finale). The others stay as cheap as they are.
     const cuts = k.cuts.busy(), plain = k.style(style), all = cuts || (s.cast.cursor && s.tick > READY) ? tries(k, style, plain, s, cuts, look.waits || look.fine) : plain

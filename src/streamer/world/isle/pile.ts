@@ -1,12 +1,12 @@
 import { add, dirIn, turned, unit, type Sink } from '../../deadwatch/ending/mesh'
 import { at, blue, gold, lathe, pink, puff, red, teal, violet, white } from '../../roll/props/kit'
-import { follows, onHead, shoveOf } from '../ride/hats'
+import { follows, shoveOf } from '../ride/hats'
 import { say } from '../ride/moments'
 import { DT } from '../ride/tuning'
 import { INK, write } from '../signs'
 import type { Aim, Frame, State, V3, World } from '../types'
 import { goalOf, liftsOf, meOf, partyOf, type LiftActor, type LiftMe } from './lift'
-import { tallUp } from './pose'
+import { stepUp, tallUp } from './pose'
 import { metresTo, rolls, wayTo } from './route'
 import { topOf } from './tower'
 
@@ -17,7 +17,8 @@ import { topOf } from './tower'
 /** So many are enough, and the next one says so. */
 export const MOST = 6
 /** How far each leans with his own sway, and how fast one comes down into the gap below him, in metres a second and second. */
-const HANGS = 0.23, DROPS = 30
+export const HANGS = 0.23
+const DROPS = 30
 
 export interface On { a: LiftActor; me: LiftMe }
 /** All who belong up there, from the bottom up: also those who are in the air, or on their feet behind him. */
@@ -28,19 +29,21 @@ export const onTop = (me?: LiftMe): boolean => !!me && TOP.includes(me.does)
 export const rides = (s: State, id: string): boolean => meOf(s, id)?.does === 'rides'
 const sit = ({ me }: On): boolean => me.does === 'rides' || me.does === 'hops'
 
-/** Where each of them sits: x the way the mouse looks, y up through him. */
-export function seatsOf(w: World, s: State): Map<string, Frame> {
-  const out = new Map<string, Frame>()
+/** Where somebody sits: x the way the mouse looks, y up through him. `gap`: so many metres he is over it, for he comes down, or has jumped. */
+export interface Seat extends Frame { gap: number }
+/** Where each of them sits. */
+export function seatsOf(w: World, s: State): Map<string, Seat> {
+  const out = new Map<string, Seat>()
   let f = s.stays ?? topOf(s), high = 0
   for (const { a, me } of pileOf(w, s).filter(sit)) {
     const [ahead, right] = me.sway ?? [0, 0], y = unit(dirIn(f, [ahead * HANGS, 1, right * HANGS])), x = unit(add(f.x, y, -(f.x[0] * y[0] + f.x[1] * y[1] + f.x[2] * y[2])))
     const z: V3 = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]
     // In the air he counts as sitting: whoever comes after him sits on him.
     const gap = me.does === 'rides' ? Math.max(0, (me.up ?? 0) - high) : 0
-    const seat: Frame = { o: add(f.o, f.y, gap), x, y, z }
+    const seat: Seat = { o: add(f.o, f.y, gap), x, y, z, gap }
     out.set(a.id, seat)
-    high += gap + tallUp(a.lift)
-    f = { ...seat, o: add(seat.o, y, tallUp(a.lift)) }
+    high += gap + stepUp(a.lift)
+    f = { ...seat, o: add(seat.o, y, stepUp(a.lift)) }
   }
   return out
 }
@@ -48,7 +51,7 @@ export function seatsOf(w: World, s: State): Map<string, Frame> {
 /** Once a tick, after all of them. The more there are the less each of them weighs: a tower of six is a feast and no punishment. */
 export function stepPile(w: World, s: State): void {
   const all = pileOf(w, s), up = all.filter(({ me }) => me.does === 'rides'), shove = shoveOf(s)
-  const hats = onHead(s).length
+  const hats = s.hats.length
   let [tall, bulk, weight, high]: [number, number, number, number] = [0, 0, 0, 0], under: readonly [number, number] = (hats && s.sway[hats - 1]) || [0, 0]
   up.forEach(({ a, me }, i) => {
     const was = me.up ?? 0
@@ -63,8 +66,8 @@ export function stepPile(w: World, s: State): void {
     } else [me.up, me.upV] = [high, 0]
     follows((me.sway ??= [0, 0]), (me.swayV ??= [0, 0]), hats + i, under, shove)
     under = me.sway
-    high = me.up + tallUp(a.lift)
-    tall += tallUp(a.lift)
+    high = me.up + stepUp(a.lift)
+    tall = i < up.length - 1 ? tall + stepUp(a.lift) : tall + tallUp(a.lift)
     bulk += a.lift.tall
     weight += a.lift.weight
   })
