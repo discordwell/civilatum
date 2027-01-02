@@ -76,8 +76,8 @@ float flamed(int i, vec3 p, out vec3 to){
     // Its cap keeps it from the sky and its foot from the ground right under it; and each of its four wires stands in it.
     vec3 d=-to;
     float flat_=max(length(d.xz),.05), up=d.y/flat_;
-    // (Its own candle it does light, and the tin that carries it.)
-    e*=mix(1.,(1.-smoothstep(b.y,b.y*1.9,up))*smoothstep(-b.z*1.7,-b.z*.9,up),smoothstep(.7,1.15,r));
+    // (Its own candle it does light, and the tin that carries it. And under its foot it is half as light and no darker: two strangers had seen a cold blue patch there, where it should be warmest.)
+    e*=mix(1.,(1.-smoothstep(b.y,b.y*1.9,up))*mix(.45,1.,smoothstep(-b.z*1.7,-b.z*.9,up)),smoothstep(.7,1.15,r));
     if(flat_<8.&&flat_>.8){
       float turn=fract((atan(d.z,d.x+step(abs(d.x)+abs(d.z),1e-4))-b.x)*.63662+.5)-.5, wide=.055+.07*smoothstep(1.,5.,flat_);
       e*=1.-mix(.62,.26,smoothstep(1.,6.,flat_))*exp(-turn*turn/(wide*wide))*smoothstep(.85,1.1,flat_);
@@ -106,7 +106,7 @@ void flamesAt(vec3 p){
   colours_=smoothstep(.1,2.5,lamps_);
 }
 /** What is green comes back in the light of a candle, but as olive and gold: under that alone a lawn had been as sour as a lime. */
-vec3 gilt_(vec3 c){ return mix(c,dot(c,vec3(.25,.65,.1))*vec3(1.3,.86,.3),.7*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))); }
+vec3 gilt_(vec3 c){ return mix(c,dot(c,vec3(.25,.65,.1))*vec3(1.3,.86,.3),.82*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))); }
 /** What they throw on paint that looks that way. \`gone\`: what of it comes through from behind, as paint (a leaf, a petal, a blade). */
 vec3 lanterned(vec3 c, vec3 gone, vec3 n){
   c=gilt_(c); gone=gilt_(gone);
