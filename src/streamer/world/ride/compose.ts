@@ -29,7 +29,9 @@ const half = ([a, b]: readonly [number, number]): number => (a + b) / 2
 /** His eyes and the crown of his helmet are so high over the ground he rolls on, in metres along him; and over whoever sits highest on him so much of the picture is free. */
 const EYES = 2.9, CROWN = 3.65, OVER = 0.05
 /** The points of him a picture is made from. `lag`: so far over or under him is what the eye follows: he moves in the picture by that, and not the world. `up_`: which way he stands, if not as he does just now. */
-export interface Him { sole: V3; eyes: V3; crown: V3; top: V3 }
+export interface Him { sole: V3; eyes: V3; crown: V3; top: V3; /** What is drawn is so much higher than `top`, in metres (`tips`). */ more: number }
+/** Hats say rightly how high they are, and only sway a little and have a feather. Whoever rides along says it for the scales, and the first one says nought: a frog looks over that by less than half a metre, and two of them, one on the other, by twice as much. (Measured on all of a ride, games/alp/all.check.ts.) */
+const tips = ({ load }: State): number => (load ? 0.45 + 0.35 * Math.max(0, (load.bulk ?? 1) - 1.6) : 0.25)
 /** As `along` (frame.ts) has him, and as he is drawn: on a slope across his way all of him leans with the ground, and a cheese that has rolled itself a coat of snow is larger (hero/wheel.ts). */
 export function himOf(s: State, lag = 0, up_?: V3): Him {
   const { at, yaw } = s.ride, r = s.ride.kind === 'wheel' ? s.ride : null, [vx, vy, vz]: V3 = up_ ?? (r ? r.up : [0, 1, 0]), long = Math.hypot(vx, vy, vz) || 1, [ux, uy, uz] = [vx / long, vy / long, vz / long] as const, c = Math.cos(yaw), n = -Math.sin(yaw), f = c * ux + n * uz
@@ -40,7 +42,7 @@ export function himOf(s: State, lag = 0, up_?: V3): Him {
     const low = R * (Math.min(2, high) - 1), own = Math.max(0, high - 2), side = low * Math.sin(a) + own * Math.sin(b), up = high ? R * (Math.cos(a) + 0.45 * Math.abs(Math.sin(a))) + low * Math.cos(a) + own * Math.cos(b) : 0
     return [at[0] + ux * up + right[0] * side, at[1] + uy * up + right[1] * side + lag, at[2] + uz * up + right[2] * side]
   }
-  return { sole: on(0), eyes: on(EYES), crown: on(CROWN), top: on(Math.max(CROWN, highest(s))) }
+  return { sole: on(0), eyes: on(EYES), crown: on(CROWN), top: on(Math.max(CROWN, highest(s))), more: tips(s) }
 }
 /** So steep up one looks at a point from there, in radians: less than nothing is down. */
 const steep = (at: V3, p: V3): number => Math.atan2(p[1] - at[1], Math.max(0.5, Math.hypot(p[0] - at[0], p[2] - at[2])))
@@ -79,13 +81,12 @@ export function composes(at: V3, him: Him, wide: number, shape: number, left: nu
   return { yaw: Math.atan2(m[2] - at[2], m[0] - at[0]) + Math.asin(clamp(aside, -0.9, 0.9)) * (flat > 0.5 ? 1 : 0), tilt }
 }
 
-/** So much of the picture's height is free over the feelers of whoever sits highest, and under his cheese where its shadow lies: 54 and 72 points of 900 (two art directors, 2027-01-02: "the frog's face is cut off by the edge"). And what is drawn is so much higher, in metres, than who sits there says he is: feelers, a feather, whoever
- * stretches. */
-export const ROOM = { over: 0.06, under: 0.08, more: 0.55 } as const
+/** So much of the picture's height is free over the feelers of whoever sits highest, and under his cheese where its shadow lies: 54 and 72 points of 900 (two art directors, 2027-01-02: "the frog's face is cut off by the edge"). */
+export const ROOM = { over: 0.06, under: 0.08 } as const
 /** All of him, whoever sets up a picture: as wide as that, or as much wider as it takes until there is room over who sits on him and under his cheese; and which way it looks then. `low`: his middle lies so far from the top, if not where he always is. `from`: the lowest thing that has to be in it lies so high over the ground, for a portrait;
  * left out it is the ground itself. */
 export function holdsAll(at: V3, him: Him, wide: number, shape: number, left: number, low?: number): { yaw: number; tilt: number; wide: number } {
-  const C = composedFor(shape), where = low ?? (half(C.eyes) + half(C.sole)) / 2, foot = steep(at, him.sole), top = steep(at, [him.top[0], him.top[1] + ROOM.more, him.top[2]])
+  const C = composedFor(shape), where = low ?? (half(C.eyes) + half(C.sole)) / 2, foot = steep(at, him.sole), top = steep(at, [him.top[0], him.top[1] + him.more, him.top[2]])
   let t = Math.tan(wide / 2)
   for (let i = 0; i < 5; i++) {
     const tilt = tiltFor(at, him, t, where), k = Math.max((where - lies(top, tilt, t)) / (where - ROOM.over), (lies(foot, tilt, t) - where) / (1 - ROOM.under - where))
@@ -97,7 +98,7 @@ export function holdsAll(at: V3, him: Him, wide: number, shape: number, left: nu
 }
 /** His face, both hands, what he stands on and all of whoever sits on him, and no more: the rest of his cheese is out of it. `foot`: so high over the ground that begins. */
 export function portrait(at: V3, him: Him, shape: number, left: number, foot: number): { yaw: number; tilt: number; wide: number } {
-  const on: V3 = [0, 1, 2].map((k) => him.sole[k]! + (him.eyes[k]! - him.sole[k]!) * (foot / EYES)) as unknown as V3, low = steep(at, on), top = steep(at, [him.top[0], him.top[1] + TIPS, him.top[2]]), flat = Math.hypot(him.eyes[0] - at[0], him.eyes[2] - at[2]) || 1
+  const on: V3 = [0, 1, 2].map((k) => him.sole[k]! + (him.eyes[k]! - him.sole[k]!) * (foot / EYES)) as unknown as V3, low = steep(at, on), top = steep(at, [him.top[0], him.top[1] + him.more, him.top[2]]), flat = Math.hypot(him.eyes[0] - at[0], him.eyes[2] - at[2]) || 1
   // His foot is at the edge of it and the tips of the feelers are `over` under the other: of a picture that looks up by `tilt`, half as high as `t`.
   let tilt = (low + top) / 2, t = 1
   for (let i = 0; i < 6; i++) {
@@ -107,8 +108,6 @@ export function portrait(at: V3, him: Him, shape: number, left: number, foot: nu
   const wide = clamp(2 * Math.atan(t), LENS.least, LENS.most), side = Math.atan(left * Math.tan(wide / 2) * shape)
   return { wide, tilt, yaw: Math.atan2(him.eyes[2] - at[2], him.eyes[0] - at[0]) + side }
 }
-/** In a portrait there is less room over the feelers than ROOM has, or it is one of the sky. */
-const TIPS = 0.3
 /** As far as his hands reach to each side of his nose, and a little, in metres. */
 const HANDS = 1.75
 /** From a point that a place has chosen he is as large as always and stands where he always does, and looks into the wide side: for an eye that goes along with him and is his own in all but where it is. */
@@ -122,8 +121,8 @@ const NEARER = 0.85
 export const FALLEN = { low: 0.72, top: 1.25 } as const
 export function spanOf(s: State): Span {
   if (s.fall) { const [x, y, z] = s.fall.him.at; return { low: [x, y - FALLEN.low, z], top: [x, y + FALLEN.top, z], near: 0.3 } }
-  const { sole, top } = himOf(s)
-  return { low: sole, top: [top[0], top[1] + ROOM.more, top[2]], near: NEARER * (s.ride.kind === 'wheel' ? s.ride.radius : 1) }
+  const { sole, top, more } = himOf(s)
+  return { low: sole, top: [top[0], top[1] + more, top[2]], near: NEARER * (s.ride.kind === 'wheel' ? s.ride.radius : 1) }
 }
 /** Whoever lends the eye, and wherever it is just going: nothing of him is cut off at the top or the foot of the picture. First the lens opens, if he is too large for it, and then it looks up or down just so far. */
 export function keepsAll(e: Eye, { low, top, near }: Span): Eye {
