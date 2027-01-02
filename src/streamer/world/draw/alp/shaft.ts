@@ -1,4 +1,4 @@
-import { DOOR } from '../../alp/places/yard/stone'
+import { DOOR, FLOOR } from '../../alp/places/yard/stone'
 
 const float = (n: number) => (Number.isInteger(n) ? `${n}.` : `${n}`)
 
@@ -26,6 +26,20 @@ float out_(vec3 p, vec3 d){
   vec2 k=d.xy/d.z;
   float tip=p.x+k.x*(gap.y-p.z), jamb=p.x+k.x*(${float(DOOR.out)}-p.z), high=p.y+k.y*(${float(DOOR.out)}-p.z), soft_=.1+.03*(${float(DOOR.out)}-p.z);
   return gap.z*smoothstep(-soft_,soft_,tip-gap.x)*smoothstep(-soft_,soft_,${float(DOOR.to)}-jamb)*(1.-smoothstep(${float(TOP)}-soft_,${float(TOP)}+1.+soft_,high))*smoothstep(20.,22.,high);
+}
+/**
+ * What light the walls in there have from the door: the sky that stands in it, and from the floor what the sun throws back where it lies. Both come from low and from one side, so they graze every stone and go past its joints: in the same light from everywhere a wall is a sheet, however it is laid (two art directors, 2027-01-02).
+ */
+vec3 spills_(vec3 p, vec3 n){
+  if(gap.z<=0.||p.z>${float(DOOR.out - 0.5)}) return vec3(0.);
+  vec2 k=slope_();
+  float wide_=max(${float(DOOR.to)}-max(gap.x,${float(DOOR.from)}),0.), mid=.5*(${float(DOOR.to)}+max(gap.x,${float(DOOR.from)}));
+  vec3 d=vec3(mid,30.5,${float(DOOR.out)})-p, b=vec3(mid,${float(FLOOR)},0.)-p;
+  // The strip of sun on the floor, where it is nearest.
+  float t=clamp(${float(DOOR.in)}-p.z+3.,2.,46.);
+  b.x-=k.x*t; b.z=${float(DOOR.in)}-t-p.z;
+  float l2=dot(d,d), m2=dot(b,b);
+  return gap.z*wide_*(shade*1.1*max(dot(n,d)/sqrt(l2),0.)*9./(30.+l2)+glow*vec3(.5,.42,.32)*max(dot(n,b)/sqrt(m2),0.)*.9/(6.+sqrt(m2)));
 }
 /** How far inside one looks from, 0 to 1. */
 float within_(){ return gap.z*(1.-smoothstep(${float(DOOR.in - 7)},${float(DOOR.in + 1)},eye.z)); }
