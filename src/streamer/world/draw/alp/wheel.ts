@@ -199,7 +199,7 @@ vec3 finished_(vec3 lit){
   float up=dot(looks,key);
   silver+=glow*.23*sq(sat(looks.y+.25*up))*(.52+.48*sat(up));
   silver+=vec3(.125,.14,.15)*sq(sat(.4+.47*up+.34*looks.y))*(1.-smoothstep(.08,.42,bright(before)));
-  lit=mix(lit,waxed?before*vec3(1.15,.58,.83):silver,cold);
+  lit=mix(lit,waxed?before*vec3(1.15,.58,.62):silver,cold);
   pocket=mix(pocket,inside*.32+bright(inside)*vec3(.67,.72,.86),cold);
   // In a pool the silver side steps back, as the grass does: it is the flame that one sees by there.
   lit*=1.-.4*cold*colours_;

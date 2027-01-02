@@ -546,7 +546,8 @@ void main(){
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
     float rim=sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
-    lit+=glow*rim*moonlight*(1.-.5*colours_)*(hairy?1.6:.73);
+    // (Not on his strap and his badge: they had been two strokes of chalk.)
+    lit+=glow*rim*moonlight*(1.-.5*colours_)*(hairy?1.6:K==Tape||K==Hem||K==Badge?.1:.73);
     if(K==Ear) lit+=glow*vec3(.38,.26,.21)*rim*moonlight;
     if(metal_) lit+=glow*moonlight*.48*pow(sat(dot(looks,safe(V+key))),50.);
     // And on the side of a flame gold lies along it: the two of them side by side on him, where he rides out of the one into the other.
