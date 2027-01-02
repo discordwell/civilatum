@@ -36,28 +36,28 @@ interface Ring extends Reach { blades: number; bent: number; broad: number; tall
 type Rings = readonly Ring[]
 const ring = (apart: number, from: number, to: number, blades: number, bent: number, broad: number, round: number, many = 1, tall = 1): Ring => ({ apart, from, to, blades, bent, broad, round, many, tall })
 /**
- * There is one meadow for every machine, and these are its rings. A weaker one has fewer of the very same tufts (\`THINS\`) in blades of fewer pieces (\`BENT\`). Each quality had had a meadow of its own, other tufts in other places and the fewer the weaker, also right round him: a card that got
+ * There is one meadow for every machine, and these are its rings. A weaker one has fewer of the very same tufts (`THINS`) in blades of fewer pieces (`BENT`). Each quality had had a meadow of its own, other tufts in other places and the fewer the weaker, also right round him: a card that got
  * hot took away the grass he rode in, and what was left was a pale painted floor with single tufts stuck in it (two art directors, 2027-01-02).
  */
 const HIGH: Rings = [ring(0.38, 0, 11, 6, 6, 1.08, 0.7), ring(0.58, 9, 26, 6, 4, 1.75, 0.9), ring(1.1, 22, 66, 6, 2, 3.5, 1.6), ring(2.4, 56, 170, 7, 1, 7.5, 3.2), ring(4.2, 145, 460, 7, 1, 11, 5.4)]
 const TURF: Rings = [ring(0.17, 0, 6, 6, 4, 1.18, 0.3), ring(0.25, 4.8, 11, 8, 2, 1.4, 0.42), ring(0.36, 9, 26, 9, 1, 1.9, 0.6), ring(0.7, 21, 78, 8, 1, 4.2, 1, 1, 1.1), ring(1.9, 56, 125, 8, 1, 9, 1.9, 1, 1.3), ring(3.7, 104, TUFTS, 8, 1, 12, 3.7, 1, 1.15)]
 /** In no more pieces than so many a blade bends, for each quality: in the two nearest rings of each. */
-const BENT = { high: [[6, 4], [4, 2], [3, 2], [2, 1]], turf: [[4, 2], [3, 2], [2, 1], [1, 1]] } as const
-/** How high the joints of a blade in so many pieces lie. They lie closer together towards the tip, where it bends most: so it turns by the same from each to the next (blades.ts, \`curls\`). */
+const BENT = { high: [[6, 4], [4, 3], [3, 2], [3, 2]], turf: [[4, 2], [3, 2], [2, 1], [1, 1]] } as const
+/** How high the joints of a blade in so many pieces lie. They lie closer together towards the tip, where it bends most: so it turns by the same from each to the next (blades.ts, `curls`). */
 const jointsOf = (bent: number): number[] => Array.from({ length: bent }, (_, i) => (i / bent) ** 0.8)
-/** How much surface a blade in so many pieces has, of one that is a whole breadth all the way up: a straight one has no belly (\`slim\` in blades.ts). Whoever bends in fewer pieces is broader by as much as it would lose, or the same meadow looked mown. */
+/** How much surface a blade in so many pieces has, of one that is a whole breadth all the way up: a straight one has no belly (`slim` in blades.ts). Whoever bends in fewer pieces is broader by as much as it would lose, or the same meadow looked mown. */
 const bodyOf = (bent: number): number => {
   const at = [...jointsOf(bent), 1], wide = at.map((u) => (1 - u * u) * (1 + 0.35 * u) * Math.min(1, 0.7 + 0.3 * u * 3.5))
   return at.slice(1).reduce((sum, u, i) => sum + ((u - at[i]!) * (wide[i]! + wide[i + 1]!)) / 2, 0)
 }
-/** From how many metres before the lens there are fewer tufts, from where on no fewer than that, how many of them are \`left\` there, and how much broader each blade of those is. */
+/** From how many metres before the lens there are fewer tufts, from where on no fewer than that, how many of them are `left` there, and how much broader each blade of those is. */
 export interface Thins { from: number; to: number; left: number; broad: number }
-/** For each quality, the best first. Three wheels round him (\`OWN\`) nothing is ever missing. */
+/** For each quality, the best first. Three wheels round him (`OWN`) nothing is ever missing. (Of high grass more is left, and slimmer: it stands before the sky, and broad it was maize.) */
 export const THINS: readonly { turf: Thins; high: Thins }[] = [
   { turf: { from: 18, to: 36, left: 1, broad: 1 }, high: { from: 16, to: 34, left: 1, broad: 1 } },
-  { turf: { from: 18, to: 36, left: 0.5, broad: 1.6 }, high: { from: 16, to: 34, left: 0.5, broad: 1.6 } },
-  { turf: { from: 16, to: 30, left: 0.32, broad: 1.95 }, high: { from: 13, to: 28, left: 0.32, broad: 1.95 } },
-  { turf: { from: 14, to: 26, left: 0.22, broad: 2.3 }, high: { from: 11, to: 24, left: 0.24, broad: 2.3 } },
+  { turf: { from: 18, to: 36, left: 0.5, broad: 1.6 }, high: { from: 16, to: 34, left: 0.62, broad: 1.3 } },
+  { turf: { from: 16, to: 30, left: 0.32, broad: 1.95 }, high: { from: 13, to: 28, left: 0.48, broad: 1.45 } },
+  { turf: { from: 14, to: 26, left: 0.22, broad: 2.3 }, high: { from: 11, to: 24, left: 0.4, broad: 1.55 } },
 ]
 /** Metres beyond him, three times the width of his wheel, to which everything is there, as long as he is no farther from the lens than that. And the lens for which all of these metres are meant: for a longer one they are more, by how large things are in the picture. */
 const OWN = { round: 8, upto: 26 }, LENS = 0.514
@@ -158,7 +158,7 @@ export function meadow(gl: GL): Meadow {
     gl.bindVertexArray(null)
     return one
   }
-  /** What one quality has less of than another, all as numbers, so that one can go over into the other: the turf's and the high grass's \`Thins\`, and how far off the nets of a plant change. */
+  /** What one quality has less of than another, all as numbers, so that one can go over into the other: the turf's and the high grass's `Thins`, and how far off the nets of a plant change. */
   const lessOf = (level: number): number[] => {
     const { turf, high } = THINS[level]!
     return [turf.from, turf.to, turf.left, turf.broad, high.from, high.to, high.left, high.broad, ...BLOOM[level]!.near]
@@ -167,7 +167,7 @@ export function meadow(gl: GL): Meadow {
   const less = { now: lessOf(0), was: lessOf(0), level: -1, since: 0, goes: false }
   let turfs: Thins = THINS[0]!.turf, highs: Thins = THINS[0]!.high, him: V3 | null = null
   /**
-   * A machine that gets slower loses what is far off blade by blade, and those that stay get broader meanwhile: nobody sees it go. \`whole\`: this picture is the first of its kind, or one that waits.
+   * A machine that gets slower loses what is far off blade by blade, and those that stay get broader meanwhile: nobody sees it go. `whole`: this picture is the first of its kind, or one that waits.
    * How near something is counts from the lens, and by how wide that is open.
    */
   const eases = (view: View, level: number, whole: boolean): void => {

@@ -9,8 +9,8 @@ import { MOVED, SHADES, SOWN } from './glsl'
 /** The nearest distance at which a plant changes its net, as a part of the farthest (`handed`). */
 export const HANDS = 0.84
 /**
- * On a weaker machine there are fewer tufts far off, and each blade of those is broader (meadow.ts, \`THINS\`). Every tuft has a number of its own, from 0 to 1, and those with the highest go first, one after the other over a tenth of the way: so the thinner meadow is the same one with less in it. In high grass that is the
- * first of its dice; in the turf it comes from the square it stands in, in whole numbers, which come out the same here and on the card: there \`ordered\` is \`order\`.
+ * On a weaker machine there are fewer tufts far off, and each blade of those is broader (meadow.ts, `THINS`). Every tuft has a number of its own, from 0 to 1, and those with the highest go first, one after the other over a tenth of the way: so the thinner meadow is the same one with less in it. In high grass that is the
+ * first of its dice; in the turf it comes from the square it stands in, in whole numbers, which come out the same here and on the card: there `ordered` is `order`.
  */
 export function ordered(a: number, b: number, ring: number): number {
   let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(ring, 83492791)
