@@ -177,7 +177,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
   // Space is down: small, wound up, teeth together, and his eyes on where he wants to go.
   toward(p, ease(r.crouch), { ...FACES.strain, roll: -0.5, up: 0.5, coil: 1, nod: 0.06, slip: 0, shell: -0.06,
     hands: pair(-0.18, -0.02, 0.8), feet: pair(0, 0.075, 0.37), ears: -1, curl: 0.13, lift: -0.21, gaze: [6, 2.4, 0], you: 0 })
-  if (r.air) leaps(p, s, r, eye, pitch)
+  if (r.air) leaps(p, s, r, eye, pitch, level ? soonDown(w, r) : undefined)
   else {
     if (!wet && !r.ring && !idles.steps) {
       // Whatever the shoulders do, keep the weight-bearing foot on its mark.
@@ -192,7 +192,7 @@ function action(p: Pose, s: State, r: Wheel, w: World, eye: number, pitch: numbe
       if (Math.min(age(s, 'pancake'), age(s, 'imprint'), age(s, 'through')) < 320) asks(p, s)
       else recovers(p, age(s, 'up'), eye, 1 - clamp(v * 2))
     }
-    lands(p, s)
+    lands(p, s, level)
   }
   if (!r.air) hears(p, s, foot)
   glances(p, s, r, eye)
@@ -215,10 +215,18 @@ function keepsHisFace(p: Pose, eye: number, pitch: number, hats: number) {
 /** How far into the gap he is that has come round to his feet, in radians: 0, it is somewhere else. */
 const dipsAt = (turn: number): number => clamp(T.wedge - Math.abs(wrap(turn - Math.PI)), 0, T.wedge)
 
+/** How far it is down from there, in metres, and in how many seconds he will have come down, in the air. */
+const overGround = (w: World, r: Wheel): number => r.at[1] - (w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2])?.y ?? -Infinity)
+const PULL = 26
+function soonDown(w: World, r: Wheel): number {
+  const high = Math.max(0, overGround(w, r))
+  return (r.vy + Math.sqrt(r.vy * r.vy + 2 * PULL * Math.min(high, 200))) / PULL
+}
+
 /** In the air he is over his cheese and upright, however it leans: carried along with its lean he swung metres out of the picture. Before he is down again he is back in its lean, and
  * where nobody can know that he is about to land, a moment after. */
 function above(m: Sink, s: State, w: World, r: Wheel, road: Frame, hub: Frame, seat: Frame): Frame {
-  const high = r.vy < 0 ? r.at[1] - (w.solid.under(r.at[0], r.at[1] + 0.5, r.at[2])?.y ?? -Infinity) : 9
+  const high = r.vy < 0 ? overGround(w, r) : 9
   const k = slowly(m, s, 'over', r.air ? ease((r.air - 1) / 8) * ease(high / 0.8) : 0, 0.24)
   if (!k) return seat
   const f = local(road, WORLD.o, 0, leanOf(r) * (1 - k))
