@@ -260,7 +260,8 @@ uniform float glass; // where a pixel has one sample (steady.ts), of what fades 
 float paned(float cover){
   if(glass<.5) return partly(cover);
   if(glass<1.5?cover<.999:cover>=.999||cover<.02) discard;
-  return cover;
+  // (Before it is laid over the picture it is drawn once for its depth alone, 2.25: nothing of its colour, and not with another mask, for which a card compiles the longest program there is once more.)
+  return glass>2.1?0.:cover;
 }
 #endif
 #if AS_ALP

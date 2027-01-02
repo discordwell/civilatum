@@ -3,7 +3,7 @@ import { thrownOf } from '../../fx/alp'
 import { G, LUMP } from '../../fx/alp/thrown'
 import type { State } from '../../types'
 import { GOES, type Begin } from '../goes'
-import { pass, type GL, type Pass } from '../gpu'
+import { forNobody, pass, token, type GL, type Pass } from '../gpu'
 import { AIR } from '../light'
 import { COMMON } from '../shade'
 import type { Counted } from '../still'
@@ -193,9 +193,12 @@ export function snowed(gl: GL) {
     return { vao, buffers, flown, spans }
   }
   function some(p: Pass, which: 0 | 1, cost: Counted): void {
-    const [from, n] = made!.spans[which]!
+    made ??= make()
+    const [from, n] = made.spans[which]!
     gl.uniform1f(p.at('now'), tick)
-    gl.bindVertexArray(made!.vao)
+    // (In a picture for nobody there is a triangle of it.)
+    if (!many) return token(gl, made.vao)
+    gl.bindVertexArray(made.vao)
     gl.drawElementsInstanced(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, from * 2, many)
     gl.bindVertexArray(null)
     cost.triangles += (n / 3) * many
@@ -214,19 +217,19 @@ export function snowed(gl: GL) {
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, row!.data)
     },
     shadow(vp: Float32Array, cost: Counted): void {
-      if (!many) return
+      if (!many && !forNobody(gl)) return
       dark.use()
       gl.uniformMatrix4fv(dark.at('vp'), false, vp)
       some(dark, 1, cost)
     },
     draw(p: Pass, begin: (p: Pass) => void, cost: Counted & { level: number }): void {
-      if (!many) return
+      if (!many && !forNobody(gl)) return
       begin(p)
       some(p, cost.level ? 1 : 0, cost)
     },
     /** How far all of it has gone since the picture before (goes.ts). */
     went(begin: Begin, cost: Counted): void {
-      if (!known || !many) return
+      if ((!known || !many) && !forNobody(gl)) return
       begin(goes, [0.06, 0.06])
       gl.uniform1f(goes.at('then'), last)
       some(goes, 1, cost)

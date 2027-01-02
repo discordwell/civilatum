@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { built } from '../../world/alp/flora/built'
-import { thickAt } from '../../world/alp/flora/grows'
+import { tallAt, thickAt } from '../../world/alp/flora/grows'
 import { YARD } from '../../world/alp/flora/sown'
 import { ALL as KINDS, PLANT, yardAt } from '../../world/alp/flora/stands'
 import { PLACES as ALL } from '../../world/alp/places'
@@ -41,20 +41,17 @@ it('an alp that grew is the one that was built at once', () => {
   expect(told(w)).toEqual(told(once))
 })
 
-// The grass is laid out while only the cellar stands. Clover, stones and blades had come up through the boards of the bridge (an art director, 2027-01-01).
-it('nothing grows up through the bridge, though it was sown before that was there', () => {
+// What grows is worked out once for each land, and only the places themselves say what: asked before they had come, nothing grew for good, and sown before the bridge stood, clover came up through its boards (an art director, 2027-01-01).
+it('nothing grows before all places are there, and then nothing comes up through the bridge', () => {
   const { a: [x0, , z0], b: [x1, , z1], half } = BRIDGES[0]!, l = Math.hypot(x1 - x0, z1 - z0), [gx, gz] = [(x1 - x0) / l, (z1 - z0) / l]
   const under = (x: number, z: number): boolean => { const d = (x - x0) * gx + (z - z0) * gz, aside = (x - x0) * gz - (z - z0) * gx; return d > 0.3 && d < l - 0.3 && Math.abs(aside) < half - 0.2 }
-  const sown = (at: World): string[] => [...new Set([0, 0.25, 0.5, 0.75, 1].map((u) => `${Math.floor((x0 + (x1 - x0) * u) / YARD)} ${Math.floor((z0 + (z1 - z0) * u) / YARD)}`))].flatMap((k) => {
-    const [i, j] = k.split(' ').map(Number) as [number, number]
-    return yardAt(at, i, j).flatMap((list, n) => Array.from({ length: list.length / PLANT }, (_, q) => [list[q * PLANT]!, list[q * PLANT + 1]!] as const).filter(([x, z]) => under(x, z)).map(() => KINDS[n]!.id))
-  })
-  sown(first)
-  expect(sown(w)).toEqual([])
-  // The deck of the cableway says nothing: there only what is solid keeps it away, once it has come.
-  const deck = (at: World): number => yardAt(at, Math.floor(260 / YARD), Math.floor(-244 / YARD)).reduce((n, list) => n + Array.from({ length: list.length / PLANT }, (_, q) => +built(w, list[q * PLANT]!, list[q * PLANT + 1]!)).reduce((a, b) => a + b, 0), 0)
-  expect(deck(first)).toBeGreaterThan(0)
-  expect(deck(w)).toBe(0)
+  const plants = (at: World, x: number, z: number): (readonly [number, number, string])[] => yardAt(at, Math.floor(x / YARD), Math.floor(z / YARD)).flatMap((list, n) => Array.from({ length: list.length / PLANT }, (_, q) => [list[q * PLANT]!, list[q * PLANT + 1]!, KINDS[n]!.id] as const))
+  // By the cellar door, where somebody asks at once.
+  expect([tallAt(first, 30, 130), thickAt(first, 30, 130), plants(first, 30, 130).length]).toEqual([0, 0, 0])
+  expect(tallAt(w, 30, 130) + thickAt(w, 30, 130)).toBeGreaterThan(0)
+  expect([0, 0.25, 0.5, 0.75, 1].flatMap((u) => plants(w, x0 + (x1 - x0) * u, z0 + (z1 - z0) * u)).filter(([x, z]) => under(x, z))).toEqual([])
+  // The deck of the cableway says nothing: there only what is solid keeps it away.
+  expect(plants(w, 260, -244).filter(([x, z]) => built(w, x, z))).toEqual([])
   for (let d = 1; d < l; d++) expect(thickAt(w, x0 + gx * d, z0 + gz * d)).toBeLessThan(0.15)
 })
 

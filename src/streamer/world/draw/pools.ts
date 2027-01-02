@@ -4,7 +4,7 @@ import { FLOATS, Sink, type V3 } from '../../deadwatch/ending/mesh'
 import { hills } from '../land/noise'
 import type { Pools, Shot, State, Style, World } from '../types'
 import { planes, seesBox, type View } from './eye'
-import { bindTexture, breath, grid, pass, target, whole, type GL, type Pass } from './gpu'
+import { bindTexture, breath, forNobody, grid, pass, target, whole, type GL, type Pass } from './gpu'
 import { AIR, MOST_PLACES } from './light'
 import { COMMON } from './shade'
 import type { Counted } from './still'
@@ -210,11 +210,12 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
     },
     /** The water itself, over the ground that is there already. `cut`: whether the arrow has something in its hand there (cuts.ts). */
     draw(style: Style, cut: (low: V3, high: V3) => boolean, begin: (p: Pass) => void, view: View, width: number, height: number, s: State, cost: Counted) {
-      if (!of || !me.on) return
-      const p = this.program(style, cut(...of.box))
+      const on = me.on && of
+      if (!on && !forNobody(gl)) return
+      const p = this.program(style, !!on && cut(...on.box))
       begin(p)
-      const { at: [x, y, z], yaw, long, wide } = of.it
-      bindTexture(gl, 9, of.deep)
+      const { at: [x, y, z], yaw, long, wide } = on ? on.it : { at: [0, 0, 0], yaw: 0, long: 1, wide: 1 }
+      bindTexture(gl, 9, on ? on.deep : null)
       p.int('deep', 9)
       bindTexture(gl, 14, picture.color)
       p.int('other', 14)
@@ -222,8 +223,8 @@ export function pools(gl: GL, stands: Corners, lives: Corners) {
       gl.uniform3f(p.at('way'), ...wayOf(yaw), wide)
       gl.uniform2f(p.at('size'), width, height)
       gl.uniform3f(p.at('right'), ...view.right)
-      p.int('whose', of.whose)
-      const rings = of.it.rings?.(s) ?? [], all = new Float32Array(RINGS * 4)
+      p.int('whose', on ? on.whose : 0)
+      const rings = on ? on.it.rings?.(s) ?? [] : [], all = new Float32Array(RINGS * 4)
       rings.slice(-RINGS).forEach((r, i) => all.set(r, i * 4))
       gl.uniform4fv(p.at('ripples'), all)
       whole(gl)

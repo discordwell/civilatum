@@ -1,3 +1,4 @@
+import { AT_ONCE, rest } from '../world/between'
 import { buildWorld, grown } from '../world/land/build'
 import type { MapDef, Place, World } from '../world/types'
 
@@ -14,20 +15,12 @@ export interface Parts {
   mapOf(level: number, places?: readonly Place[]): MapDef
   /** All of its places; whatever else has to be there with them comes too. */
   everything(): Promise<readonly Place[]>
-  /** The same as long as whoever plays only looks on. */
-  looked?: { ms: number; share: number }
 }
-/** Lets the browser draw, and what waits have its turn: a timer would wait four milliseconds each time. */
-const rest = (): Promise<void> => new Promise((go) => {
-  const { port1, port2 } = new MessageChannel()
-  port1.onmessage = () => go()
-  port2.postMessage(0)
-})
 /** One turn in each picture, and how long it may take. */
 function turns() {
   let [last, long] = [0, 16]
   return {
-    ms: ({ ms, share }: { ms: number; share: number }): number => Math.max(ms, Math.min(MOST, long * share)),
+    ms: (): number => Math.max(SPARE.ms, Math.min(MOST, long * SPARE.share)),
     next: () => new Promise<void>((go) => requestAnimationFrame((now) => {
       ;[long, last] = [last ? now - last : 16, now]
       // After what is drawn in it.
@@ -46,7 +39,7 @@ async function done(work: Generator<string, World, void>, slice: () => number, p
   }
 }
 
-export function inParts({ mapOf, everything, looked = SPARE }: Parts) {
+export function inParts({ mapOf, everything }: Parts) {
   let kept: { id: string; w: Promise<World> } | null = null
   return {
     /** The world of a round. `all`: with everything on it, or else what there is by now. */
@@ -55,17 +48,17 @@ export function inParts({ mapOf, everything, looked = SPARE }: Parts) {
       if (kept?.id !== map.id) kept = { id: map.id, w: done(buildWorld(map), () => SLICE, rest) }
       return kept.w
     }),
-    /** The same one with all that was missing on it; null if nothing was. `waits`: nothing moves until it is there. `looks`: nobody has touched anything yet. `naps`: and for a moment next to nothing moves. On a train the line breaks now and then: it is asked for
+    /** The same one with all that was missing on it; null if nothing was. `waits`: nothing moves until it is there. `looks`: whoever plays only looks on, or waits for just that, and it has all the time between two pictures. On a train the line breaks now and then: it is asked for
      * again. And where the line is there and this is not, a newer version has taken it away. */
-    async restOf(w: World, waits: () => boolean, looks: () => boolean, naps: () => boolean = () => false): Promise<World | null> {
+    async restOf(w: World, waits: () => boolean, looks: () => boolean): Promise<World | null> {
       if (!w.map.places.some((p) => p.later)) return null
       let places: readonly Place[] | null = null
       for (let n = 1; !places; n++) places = await everything().catch(() => new Promise<null>((go) => setTimeout(() => {
         if (n > 2) anew(() => {})
         go(null)
       }, 3000)))
-      const turn = turns(), how = (): typeof looked => (looks() ? looked : SPARE)
-      const whole = await done(grown(w, places), () => (waits() || naps() ? SLICE : turn.ms(how())), () => (waits() ? rest() : turn.next()))
+      const turn = turns()
+      const whole = await done(grown(w, places), () => (waits() ? SLICE : looks() ? AT_ONCE : turn.ms()), () => (waits() || looks() ? rest() : turn.next()))
       if (kept?.id === w.map.id) kept.w = Promise.resolve(whole)
       return whole
     },

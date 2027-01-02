@@ -9,7 +9,7 @@ import type { Grove, State, V3, World } from '../../../types'
 import { seesBox, planes, type View } from '../../eye'
 import type { Hides } from '../../hidden'
 import { SHAFTS } from '../../../alp/places/wood/plan'
-import { bindTexture, pass, type GL, type Pass, type Target } from '../../gpu'
+import { bindTexture, laidOver, pass, type GL, type Pass, type Target } from '../../gpu'
 import type { Counted } from '../../still'
 import { styled } from '../../surface'
 import { GROUND_FRAGMENT, GROUND_VERTEX } from './ground'
@@ -62,7 +62,7 @@ export function groves(gl: GL, w: World) {
     shaft: pass(gl, SHAFT_VERTEX, SHAFT_FRAGMENT, [...styled('alp'), 'SHAFT']), dust: pass(gl, DUST_VERTEX, DUST_FRAGMENT, [...styled('alp'), 'DUST']) })
   let made: { grove: Grove; cloths: WebGLVertexArrayObject[]; pillars: WebGLVertexArrayObject; grains: WebGLVertexArrayObject; web: ReturnType<typeof spun>; ants: ReturnType<typeof ants> } | null = null
   /** The picture without its depth: that is read here. */
-  const loose = gl.createFramebuffer()!
+  const loose = laidOver(gl)
   function* load(): Generator<unknown, void, void> {
     all()
     const paints = wooden.load()

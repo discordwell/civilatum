@@ -9,7 +9,7 @@ import { familyOf, NO_COPY, REST, WOODS } from './alp/families'
 import { misses, sees, seesBox, type Falls, type Planes } from './eye'
 import type { Begin } from './goes'
 import type { Hides } from './hidden'
-import { bindTexture, corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
+import { bindTexture, corners, forNobody, grid, openTexture, pack, PACKED, token, welded, type GL, type Pass } from './gpu'
 import { lean, sparse } from './lean'
 import { MOST_PLACES } from './light'
 import { joined, placed, type Writing } from './reading'
@@ -23,7 +23,7 @@ export const SEEN = 95
 /** How much of everything a picture wants: its plain versions so much nearer, and things only up to such a part of the way at which they are still seen. `grain`: corners closer together
  * than so many metres are one for it, and than so many for each metre they are away. `blurs`: from so many metres on it is out of focus, and the plain ones will do from half as far.
  * `leaner`: for a weaker machine on the alp: 1 to 3. Then copies have such grains too, there is a coarser one for what is very far, and all of them are made at once and not when there is time for it. */
-export interface Much { plain: number; seen: number; grain?: readonly [metres: number, each: number]; blurs?: number; leaner?: number; /** A pixel has one sample: what goes thin is there in some of the pictures and not in others (steady.ts). */ holes?: boolean; /** Each way of drawing there is once, also those nothing in this picture asks for. */ tries?: boolean }
+export interface Much { plain: number; seen: number; grain?: readonly [metres: number, each: number]; blurs?: number; leaner?: number; /** A pixel has one sample: what goes thin is there in some of the pictures and not in others (steady.ts). */ holes?: boolean; }
 /** Only a part of it: one of so many (turns.ts). */
 export interface Part { i: number; of: number }
 /** As it lies in the shadow round him; and for a shadow far away, for the light from above and what the grass asks, and for a puddle. */
@@ -131,15 +131,19 @@ function inPieces(data: Uint8Array, from: Uint32Array): Pieces | null {
   for (let f = 0; f <= REST; f++) {
     let many = PIECE, b = 0
     for (let t = from[f]! / 3; t < from[f + 1]! / 3; t++) {
-      // The box with this one in it.
-      let [x0, y0, z0, x1, y1, z1] = many < PIECE ? [box[b]!, box[b + 1]!, box[b + 2]!, box[b + 3]!, box[b + 4]!, box[b + 5]!] : [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]
-      const o = t * W, [u0, v0, w0, u1, v1, w1] = [Math.min(p[o]!, p[o + STRIDE]!, p[o + STRIDE * 2]!), Math.min(p[o + 1]!, p[o + STRIDE + 1]!, p[o + STRIDE * 2 + 1]!), Math.min(p[o + 2]!, p[o + STRIDE + 2]!, p[o + STRIDE * 2 + 2]!), Math.max(p[o]!, p[o + STRIDE]!, p[o + STRIDE * 2]!), Math.max(p[o + 1]!, p[o + STRIDE + 1]!, p[o + STRIDE * 2 + 1]!), Math.max(p[o + 2]!, p[o + STRIDE + 2]!, p[o + STRIDE * 2 + 2]!)]
+      // The box with this one in it. (Number by number: there are two million of them.)
+      const goes = many < PIECE
+      let x0 = goes ? box[b]! : Infinity, y0 = goes ? box[b + 1]! : Infinity, z0 = goes ? box[b + 2]! : Infinity, x1 = goes ? box[b + 3]! : -Infinity, y1 = goes ? box[b + 4]! : -Infinity, z1 = goes ? box[b + 5]! : -Infinity
+      const o = t * W, u0 = Math.min(p[o]!, p[o + STRIDE]!, p[o + STRIDE * 2]!), v0 = Math.min(p[o + 1]!, p[o + STRIDE + 1]!, p[o + STRIDE * 2 + 1]!), w0 = Math.min(p[o + 2]!, p[o + STRIDE + 2]!, p[o + STRIDE * 2 + 2]!), u1 = Math.max(p[o]!, p[o + STRIDE]!, p[o + STRIDE * 2]!), v1 = Math.max(p[o + 1]!, p[o + STRIDE + 1]!, p[o + STRIDE * 2 + 1]!), w1 = Math.max(p[o + 2]!, p[o + STRIDE + 2]!, p[o + STRIDE * 2 + 2]!)
       const more = Math.max(Math.max(x1, u1) - Math.min(x0, u0), Math.max(y1, v1) - Math.min(y0, v0), Math.max(z1, w1) - Math.min(z0, w0))
       if (many >= PIECE || (many >= LITTLE && more > wide && more > 1.01 * Math.max(x1 - x0, y1 - y0, z1 - z0))) {
         b = box.length
         at.push(t * 3)
-        ;[x0, y0, z0, x1, y1, z1, many] = [u0, v0, w0, u1, v1, w1, 0]
-      } else [x0, y0, z0, x1, y1, z1] = [Math.min(x0, u0), Math.min(y0, v0), Math.min(z0, w0), Math.max(x1, u1), Math.max(y1, v1), Math.max(z1, w1)]
+        x0 = u0; y0 = v0; z0 = w0; x1 = u1; y1 = v1; z1 = w1; many = 0
+      } else {
+        x0 = Math.min(x0, u0); y0 = Math.min(y0, v0); z0 = Math.min(z0, w0)
+        x1 = Math.max(x1, u1); y1 = Math.max(y1, v1); z1 = Math.max(z1, w1)
+      }
       many++
       box[b] = x0; box[b + 1] = y0; box[b + 2] = z0; box[b + 3] = x1; box[b + 4] = y1; box[b + 5] = z1
     }
@@ -305,6 +309,8 @@ export function blocks(gl: GL, list: readonly Block[], apart = false) {
         yield
       }
     },
+    /** One triangle, for a program that has nothing to draw yet (gpu.ts, `forNobody`): those of copies lie as these do. */
+    token(): void { token(gl, shelves[0]?.vao) },
     /** All the coarser ones, for a machine that will want them: while it waits for its programs it has time for that. */
     *leaner(): Generator<void> {
       for (let i = 0; i < list.length; i++) for (let grain = USUAL; grain < GRAINS.length; grain++) yield* coarser(i * GRAINS.length + grain)
@@ -796,7 +802,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, first, ROW * 4, end - first, gl.RGBA, gl.FLOAT, frames, first * ROW * 16)
     },
     /** Whoever is in the picture. */
-    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0, tries = false }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun, of, panes, hides, falls }: Drawing = {}) {
+    draw(p: Pass, see: Planes, eye: V3, { plain, seen, blurs = Infinity, grain: [least, each] = [0, 0], leaner = 0 }: Much, cost: Counted, { dark = false, above = false, most = Infinity, goes, veil, part, once, begun, of, panes, hides, falls }: Drawing = {}) {
       if (!all) return
       finish()
       flat.length = 0
@@ -930,7 +936,7 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, chosen, 0, n)
       for (let f = 0; f <= REST; f++) if (turns[f]!.at.length) lays(of ? of(f, false) : p, turns[f]!, list_, cost, veil)
       // For nobody, and only so that the card has drawn like that as well (paint.ts, `ahead`): one that is whole.
-      const any = tries && pane && !pane.at.length ? turns.find((t) => t.at.length) : null
+      const any = forNobody(gl) && pane && !pane.at.length ? turns.find((t) => t.at.length) : null
       if (any) {
         pane!.at.push(...any.at.slice(0, 4))
         pane!.kinds.push(any.kinds[0]!)

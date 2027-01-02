@@ -318,6 +318,7 @@ uniform float his;
 uniform float fewer;      // how many of his locks lie on him (coat.ts): where there are none his skin is painted as hair
 uniform highp mat4 pose[40];
 ${MIEN.replace('uniform vec4', 'uniform highp vec4').replace(/colour|extra/g, 'vec4(0.)')}
+uniform float laid_; // he himself is laid over the picture like his hair, whole, and not put into it (skin.ts)
 out vec4 color;
 const float LIP=${LIP.y}, MOUTH=${LIP.wide};
 ${TOOLS}
@@ -667,5 +668,5 @@ void main(){
     if(K==Whisker){ alpha=fluff.x; if(alpha<.1) discard; }
   }
   // The picture knows by its fourth number where he is: nothing here. What lies on him softly covers a part of what is there.
-  color=lock_||K==Whisker?vec4(packed(lit)*alpha,alpha):vec4(packed(lit),his>.5?0.:1.);
+  color=lock_||K==Whisker?vec4(packed(lit)*alpha,alpha):vec4(packed(lit),his>.5?laid_:1.);
 }`
