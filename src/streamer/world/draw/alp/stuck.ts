@@ -1,15 +1,13 @@
-// What sticks to his cheese on the alp: crumbs along the cut, for good; a blade of grass or two, seldom a petal, and grit from wherever he has rolled, which come off again after some turns, and what is long at the next bump. Each is a
-// small thing of its own on the wheel, in the wheel's own frame (a round it from the cut, z across); what is long sticks by one end, curls up with the other, and throws a shadow on the cheese.
+// Crumbs along the tear, grit from the road and the occasional blade or petal.
+// Positions are in the wheel's frame, measured around from the tab and across the tread.
 import { unit, type V3 } from '../../../deadwatch/ending/mesh'
 import { T } from '../../../roll/tuning'
 import type { State, Wheel } from '../../types'
-import { bitten, brink } from '../bites'
 import type { GL, Pass } from '../gpu'
 import { AIR } from '../light'
 import { COMMON } from '../shade'
 import type { Counted } from '../still'
 import { SHADED } from './coat'
-import { POCKETS, type Face } from './pockets'
 
 const HALF = 0.485
 /** How many of each there can be. */
@@ -141,15 +139,12 @@ function leaf(steps: number): number[] {
   return out
 }
 
-const clear = (face: Face, x: number, y: number, large: number): boolean => POCKETS[face].every(([u, v, w]) => Math.hypot(x - u, y - v) > w + large)
-/** Whether something so large has cheese under all of it there. */
-function lies(a: number, z: number, r: number, large: number): boolean {
-  const [x, y] = [Math.sin(a) * r, -Math.cos(a) * r]
-  if (Math.abs(z) > 0.48) return clear(z > 0 ? 'SIDE' : 'BACK', x, y, large)
-  const round = ((a % 6.2832) + 6.2832) % 6.2832
-  return clear('TREAD', round, z, large)
+/** Clear of the paper and the pull strip. */
+function lies(z: number, r: number, large: number): boolean {
+  if (Math.abs(z) > 0.48) return r > 0.62 + large
+  return Math.abs(z) > 0.08 + large && Math.abs(z) < 0.32
 }
-/** Where each of them has its place: seldom two beside each other the same way round, and the crumbs where the knife went. */
+
 export function places(): Float32Array {
   let seed = 4711
   const rnd = () => (seed = Math.imul(48271, seed) >>> 0) / 4294967296, out = new Float32Array(ALL * 8), gap = T.wedge
@@ -157,28 +152,24 @@ export function places(): Float32Array {
   for (const [n, kind] of KINDS.entries()) for (let k = 0; k < MANY[kind]; k++, i++) {
     let [a, z, r, large] = [0, 0, 1, 0]
     if (kind === 'crumb') {
-      const end = k % 2, way = end ? -1 : 1, on = k % 5
-      large = 0.004 + 0.015 * rnd() ** 4
-      for (let tries = 0; tries < 30; tries++) {
-      z = (rnd() * 2 - 1) * 0.33
-      if (on < 2) { a = way * (gap + bitten(end, z) + 0.004 + 0.16 * rnd() ** 2.4); r = 0.996 }
-      else if (on < 4) {
-        // Beside the cut, on the flat side: near the edge, and most of them far out.
-        const far = 0.18 + 0.68 * Math.sqrt(rnd())
-        a = way * (gap + (0.008 + 0.05 * rnd() ** 2) / far); r = -far; z = (rnd() < 0.5 ? -1 : 1) * HALF
-      } else { a = way * (gap - 0.004); r = Math.min(brink(end, z) - 0.02, 0.35 + 0.6 * rnd()) }
-      // On cheese, and not over a hole.
-      if (on < 4 ? lies(a, z, Math.abs(r), large + 0.012) : clear(end ? 'CUT_B' : 'CUT_A', r, z, large + 0.01)) break
-      }
-    } else if (kind === 'grit') { a = gap + 0.1 + rnd() * (2 * Math.PI - 2 * gap - 0.2); z = (rnd() < 0.75 ? (rnd() < 0.5 ? -1 : 1) * (0.36 + 0.09 * rnd()) : (rnd() * 2 - 1) * 0.3); r = Math.abs(z) > 0.34 ? 1.009 : 0.997; large = 0.003 + 0.007 * rnd() ** 2 }
-    else {
+      // Just inside the torn edges, most too small to stand out of the curd.
+      a = -1.25 * rnd()
+      z = (k % 2 ? 1 : -1) * (0.071 + 0.013 * (rnd() - 0.5))
+      r = 0.999
+      large = 0.002 + 0.008 * rnd() ** 4
+    } else if (kind === 'grit') {
+      a = rnd() * 2 * Math.PI
+      z = (rnd() < 0.5 ? -1 : 1) * (0.094 + 0.225 * rnd())
+      r = 1 - 0.046 * z * z
+      large = 0.003 + 0.007 * rnd() ** 2
+    } else {
       large = kind === 'blade' ? 0.07 + 0.12 * rnd() : 0.042 + 0.022 * rnd()
       // (Most on the tread and over the red edge, where the grass has been: one on a flat side is easily taken for a green line in the cheese.)
       const flat = rnd() < (kind === 'petal' ? 0.5 : 0.12)
       for (let tries = 0; tries < 40; tries++) {
         a = gap + 0.25 + rnd() * (2 * Math.PI - 2 * gap - 0.5)
         if (flat) { r = 0.4 + 0.42 * rnd(); z = (rnd() < 0.5 ? -1 : 1) * HALF } else { z = (rnd() * 2 - 1) * 0.43; r = Math.abs(z) > 0.33 ? 1.012 : 0.998 }
-        if (lies(a, z, r, large * 0.8)) break
+        if (lies(z, r, large * 0.8)) break
       }
       if (flat) r = -r
     }
@@ -208,7 +199,7 @@ export function sticks(s: Pick<State, 'tick' | 'moments'>, ride: Pick<Wheel, 'tu
   if (s.moments.some((m) => m.tick > it.tick && (m.kind === 'land' || m.kind === 'bump') && m.power > SHAKEN)) it.to.fill(0, LONG)
   it.tick = s.tick
   if (gone && !ride.air) for (let i = MANY.crumb; i < ALL; i++) {
-    // Has it been at the bottom since the last picture? The cut is down there at every whole turn.
+    // Has it been at the bottom since the last picture? The tab is down there at every whole turn.
     const from = Math.floor((it.turn - at[i * 8]!) / 6.2832), now = Math.floor((ride.turn - at[i * 8]!) / 6.2832)
     if (from === now) continue
     const luck = Math.abs(Math.sin((i * 12.9898 + now * 78.233)) * 43758.5453) % 1, kind = at[i * 8 + 3]!

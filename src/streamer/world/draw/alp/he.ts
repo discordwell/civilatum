@@ -423,9 +423,8 @@ void main(){
   }
   if(hairy) lit=threads(moonseen(c,takes_),hang,run,V,sun,sky_,far_,own)*keep;
 
-  // ---- the sun that comes to it from behind: through an ear, and through the edges of his cheese, or into its holes (wheel.ts, \`finds\`)
   float behind_=0.;
-  if(!lock_&&(K==Ear&&inner>0.||wheel_&&K!=Wax)) behind_=sunbeam(P+(K==Ear?key*.16*length(pose[0][0].xyz):mat3(pose[0])*finds(d)),key);
+  if(!lock_&&K==Ear&&inner>0.) behind_=sunbeam(P+key*.16*length(pose[0][0].xyz),key);
 
   // ---- skin, and what is as wet: how it lies over what is there already (\`over_\`), and what light comes to it
   vec3 m=n, skin_=vec3(0.), under=lit, plus_=vec3(0.);
@@ -524,7 +523,7 @@ void main(){
   bool metal_=K==Hat||K==Badge, leather_=K==Tape||K==Hem, painted_=metal_||leather_||wheel_;
   if(metal_) enamelled(n,V,px);
   else if(leather_) leathered(n,V,px);
-  else if(wheel_) wheeled(n,d,V,sun,behind_,px);
+  else if(wheel_) wheeled(n,d,V,sun,px);
   if(painted_){
     lit=(painted(paint_,looks,sun,r,waxy)+paint_*lamp_)*keeps;
     if(metal_&&moonlight>0.){
@@ -557,7 +556,6 @@ void main(){
     }
   }
   if(wheel_){
-    lit=finished_(lit);
     snow_=took*upon.w*smoothstep(.45,.75,mid_.b+.25*tiny_.b)*.9;
     chips_=upon.z*took*(smoothstep(.6,.72,all3(Q*24.,d).b+.4*(mid_.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px))*.7;
     white_=vec3(.78,.8,.83); snows=lamp_*.8; crumbs=vec3(0.); soft_=.3;
