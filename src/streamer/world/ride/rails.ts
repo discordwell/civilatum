@@ -184,7 +184,8 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
   }
   place(r, ride, onLine(l, on.along), on)
   if (wheel) {
-    wheel.turn += on.v * DT
+    // It turns as far as it rolls over what carries it: on the hoist up to the roof the print had gone round fifteen times on the same board (two art directors, 2027-01-02). The island has it as it was.
+    wheel.turn += w.map.round ? (on.v * levelOf(r, p.go) * DT) / wheel.radius : on.v * DT
     wheel.v = on.v
     wheel.vy = 0
     wheel.floor = r.floor ?? (r.kind === 'slide' || r.kind === 'loop' ? 'road' : 'metal')
@@ -197,6 +198,16 @@ export function stepRail(w: World, s: State, key: Required<Input>, _near: readon
     }
   }
 }
+
+/** How much of its way he rolls there, 0 to 1: in a lift only what is level of it, for the rest he is carried. */
+const levelOf = (r: Rail, go: V3): number => (r.kind === 'lift' ? Math.hypot(go[0], go[2]) : 1)
+/** So fast the wheel rolls under him, in metres a second, whatever carries him. */
+export function rollsAt(w: World, s: State, wheel: Wheel): number {
+  const r = s.rail && railOf(w, s.rail.id)
+  return r ? wheel.v * levelOf(r, onLine(lineOf(r), s.rail!.along).go) : wheel.v
+}
+/** Is he carried up or down by something that he stands on? */
+export const lifted = (w: World, s: State): boolean => !!s.rail && railOf(w, s.rail.id)?.kind === 'lift'
 
 /** How sharply it bends to the right there, one over the radius. */
 function curve(l: Line, d: number, back: boolean): number {

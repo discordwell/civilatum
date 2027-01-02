@@ -4,7 +4,7 @@ import { buildNow } from '../../../land/build'
 import { MAPS } from '../../../maps'
 import { create, step } from '../../../ride'
 import type { State, World } from '../../../types'
-import { COTE, LANES, laneOn, PILE, roofAt, TRUNK, WALL } from './plan'
+import { COTE, HOIST, LANES, laneOn, PILE, roofAt, TRUNK, WALL } from './plan'
 
 // What a stranger had broken in the hut (2027-01-01), and what must not come back unseen.
 
@@ -64,6 +64,23 @@ describe('the hut', () => {
     const s = at('hut.hoist', 0), z = s.ride.at[2]
     for (let i = 0; i < 5; i++) step(w, s, {})
     expect(Math.abs(s.ride.at[2] - z)).toBeLessThan(0.3)
+  })
+
+  it('turns his wheel on the hoist as far as it rolls and no farther', () => {
+    // Going up 47 metres the print on it had gone round fifteen times on the same board (two art directors, 2027-01-02).
+    const s = at('hut.hoist', 3)
+    Object.assign(s.ride, { at: [HOIST.x, HOIST.low + 0.06, HOIST.z + 2.6], yaw: Math.PI / 2 })
+    let [rolled, turned, up] = [0, 0, 0]
+    for (let i = 0; i < 700 && s.ride.kind === 'wheel' && up < 45; i++) {
+      const { at: [x, y, z], turn } = s.ride
+      step(w, s, { drive: 1 })
+      if (s.rail?.id !== 'hut.hoist') continue
+      rolled += Math.hypot(s.ride.at[0] - x, s.ride.at[2] - z)
+      turned += (s.ride.turn - turn) * s.ride.radius
+      up += s.ride.at[1] - y
+    }
+    expect(up).toBeGreaterThan(45)
+    expect(Math.abs(turned - rolled)).toBeLessThan(0.5)
   })
 
   it('lets whoever falls off the rail of the balcony roll on within five seconds', () => {
