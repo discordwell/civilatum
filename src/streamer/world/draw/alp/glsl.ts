@@ -67,6 +67,51 @@ float flecks(vec2 p, float lit){
 }
 `
 
+/**
+ * Light lies on the meadow in patches and not on every blade (an art director, 2027-01-01: "it has picked out nearly every blade at the same strength", "a thousand tiny bids for attention"): clumps of 1.2 to 2.5 wheels, each with a bright side and a broad dark one, and one in five in which the sun shines through the
+ * tips. And behind him it is quiet. Whoever grows asks it, and the ground it stands on. Asks for AIR and COMMON before it.
+ */
+export const PATCHES = `
+/** x: how much of its light the sun leaves there, 0 to 1; y: whether that is one of the clumps it shines through. \`gust\`: how much wind there is now, for what it lays over lies in another light; \`d\`: metres from the lens, for from the hill they would be army cloth. */
+vec2 patched(vec2 p, float gust, float d){
+  const vec2 FAR_=vec2(1.,.5);
+  if(d>110.) return FAR_;
+  vec2 to=key.xz/max(length(key.xz),.05), q=p-vec2(.84,.54)*1.5*gust;
+  // As if each were a cushion: lit where it falls towards the sun, and on its crown.
+  vec3 a=textureLod(marks,vec3((q+to*1.2)/43.,${BLOTS}.),0.).rgb, b=textureLod(marks,vec3((q-to*1.2)/43.,${BLOTS}.),0.).rgb;
+  // Before the lens more of them lie in the dark, and ten to thirty metres on more in the light: so it is a verge of honey behind a broad cool foreground, from wherever one looks.
+  float much=smoothstep(-.07,.11,b.g-a.g+.2*(a.g+b.g-1.)-.05+.11*smoothstep(7.,17.,d)), one_=smoothstep(.44,.54,textureLod(marks,vec3(mat2(.8,-.6,.6,.8)*q/47.+.3,${BLOTS}.),0.).g);
+  // (Right before the lens none burns: what is bright in a picture is he.)
+  float near_=smoothstep(3.,11.,d);
+  return mix(vec2(much*mix(.5,1.,near_),one_*much*near_),FAR_,smoothstep(42.,110.,d));
+}
+/**
+ * How quiet it is there, 0 to 1: behind him and a wheel and a half ahead of his nose, as the lens sees it, all of it is of one middle tone, whatever way he rides. It belongs to the line from the lens through him and goes along with it, so wide and so soft that nobody sees it come. What stands far behind him has its light again.
+ * \`beside\`: metres beside that line, to its right, at his distance.
+ */
+float quiet(vec3 P, out float beside){
+  beside=99.;
+  if(heart.w<.5) return 0.;
+  vec3 u=heart.xyz-eye, v=P-eye;
+  float t=dot(v,u)/max(dot(u,u),.01);
+  if(t<.3) return 0.;
+  vec3 off=v/t-u;
+  vec2 right=vec2(-u.z,u.x)/max(length(u.xz),.05);
+  beside=dot(off.xz,right);
+  float nose=dot(vec2(cos(tide.z),-sin(tide.z)),right);
+  vec2 e=vec2((beside-1.3*nose)/(4.5+1.3*abs(nose)),(off.y-.5)/4.9);
+  return (1.-smoothstep(.45,1.,length(e)))*smoothstep(.3,.9,t)*(1.-.6*smoothstep(2.2,4.6,t));
+}
+/** And so much its stems lean away from his outline, which way: eighteen degrees at it, and none two wheels beside it. */
+vec2 parted(vec3 P, float beside){
+  vec3 u=heart.xyz-eye;
+  float t=dot(P-eye,u)/max(dot(u,u),.01);
+  return vec2(-u.z,u.x)/max(length(u.xz),.05)*clamp(beside/.7,-1.,1.)*(1.-smoothstep(1.,4.6,abs(beside)))*smoothstep(.98,1.1,t)*(1.-smoothstep(2.4,3.8,t));
+}
+/** How much of the sun is left on something green there. */
+float patchy(vec2 lies){ return mix(mix(.15,.8,lies.x),1.2,lies.y); }
+`
+
 /** What grows near by throws a shadow of its own: a picture of it from the sun (meadow.ts, `shade`), that moves as it moves. */
 export const SHADES = `
 uniform highp sampler2DShadow stems;
