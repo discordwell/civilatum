@@ -66,28 +66,43 @@ function spade(s: Sink): void {
   for (const side of [1, -1]) hewn(s, { o: [3.92, 0.12, side * 0.95], x: [0, 0, 1], y: [0, 1, 0], z: [-1, 0, 0] }, { half: [0.46, 0.2, 0.05], c: RUST, seed: 7 + side, stuff: ALP.iron, endStuff: ALP.iron, e: 0.03, rough: 0.02, every: 1 })
 }
 
-const WICKER: RGB = [0.5, 0.36, 0.2]
-/** A basket, woven from willow, seven metres long; its foot is the origin. */
-function basket(s: Sink, far: boolean): void {
-  const wall = (h: number): number => 0.84 + 0.2 * h - 0.05 * h * h, A = 3.3, B = 2.45, H = 2.9
-  if (far) { sheet(s, (u, v) => { const a = u * Math.PI, k = wall(v * 1.2); return [Math.cos(a) * A * k, v * H, Math.sin(a) * B * k] }, { kind: 'sacking', net: [16, 3], round: true, c: WICKER }) }
-  else {
-    const N = 20
-    for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, p = (h: number): V3 => { const k = wall(h * 1.2); return [Math.cos(a) * A * k, h * H, Math.sin(a) * B * k] }; stalk(s, [p(0), p(0.5), p(1.04)], () => 0.09, [0.44, 0.31, 0.17], { round: 5, bits: 1, kind: 'husk' }) }
-    // Each rod goes before one stake and behind the next, and the one over it the other way round.
-    for (let j = 0; j < 13; j++) { const h = (j + 0.6) / 13; stalk(s, Array.from({ length: N * 2 + 1 }, (_, i): V3 => { const a = (i / N) * Math.PI, k = wall(h * 1.2), q = (i % 2 ? 0 : (i / 2 + j) % 2 ? 0.13 : -0.13); return [Math.cos(a) * (A * k + q), h * H + 0.02 * dice(i + j * 60), Math.sin(a) * (B * k + q)] }), () => 0.105, mix3(WICKER, [0.62, 0.48, 0.28], dice(j * 3)), { round: 4, bits: 1, kind: 'husk' }) }
-    for (const [h, r] of [[1.03, 0.2], [0.02, 0.17]] as const) stalk(s, Array.from({ length: 29 }, (_, i): V3 => { const a = (i / 28) * Math.PI * 2, k = wall(h * 1.2); return [Math.cos(a) * A * k, h * H + 0.07 * (i % 2), Math.sin(a) * B * k] }), () => r, WICKER, { round: 7, bits: 2, kind: 'husk' })
+const WICKER: RGB = [0.5, 0.36, 0.2], PALE: RGB = [0.63, 0.48, 0.28], BROWN: RGB = [0.41, 0.28, 0.16]
+/** Half its length and half its width, and how high it is. */
+export const BOX = { a: 3.3, b: 2.45, high: 2.9 } as const
+const wall = (h: number): number => 0.84 + 0.24 * h - 0.072 * h * h
+/** A point of its wall: which way round, how high, 0 to 1, and how far out of it. */
+export const weave = (a: number, h: number, off = 0): V3 => [Math.cos(a) * (BOX.a * wall(h) + off), h * BOX.high, Math.sin(a) * (BOX.b * wall(h) + off)]
+/**
+ * A basket, woven from willow, seven metres long; its foot is the origin. Each rod is round and bends round the stakes in one line, goes once round and a little farther, and ends behind a stake; rim and handle are three rods that go round one another. (With a corner at every stake the rods had been sharpened pencils: an art director, 2027-01-01.) `near`: 0 in the hand, 1 from across the path, 2 far away.
+ */
+export function basket(s: Sink, near: 0 | 1 | 2): void {
+  const STAKES = 21, rod = (way: (v: number) => V3, r: (v: number) => number, c: RGB, along: number, round: number): void => stalk(s, Array.from({ length: along + 1 }, (_, i) => way(i / along)), r, c, { round, bits: 1, kind: 'husk', blunt: near === 0 })
+  if (near) sheet(s, (u, v) => weave(u * Math.PI, v, -0.05), { kind: 'sacking', net: [near === 2 ? 14 : 21, 2], round: true, c: [0.2, 0.14, 0.08] })
+  else for (let i = 0; i < STAKES; i++) { const a = ((i + 0.16 * (dice(i) - 0.5)) / STAKES) * Math.PI * 2; rod((v) => weave(a + 0.02 * Math.sin(v * 3 + i), v * 1.03), (v) => 0.088 - 0.02 * v, mix3(BROWN, WICKER, 0.5 * dice(i + 9)), 5, 6) }
+  const rows = near === 2 ? 7 : 15
+  for (let j = 0; j < rows; j++) {
+    const start = dice(j * 7) * 6.283, thick = (near === 2 ? 0.19 : 0.1) * (0.9 + 0.25 * dice(j + 3))
+    rod((v) => {
+      const a = start + v * (Math.PI * 2 + 0.16), w = Math.cos((a * STAKES) / 2 + j * Math.PI), end = Math.max(0, 1 - Math.min(v, 1 - v) / 0.018)
+      return weave(a, (j + 0.55) / rows + 0.006 * Math.sin(a * 3 + j) + 0.012 * v, near === 2 ? 0 : 0.125 * Math.sign(w) * Math.abs(w) ** 0.75 - 0.12 * end)
+    }, (v) => thick * (1 - 0.25 * v), mix3(mix3(WICKER, PALE, dice(j * 3)), BROWN, 0.5 * dice(j * 5) ** 2), [105, 54, 20][near]!, [5, 4, 3][near]!)
   }
-  for (const z of [-0.14, 0.14]) stalk(s, Array.from({ length: 13 }, (_, i): V3 => { const a = (i / 12) * Math.PI; return [Math.cos(a) * A * 1.02, H + 3.7 * Math.sin(a) - 0.4, z + 0.12 * Math.sin(i * 2.2)] }), () => 0.17, WICKER, { round: far ? 4 : 7, bits: far ? 1 : 2, kind: 'husk' })
+  const plait = (h: number, r: number, turns: number, reach: number): void => { for (const k of [0, 1, 2]) rod((v) => { const a = v * Math.PI * 2, t = a * turns + (k / 3) * Math.PI * 2, p = weave(a, h, reach * Math.cos(t)); return [p[0], p[1] + reach * 0.8 * Math.sin(t), p[2]] }, () => r, mix3(WICKER, PALE, 0.35 * k), [84, 52, 20][near]!, [5, 4, 3][near]!) }
+  plait(1.03, 0.115, 13, 0.12)
+  if (near < 2) plait(0.02, 0.1, 11, 0.09)
+  for (const k of near === 2 ? [0] : [0, 1, 2]) rod((v) => {
+    const a = v * Math.PI, t = v * 21 + (k / 3) * Math.PI * 2, off = (near === 2 ? 0 : 0.12) * Math.min(1, 9 * Math.min(v, 1 - v) + 0.3)
+    return [Math.cos(a) * (BOX.a * 1.01 + off * Math.cos(t)), BOX.high - 0.5 + (3.75 + off * Math.cos(t)) * Math.sin(a) ** 0.86, off * Math.sin(t)]
+  }, (v) => (near === 2 ? 0.22 : 0.125) * (1 - 0.1 * Math.sin(v * 3.14)), mix3(WICKER, PALE, 0.35 * k), [64, 26, 10][near]!, [7, 5, 4][near]!)
 }
-/** What lies in it: strawberries, carrots, a head of salad. */
-function lunch(s: Sink, near: 0 | 1 | 2): void {
+/** What lies in it: strawberries, carrots, a head of salad. All of it lies over its rim or within, and nothing goes through the wicker: a leaf had been a strip of green card across it (two art directors, 2027-01-01). */
+export function lunch(s: Sink, near: 0 | 1 | 2): void {
   const some = (draw: (t: Sink) => void, at: V3, yaw: number, nod: number, roll: number, size = 1): void => { const t = new (s.constructor as new () => Sink)(); draw(t); lay(s, t, at, yaw, nod, roll, size) }
-  some((t) => lettuce(t, near === 0 ? 1 : 2, { seed: 7 }), [-1.35, 2, 0.1], 0.4, 0.1, 0.25, 0.86)
-  for (let i = 0; i < (near === 2 ? 9 : 19); i++) { const a = i * 2.4, q = 0.36 * Math.sqrt(i + 0.4), r = 0.42 + 0.1 * dice(i); some((t) => berry(t, near === 0 && i < 6 ? 0 : near === 0 ? 1 : 2, r, i + 60, dice(i * 3) < 0.15 ? 0.8 : 1), [1.35 + Math.cos(a) * q, 2.95 - q * q * 0.12 + 0.1 * dice(i), Math.sin(a) * q * 1.15], i * 2.1, 1.1 + 1.4 * dice(i + 9), 1.2 * (dice(i + 4) - 0.5)) }
-  for (let i = 0; i < 3; i++) some((t) => carrot(t, near === 0 ? 1 : 2, i + 21), [0.15 + i * 0.12, 3 + 0.25 * i, 1.6 - i * 0.6], Math.PI / 2 + 0.25 * (i - 1), -1.25, 0.1 * i, 0.8)
+  some((t) => lettuce(t, near, { seed: 7 }), [-1.15, 3.04, 0], 0.4, 0, 0.03, 0.74)
+  for (let i = 0; i < (near === 2 ? 9 : 19); i++) { const a = i * 2.4, q = 0.3 * Math.sqrt(i + 0.4), r = 0.42 + 0.1 * dice(i); some((t) => berry(t, near === 0 && i < 6 ? 0 : near === 0 ? 1 : 2, r, i + 60, dice(i * 3) < 0.15 ? 0.8 : 1), [1.2 + Math.cos(a) * q, 3.05 - q * q * 0.12 + 0.1 * dice(i), Math.sin(a) * q * 1.1], i * 2.1, 1.1 + 1.4 * dice(i + 9), 1.2 * (dice(i + 4) - 0.5)) }
+  for (let i = 0; i < 3; i++) some((t) => carrot(t, near, i + 21), [0.05 + i * 0.12, 3.5 + 0.2 * i, 0.75 - i * 0.5], Math.PI / 2 + 0.16 * (i - 1), -0.8, 0.1 * i, 0.74)
 }
-const BASKET: Prop = { id: 'garden.basket', floor: 'wood', plain: 32, between: { upto: 80, draw: (s) => { basket(s, true); lunch(s, 1) } }, seen: 320, draw: (s) => { basket(s, false); lunch(s, 0) }, far: (s) => { basket(s, true); lunch(s, 2) }, solid: (s) => sheet(s, (u, v) => { const a = u * Math.PI; return [Math.cos(a) * 3.2, v * 3, Math.sin(a) * 2.4] }, { kind: 'tin', net: [12, 1], round: true, c: WICKER }) }
+const BASKET: Prop = { id: 'garden.basket', floor: 'wood', plain: 13, between: { upto: 55, draw: (s) => { basket(s, 1); lunch(s, 1) } }, seen: 320, draw: (s) => { basket(s, 0); lunch(s, 0) }, far: (s) => { basket(s, 2); lunch(s, 2) }, solid: (s) => sheet(s, (u, v) => { const a = u * Math.PI; return [Math.cos(a) * 3.2, v * 3, Math.sin(a) * 2.4] }, { kind: 'tin', net: [12, 1], round: true, c: WICKER }) }
 
 /** A ball of twine, with its end lying about. */
 function twine(s: Sink): void {
