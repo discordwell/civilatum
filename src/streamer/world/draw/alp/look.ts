@@ -150,8 +150,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   int ta=int(A.x+.5), tb=int(A.z+.5), lies=int(B.x+.5);
   bool end_=on.z<0., side_=on.z>0.&&on.w>0., tube_=on.w<0.;
   vec2 size=abs(on.zw);
-  // A shingle that somebody has laid down by itself; what is larger is a roof of them.
-  bool one_=MAY_TIMBER&&k==A_SHINGLE&&(end_||on.z>0.&&size.x<6.8);
+  // A shingle that somebody has laid down by itself; what is larger both ways is a roof of them. (A long one on the hen house had three rows of them across it.)
+  bool one_=MAY_TIMBER&&k==A_SHINGLE&&(end_||on.z>0.&&(size.x<6.8||side_&&size.y<4.2));
   if(one_) lies=0;
   // No tree is as thick as a gable: such a face is timbers one over the other, and so is any side that is too wide for one.
   if(MAY_TIMBER&&end_&&k<=A_BOARD&&max(size.x,size.y)>8.) end_=false;
@@ -325,8 +325,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   vec4 f=vec4(.5);
   if(near_>0.||tb==T_MOSS) f=mix(vec4(.5),alps(tb,q*1.03+stretch.yx,qx,qy,A.w),near_);
   slope+=leans(f,tb)*B.z*.8;
-  // The dark wood of each year is hard: the rain leaves it standing, high on its outer side. No two years are as wide, or as dark.
-  float year_=fract(years_), seen_=years_>0.?(1.-smoothstep(.3,.8,fwidth(years_)))*(1.-smoothstep(28.,46.,far))*smoothstep(.95,1.15,eye_)*(.62+.38*sin(floor(years_)*2.4+id.y*6.3))*(.55+.9*t.a):0.;
+  // The dark wood of each year is hard: the rain leaves it standing, high on its outer side. No two years are as wide, or as dark; and where one lies flat under the face, a hand wide, it is no more than a cloud.
+  float year_=fract(years_), seen_=years_>0.?(1.-smoothstep(.3,.8,fwidth(years_)))*(1.-smoothstep(28.,46.,far))*smoothstep(.95,1.15,eye_)*(.62+.38*sin(floor(years_)*2.4+id.y*6.3))*(.55+.9*t.a)*mix(.35,1.,smoothstep(.02,.4,abs(sides_))):0.;
   slope.y+=sides_*seen_*(.1*smoothstep(.2,.4,year_)*(1.-smoothstep(.75,.88,year_))-.42*smoothstep(.87,.95,year_));
   bool stone_=MAY_STONE&&(k==A_ROCK||k==A_WALL||k==A_FLAG);
   if(two>0.&&!(k==A_WOOL)){
