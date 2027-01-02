@@ -78,9 +78,10 @@ void main(){
   else if(C.w<2.5){
     light=c*(glow*(lit*.7+.16*L.x+1.5*L.x*pow(against,4.)*(1.-.6*body))+shade*.72);
     // Crystals in it turn their faces to the sun, each for a moment.
-    vec2 i=floor(q*A.y*30.);
+    // (Round, and smaller than their places: as squares they were confetti.)
+    vec2 i=floor(q*A.y*30.), o_=q*A.y*30.-i-.5;
     float h=fract(sin(dot(i,vec2(12.99,78.23))+A.w*91.)*43758.5453);
-    light+=glow*L.x*step(.955,h)*pow(.5+.5*sin(L.y*26.+h*900.),6.)*9.;
+    light+=glow*L.x*step(.955,h)*(1.-smoothstep(.08,.34,length(o_)))*pow(.5+.5*sin(L.y*26.+h*900.),6.)*9.;
   }
   else light=c*(glow*L.x*(.6+1.2*against*against)+shade*.6);
   color=vec4(packed(light),min(a,.96));

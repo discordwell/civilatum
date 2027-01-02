@@ -109,7 +109,7 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
   if(icy_<1.){
     float open_=smoothstep(.1,.6,n.y)*(1.-icy_), near_=1.-smoothstep(40.,110.,far), close_=1.-smoothstep(8.,24.,far);
     // The sun has eaten it, hollow beside hollow, each a third as wide as his wheel, sharp where two of them meet. There lies the dust, and in lines where the snow went down for a week.
-    cellsAt(p*vec3(1.05,.75,1.05)+.85*waves_(p*.5),p.yzx*4.3+.5*waves_(p*1.7),(mid-.5)*9.+vec3(p.x*.8+p.z*.6,p.y*.8+p.x*.36-p.z*.48,p.z*.6+p.y*.6-p.x*.48)*21.,close_>0.?3:near_>0.?2:1,far<9e3?8:1);
+    cellsAt(p*vec3(1.05,.75,1.05)+.85*waves_(p*.5),p.yzx*4.3+.5*waves_(p*1.7),(mid-.5)*2.+vec3(p.x*.8+p.z*.6,p.y*.8+p.x*.36-p.z*.48,p.z*.6+p.y*.6-p.x*.48)*21.,close_>0.?3:near_>0.?2:1,far<9e3?8:1);
     vec4 cup=cells_[0], crumb=cells_[1], grain=cells_[2];
     vec3 who=whose_[0], lump_=whose_[1], turn=whose_[2];
     // The wind of the winter has left ripples in it, steep on the one side, in fields; and somebody's sledge its two runners, and a hare its feet, weeks ago: all of it has sunk in and gone round.
