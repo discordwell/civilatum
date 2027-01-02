@@ -99,10 +99,19 @@ const ribs = (p: V3): number => {
 
 // ---- legs
 
-const claw = (o: V3, yaw: number, k: number, size = 1): L[] => [-1, 1].map((c) => {
-  const f = turned(o, yaw), p = add(add(o, f.z, c * 0.52 * size), f.x, 0.55 * size)
-  return { at: [p[0], p[1], p[2]], r: [1.2 * size, 0.72 * size, 0.5 * size], turn: [yaw + 0.09 * c, 0, -0.16], soft: 0.03 } as L
-}).concat({ at: [o[0], -0.62, o[2]], r: [6, 0.68, 6], box: 0.05, cut: true, soft: 0.06 } as L).map((l, i) => (i < 2 ? l : { ...l, turn: [k * 0] as const }))
+/**
+ * Two claws, each turned on the lathe and then pulled into its shape: flat towards the other, with a gap one can see through, longest at the toe, and its wall leans back as it goes up to the hair. It grows a ring a month, all of them level with that; its edge is worn pale.
+ * (As two lumps side by side nobody knew what lay there: an art director, 2027-01-02.)
+ */
+const CLAW = { long: 1.02, high: 1.3, wide: 0.66, leans: 0.62 } as const
+const claws = (o: V3, yaw: number): S[] => [-1, 1].map((c): S => {
+  const f = turned([o[0], 0, o[2]], yaw + 0.07 * c)
+  return {
+    stuff: 'hoof', paint: ['tip', 'horn'], bone: 'body', seam: () => 12, worn: ([, y]) => 0.08 + 0.1 * smooth((y - 0.7) / 0.3) + 0.3 * smooth((0.16 - y) / 0.12),
+    lathe: { at: [0, 0, 0], axis: [0, 1, 0], sides: 18, rows: [[-0.04, 0.96], [0.05, 1.02], [0.24, 0.97], [0.46, 0.9], [0.7, 0.83], [0.88, 0.77], [0.98, 0.66], [1.03, 0.4], [1.05, 0.001]] },
+    warp: ([x, y, z]) => atIn(f, [(x > 0 ? 1.28 * x : 0.82 * x) * CLAW.long + (0.3 - y) * CLAW.leans, y * CLAW.high, c * 0.3 + (z * c > 0 ? z * (1 - 0.3 * Math.max(x, 0) ** 2) : 0.3 * z) * CLAW.wide]),
+  }
+})
 /** One leg as it lies: a chain of what is thick here and thin there. */
 const chain = (points: readonly (readonly [p: V3, r: number])[]): L[] => points.slice(1).map(([p, r], i) => ({ at: points[i]![0], to: p, r: points[i]![1], thin: r, soft: 0.5 }))
 const LEGS = {
@@ -130,7 +139,7 @@ const leg = (points: readonly (readonly [V3, number])[], yaw: number): S[] => [
       dense: (p) => p[1] < 0.3 || body.at(...p) < -0.2 ? 0 : 1,
     },
   },
-  { stuff: 'hoof', paint: ['tip', 'horn'], bone: 'body', cell: 0.32, soft: 0.03, up: [Math.cos(yaw), 0.2, -Math.sin(yaw)], worn: (p) => 0.55 * clamp((p[1] - 0.9) / 0.6), lumps: claw(add(points[4]![0], [Math.cos(yaw) * 0.75, -0.35, -Math.sin(yaw) * 0.75]), yaw, 1) },
+  ...claws(add(points[4]![0], [Math.cos(yaw) * 0.75, 0, -Math.sin(yaw) * 0.75]), yaw),
 ]
 
 // ---- the head
