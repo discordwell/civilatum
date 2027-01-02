@@ -17,7 +17,7 @@ export function sunStalk(s: Sink, near: 0 | 1 | 2, seed: number, high: number): 
     const u = 0.16 + 0.76 * (i / N) + 0.02 * dice(seed + i), a = i * 2.2 + seed, o = way(u), big = 1.15 - 0.55 * u, out = 1.7 * big, own = seed * 9 + i, c = mix3(GREEN, [0.42, 0.56, 0.2], 0.6 * dice(own)), sway = 0.5 * u ** 3 + 0.12
     const end: V3 = [o[0] + Math.cos(a) * out, o[1] + 0.7 * big, o[2] + Math.sin(a) * out]
     stalk(s, [o, [o[0] + Math.cos(a) * out * 0.5, o[1] + 0.5 * big, o[2] + Math.sin(a) * out * 0.5], end], () => 0.11 * big, STEM, { round: near ? 3 : 6, bits: near ? 1 : 2, sway })
-    leaf(s, { kind: 'broad', at: end, turn: a, long: 4.2 * big, wide: 1.75 * big, up: 12, over: -62 - 20 * dice(own + 1), bow: 0.8, shape: heartShaped, tip: 0, cup: 0.12, frill: 0.16, many: 5, roll: 0.3 * (dice(own + 2) - 0.5), net: near === 2 ? [2, 3] : near ? [4, 5] : [9, 14], seed: own, sway: 0.3, c: (_, v) => { const e = 0.88 + 0.16 * v; return [c[0] * e, c[1] * e, c[2] * e] } })
+    leaf(s, { kind: 'broad', at: end, turn: a, long: 4.2 * big, wide: 1.75 * big, up: 12, over: -62 - 20 * dice(own + 1), bow: 0.8, shape: heartShaped, tip: 0, cup: 0.12, frill: 0.16, many: 5, roll: 0.3 * (dice(own + 2) - 0.5), net: near === 2 ? [2, 4] : near ? [6, 10] : [9, 18], seed: own, sway: 0.3, c: (_, v) => { const e = 0.88 + 0.16 * v; return [c[0] * e, c[1] * e, c[2] * e] } })
   }
 }
 /** The head: the middle of its face is the origin, and it looks along +x. Six and a half metres across. */

@@ -1,9 +1,10 @@
 import { add, atIn, dot, len, mix3, mul, sub, unit } from '../../deadwatch/ending/mesh'
-import { clamp, ease, mix } from '../../roll/math'
+import { clamp, ease, mix, wrap } from '../../roll/math'
 import { bodyOf } from '../../roll/mouse'
 import { toward, type Pose } from '../../roll/pose'
 import type { Frame, Sink, State, V3 } from '../types'
 import { headOn, relative } from './frame'
+import { slowly } from './springs'
 
 // His arms on top of the cheese: how they are held out, how they come after him, and that they never lie before his face.
 
@@ -32,6 +33,22 @@ export function holds(p: Pose, u: number, eye: number, { left, right, far = 1.05
     return add(shoulder(d), [-Math.sin(k) * Math.cos(e) * long, Math.sin(e) * long, d * Math.cos(k) * Math.cos(e) * long])
   }
   toward(p, u, { hands: [hand(-1), hand(1)] })
+}
+
+/** On the alp: so many radians at the least lie between an arm and the line from whoever looks; so much of a turn his shoulders have for it in a tick; and before they go round by the other way the eye has to be so far past that line. */
+const SHOWS = { off: 0.95, turns: 0.07, past: 0.2 } as const
+const goesBy = new WeakMap<Sink, number>()
+/** An arm that points at whoever looks is a paw without an arm, and the one behind him is none at all: from the side one saw a ball with a head (two art directors, 2027-01-01). So both go round together as on one stick, the near one back and the far one ahead or the other way
+ * about, until each comes out on its own side of him. `eye`: whoever looks, round from where he goes. What he holds before him or behind him stays there. */
+export function shows(out: Sink, s: State, p: Pose, eye: number): void {
+  // How far that stick is from the line of sight, either end of it.
+  const off = wrap(2 * (eye - p.yaw + Math.PI / 2)) / 2, was = goesBy.get(out) ?? 0, way = Math.abs(off) < SHOWS.past && was ? was : Math.sign(off) || 1
+  goesBy.set(out, way)
+  const turn = slowly(out, s, 'shows', way * Math.max(0, SHOWS.off - way * off), SHOWS.turns)
+  p.hands = [0, 1].map((i) => {
+    const from = shoulder(i * 2 - 1), [x, y, z] = sub(p.hands[i]!, from), a = turn * Math.min(1, (Math.abs(z) / (Math.hypot(x, z) || 1)) ** 2), [c, n] = [Math.cos(a), Math.sin(a)]
+    return add(from, [x * c - z * n, y, z * c + x * n])
+  }) as [V3, V3]
 }
 
 interface Swing { tick: number; map: string; x: [V3, V3]; v: [V3, V3] }

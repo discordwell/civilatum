@@ -4,7 +4,7 @@ import { ALP } from '../../stuff'
 import { storey } from './beans'
 import { crownOf, sunHead, sunStalk } from './flowers'
 import { carrot, onion, strawberry } from './fruit'
-import { AHEAD, BEDS, besideRun, ground, level, on, put, RIGHT, LEFT } from './lay'
+import { AHEAD, BEDS, besideRun, ground, level, on, put, RIGHT, LEFT, LUNCH } from './lay'
 import { cabbage, gourd, lettuce, parasol, stalk, trumpet, type Salad } from './leaves'
 
 // What stands in the beds, and where: sown by somebody with a string and a good eye, and since then it has grown as it liked.
@@ -19,9 +19,9 @@ const heads = (seed: number, more: Omit<Salad, 'seed'> = {}): Prop => plant(`let
 const SALAD = [heads(1), heads(2, { red: 0.95 }), heads(3), heads(4, { red: 0.4 }), heads(5, { open: 0.8 })]
 const CABBAGE = several(3, (i) => plant(`cabbage ${i}`, (s, near) => cabbage(s, near, i + 1), 20, 60))
 // (Red on every pole had been confetti from the path: every second storey blooms, and with one stalk.)
-const STOREY = several(8, (i) => plant(`beans ${i}`, (s, near) => storey(s, near, i + 1, i === 7 ? { many: 3, r: 0.26 } : { many: 9 + (i % 3), blooms: i % 2, pods: i % 2 ? 2 : i % 3 ? 0 : 1, r: 0.26 }), 15, 42, 380))
+const STOREY = several(8, (i) => plant(`beans ${i}`, (s, near) => storey(s, near, i + 1, i === 7 ? { many: 3, r: 0.26 } : { many: 9 + (i % 3), blooms: i % 2, pods: i % 2 ? 2 : i % 3 ? 0 : 1, r: 0.26 }), 12, 42, 380))
 /** Where somebody picks: leaves on one side only. */
-const PICKED = several(3, (i) => plant(`picked ${i}`, (s, near) => storey(s, near, i + 31, { many: 7, open: 2.3, blooms: i ? 0 : 1, r: 0.26 }), 15, 42, 380))
+const PICKED = several(3, (i) => plant(`picked ${i}`, (s, near) => storey(s, near, i + 31, { many: 7, open: 2.3, blooms: i ? 0 : 1, r: 0.26 }), 12, 42, 380))
 const BERRIES = several(4, (i) => plant(`strawberry ${i}`, (s, near) => strawberry(s, near, i + 1, 3 + (i % 3)), 13, 38))
 const CARROT = several(4, (i) => plant(`carrot ${i}`, (s, near) => carrot(s, near, i + 1), 13, 36))
 const ONION = several(4, (i) => plant(`onion ${i}`, (s, near) => onion(s, near, i + 1, 12.5 + 1.4 * i, [1, 0.3, 0.92, 0.7][i]), 15, 46))
@@ -53,6 +53,8 @@ function salad(site: Site): void {
     const s = -43 + i * 5 + (row % 2) * 1.6 + (site.dice() - 0.5) * 0.6, t = side * (8.7 + row * 5.1 + (site.dice() - 0.5) * 0.5), [x, , z] = put(s, t)
     // Not in the furrow, and not where the pumpkin has laid its leaf.
     if (besideRun(s, t) < 4.2 || Math.hypot(s + 31.6, t - 6.9) < 4) continue
+    // Nor where the basket stands: it had grown into that. (Its dice are thrown all the same, and all others stay where they are.)
+    if (Math.hypot(s - LUNCH.s, t - LUNCH.t) < 4) { for (let k = 0; k < 4; k++) site.dice(); continue }
     site.put(SALAD[(row * 2 + i + (side > 0 ? 0 : 1)) % SALAD.length]!, x, z, { y: ground(s, t) - 0.12, abs: true, yaw: site.dice() * 6.28, size: 0.92 + 0.2 * site.dice(), tilt: [(site.dice() - 0.5) * 0.12, (site.dice() - 0.5) * 0.12] })
     SOFT.push({ at: [x, ground(s, t) + 1.7, z], low: ground(s, t) + 1 })
   }

@@ -329,22 +329,22 @@ const PAINTED: Record<Tile, string> = {
   return vec3(h,dome_>.05?.82+.17*st.z:clamp(tone,.04,.78),-1.);`,
 
   pebbles: `
-  // Each an egg of its own, turned as it came to lie; the higher one covers the lower. Small ones first, large ones over them.
+  // Each an egg of its own, turned as it came to lie; the higher one covers the lower. Grit first, then pebbles, and a few large ones over them, with sand between: of one size and side by side they had been the scales of a fish (an art director, 2027-01-01).
   float h=0., who=0.;
-  for(int k=0;k<2;k++){
-    ivec2 n=ivec2(k==0?22:9);
+  for(int k=0;k<3;k++){
+    ivec2 n=ivec2(k==0?25:k==1?13:6);
     vec2 q=p*vec2(n), f=fract(q);
     ivec2 c=ivec2(floor(q));
     for(int j=-1;j<2;j++) for(int i=-1;i<2;i++){
       vec3 r=rnd(c+ivec2(i,j),n,14+k), s=rnd(c+ivec2(i,j),n,24+k);
-      if(k==1&&s.z<.26) continue;
+      if(s.z<(k==0?.2:k==1?.5:.58)) continue;
       vec2 o=f-vec2(i,j)-.5-.7*(r.xy-.5);
-      float a=r.z*6.283185, big=k==0?mix(.5,.74,s.x):mix(.42,.7,s.x);
+      float a=r.z*6.283185, big=k==0?mix(.4,.7,s.x):mix(.26,.66,s.x);
       o=vec2(cos(a)*o.x+sin(a)*o.y,cos(a)*o.y-sin(a)*o.x);
       // Not quite an egg either.
       o*=1.+.1*sin(atan(o.y,o.x)*3.+s.y*6.)/1.;
       float d=length(o*vec2(1.,1.2+.55*s.y))/big;
-      float up=(k==0?.055:.135)*(.55+.45*s.z)*pow(max(1.-pow(d,2.4),0.),.55)+(k==1?.012:0.);
+      float up=(k==0?.045:k==1?.085:.135)*(.55+.45*s.z)*(.6+.4*s.x)*pow(max(1.-pow(d,2.4),0.),.55)+(k>0?.012:0.);
       if(d<1.&&up>h){ h=up; who=fract(s.x*7.3+r.z*3.1+float(k)*.37); }
     }
   }

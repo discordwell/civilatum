@@ -15,7 +15,7 @@ import { leads, restOf } from '../ride/regard'
 import { ringSeen } from '../ride/water'
 import type { Frame, Shot, Sink, State, V3, Wheel, World } from '../types'
 import { over } from './act'
-import { clears, holds, onRind, seen, trails } from './arms'
+import { clears, holds, onRind, seen, shows, trails } from './arms'
 import { balances, LOW, saved, slipped, topples } from './balance'
 import { boarded, welcomes } from './boards'
 import { posed } from './worn'
@@ -26,6 +26,7 @@ import { bored, hums, recovers, shakesEars, type Idles } from './bored'
 import { FACES } from './faces'
 import { bearing, ground, part, relative, scale, size } from './frame'
 import { age, lands, leaps } from './leaps'
+import { inward } from './ledge'
 import { levels } from './level'
 import { eases, thinks, tips } from './mind'
 import { mouse } from './mouse'
@@ -34,7 +35,7 @@ import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
 import { gives, groundIn, highSeen, turnSeen } from './rolls'
 import { snowOn, standsIn } from './snowed'
-import { needs, overGap, reaches } from './over'
+import { needs, overGap, props, reaches, turnsOut } from './over'
 import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
@@ -211,6 +212,10 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   // With snow on it he stands on that and it rolls on that, as thick as it is there (and pressed in by a fiftieth under his weight); and where it has packed the gap shut there is none to sink into or to hop over.
   const all = r.radius, coat = snowOn(s), on = coat && standsIn(coat, r, all - (r.snow ?? 0), leanOf(r))
   if (on) r = { ...r, radius: on.soles, whole: r.whole || on.shut }
+  if (w.map.level) {
+    const aside = slowly(m, s, 'ledge', s.rail || r.wet ? 0 : inward(w, r), 0.03)
+    if (aside) r = { ...r, at: [r.at[0] + Math.sin(r.yaw) * aside, r.at[1], r.at[2] + Math.cos(r.yaw) * aside] }
+  }
   const road = ground(r.at, r.yaw, r.up)
   // Out of trouble it snaps upright (ride/body.ts).
   const tilt = leanOf(r)
@@ -256,14 +261,20 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   posed(p, s)
   turnsSlowly(m, s, p)
   levels(p, upright, foot)
-  const his = scale(foot, size * grown(s))
+  if (level && !r.air && !steps) turnsOut(p)
+  const mine = size * grown(s), paw = level && !r.wet && !r.ring && !s.gifts?.in && !s.act && !planted ? props(r, mine, (r.radius / mine) * (1 - Math.cos(dipsAt(r.turn) * 0.68)), eye) : null
+  // (For it he bends down a little further, from the hips.)
+  if (paw) p.roll -= 0.22 * paw.much
+  const his = scale(foot, mine)
   if (planted) p.hands = [0, 1].map((i) => mix3(p.hands[i]!, relative(bodyOf(his, p), atIn(his, planted.paws[i]!)), planted.u)) as Pose['hands']
   // First where they should be, then on their way there: neither lies before his face.
   const acts = !!s.act && !over(s.act, s.tick), free = !acts && !planted
+  if (free && level) shows(m, s, p, eye)
   if (free) clears(p, his, shot.at)
   const goal = p.hands
   trails(m, s, his, p, acts ? 0 : 1 - (planted?.u ?? 0))
   if (free) clears(p, his, shot.at, goal)
+  if (paw) p.hands[paw.paw] = mix3(p.hands[paw.paw], relative(bodyOf(his, p), atIn(his, paw.at)), paw.much)
   seen(m, his, p)
   if (s.lead) {
     // Round by the shorter way.

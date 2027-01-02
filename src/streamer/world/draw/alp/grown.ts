@@ -19,7 +19,7 @@ const HOW: Readonly<Record<Kind, readonly [thin: number, wax: number, wet: numbe
   lettuce: [1, 0.3, 0.5, 0], cabbage: [0.4, 0.22, 0.42, 0], pumpkin: [0.85, 0.06, 0.14, 0.9], bean: [0.95, 0.1, 0.16, 0.2], jagged: [0.75, 0.16, 0.3, 0.5], broad: [0.8, 0.06, 0.12, 0.8], feather: [0.9, 0.1, 0.2, 0.2], blade: [0.8, 0.14, 0.14, 0.1],
   petal: [0.95, 0.1, 0.1, 0], blossom: [0.9, 0.14, 0.05, 0.1], trumpet: [0.95, 0.12, 0.2, 0.3],
   stalk: [0.3, 0.1, 0.12, 1], berry: [0.35, 1, 0.34, 0], gourd: [0.06, 0.5, 0.2, 0], root: [0.12, 0.3, 0.2, 0], heart: [0, 0.03, 0, 0.3], pod: [0.6, 0.2, 0.12, 0.5], drop: [1, 1, 0, 0], husk: [0.5, 0.5, 0.05, 0.1], earth: [0, 0.03, 0, 0],
-  felt: [0.12, 0.02, 0, 1], sacking: [0.25, 0.03, 0, 0.7], plume: [0.1, 0.42, 0, 0.35], tin: [0, 1, 0.3, 0],
+  felt: [0.12, 0.02, 0, 1], sacking: [0.25, 0.03, 0, 0.7], plume: [0.1, 0.42, 0, 0.35], tin: [0, 1, 0.3, 0], vane: [0.8, 0.05, 0, 0.5], bur: [0.85, 0.08, 0.06, 0.5],
 }
 const table = (of: (k: Kind) => readonly number[], wide: number): string => `vec${wide}[${names.length}](${names.map((k) => `vec${wide}(${of(k).map((v) => v.toFixed(3)).join()})`).join()})`
 
@@ -100,7 +100,7 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
     vein=max(rib,k.x*.8);
     float net=thread(b.g,.075)*.5+thread(d_.r,.09)*.3*fine_;
     vec3 h1=hilly(q/1.5+own_*5.1,vec3(1.,0.,0.)), h2=hilly(q/.53+own_,vec3(0.,1.,0.));
-    tilt=(.05*k.zw/large+h1.xy/1.5*.2+h2.xy/.53*.05*fine_)*lift;
+    tilt=(.05*k.zw/large+h1.xy/1.5*.11+h2.xy/.53*.03*fine_)*lift;
     c=mix(c,vec3(.8,.86,.6),vein*(.62-.3*uv.y));
     c=mix(c,c*vec3(1.2,1.16,.9),net*.55*near_);
     c*=.9+.22*a.r;
@@ -111,16 +111,19 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
     vein=max(rib,k.x*.85);
     float net=thread(b.g,.085)+.6*thread(d_.g,.1)*fine_;
     vec3 h1=hilly(q/1.9+own_*5.1,vec3(0.,1.,0.));
-    tilt=(.11*k.zw/large+h1.xy/1.9*.16)*lift;
-    c=mix(c,vec3(.72,.79,.68),vein*.78);
-    c=mix(c,vec3(.62,.72,.6),min(net,1.)*.24*near_);
+    // (Its skin is as smooth as wax between the veins: with more in it than this it had been marble, and crumpled.)
+    tilt=(.09*k.zw/large+h1.xy/1.9*.055)*lift;
+    c=mix(c,vec3(.72,.79,.58),vein*.8);
+    c=mix(c,vec3(.62,.72,.6),min(net,1.)*.17*near_);
     // Its bloom of wax: pale, rubbed off here and there.
     float bloom_=smoothstep(.28,.62,a.r*.7+b.b*.3);
-    c=mix(c*.86,mix(c,vec3(.6,.7,.72),.24),bloom_);
+    c=mix(c*.92,mix(c,vec3(.6,.7,.72),.18),bloom_);
     wax*=1.4-.9*bloom_;
     thin*=1.-.6*vein;
-  }else if(kind==PUMPKIN_){
-    float r; vec4 k=fingered(vec2(uv.x,uv.y*2.-.62)+vec2((b.r-.5)*.05,(b.g-.5)*.05),7.,2.35,.045,r);
+  }else if(kind==PUMPKIN_||kind==BUR_){
+    // Of both the veins run out from where the stalk is, like the fingers of a hand: of butterbur nearly all the way round.
+    bool bur_=kind==BUR_;
+    float r; vec4 k=fingered(vec2(uv.x,uv.y*2.-(bur_?1.:.62))+vec2((b.r-.5)*.05,(b.g-.5)*.05),7.,bur_?2.83:2.35,.045,r);
     vein=k.x;
     float net=thread(b.b,.07)*.6+thread(d_.r,.08)*.4*fine_;
     vec3 h1=hilly(q/1.9+own_*5.1,vec3(0.,0.,1.));
@@ -128,7 +131,8 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
     c=mix(c,vec3(.6,.7,.38),vein*.8);
     c=mix(c,c*1.2,net*.4*near_);
     // White flecks where the veins fork, as they all have.
-    c=mix(c,vec3(.62,.68,.52),smoothstep(.6,.72,a.b)*smoothstep(.45,.6,b.r)*.22*(1.-vein));
+    if(!bur_) c=mix(c,vec3(.62,.68,.52),smoothstep(.6,.72,a.b)*smoothstep(.45,.6,b.r)*.22*(1.-vein));
+    else if(under_){ c=mix(c,vec3(bright(c))*vec3(1.,1.06,.84),.25)*1.06; wax*=.2; }
     c*=.88+.26*a.r;
     // Its edge has gone dry a little.
     c=mix(c,vec3(.55,.42,.2),smoothstep(.93,1.,r)*smoothstep(.5,.7,a.g)*.8);
@@ -237,7 +241,7 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
     float bit=step(.86,bits.w)*(1.-smoothstep(.012,.03+px*2.,abs(off_+.12*along_*along_)))*(1.-smoothstep(.16,.24,abs(along_)))*near_;
     c=mix(c,vec3(.6,.49,.3),bit*.8);
     float stone_=step(.9,bits.z)*(1.-smoothstep(.07,.085+px*2.,length(bo*vec2(1.,1.3))))*near_;
-    c=mix(c,vec3(.5,.47,.43)*(.8+.4*bits.x),stone_);
+    c=mix(c,mix(c,vec3(.44,.39,.33),.55)*(.8+.4*bits.x),stone_);
   }
   if(kind==FELT_){
     // An old coat: threads over and under each other, worn thin and pale where it is rubbed, with fluff on it.
@@ -262,6 +266,12 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
     c=mix(c,c*2.2+.015,shaft*.7);
     c+=vec3(.02,.05,.13)*pow(1.-max(dot(-way,n),0.),2.);
     tilt.y=.12*sin(s*6.2832)*(1.-smoothstep(.2,.6,w));
+  }else if(kind==VANE_){
+    // What a hen has lost: barbs side by side, each row of its net one of them, and lighter and darker ones among them.
+    float s=uv.y*44., w=fwidth(s), barbs=cos(s*6.2832)*(1.-smoothstep(.2,.6,w));
+    c*=1.+(.07*barbs+.1*(blotted(vec2(uv.y*5.3,uv.x*.12)+own_).g-.5))*near_;
+    tilt.y=.1*sin(s*6.2832)*(1.-smoothstep(.2,.6,w))*near_;
+    thin*=mix(.55,1.,smoothstep(.02,.2,abs(uv.x)));
   }else if(kind==TIN_){
     // Zinc that has stood in the rain for thirty years: flowers of crystal, white bloom, and rust that has begun at the seams.
     vec4 z0=rolled(floor(q*1.7+vec2(a.r,a.g)*2.4));
@@ -297,7 +307,8 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
   vec3 lit;
   if(drop_){
     // A drop as large as his head: the world stands in it on its head, and the sun comes to a point on its far side.
-    vec3 thru=mix(vec3(.1,.16,.06)*(glow*sun+shade),within*.8,smoothstep(-.2,.5,in_.y));
+    // (Through it one sees the leaf it lies on: of nothing but sky it was a blue pill by day and a black hole by night.)
+    vec3 thru=mix(mix(vec3(.1,.16,.06),l,.75)*(glow*sun+shade),within*.8,.42*smoothstep(-.2,.5,in_.y));
     float hot=pow(max(dot(-n,key),0.),6.);
     lit=thru*mix(1.,.62,pow(max(face,0.),2.))+glow*sun*hot*vec3(1.2,1.1,.8);
     lit=mix(lit,mirrors(up_.y,sky_,r,.05),.04+.9*pow(e,5.));

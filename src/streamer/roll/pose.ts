@@ -38,6 +38,8 @@ export interface Pose {
   /** How each foot holds on (world/hero/over.ts): how far its toes curl over an edge, and how much of him stands on it, 0 to 1. Left out where nobody asks. */
   curls?: [number, number]
   bears?: [number, number]
+  /** How far its toes are spread, 0 to 1. Left out where nobody asks. */
+  spreads?: [number, number]
   /** The face, each 0 to 1. */
   wide: number
   shut: number

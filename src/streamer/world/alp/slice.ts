@@ -43,7 +43,7 @@ const DRAWN: Readonly<Record<Want, readonly Stroke[]>> = {
 const WOOD: RGB = [0.8, 0.67, 0.47], RIM: RGB = [0.7, 0.54, 0.34], BARK: RGB = [0.26, 0.19, 0.14], BURNT: RGB = [0.115, 0.06, 0.035]
 /** `both`: it turns in the wind, and has the same on its back. */
 export function slice(sink: Sink, f: Frame, want: Want, r: number, both = false): void {
-  const thick = 0.16, n = 22, edge = (a: number): number => 1 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7), ring = (z: number, k: number, c?: RGB): Ring => ({ o: atIn(f, [0, 0, z * r]), x: f.x, z: f.y, rx: k * r, rz: k * r, c })
+  const thick = 0.16, n = 48, edge = (a: number): number => 1 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 7), ring = (z: number, k: number, c?: RGB): Ring => ({ o: atIn(f, [0, 0, z * r]), x: f.x, z: f.y, rx: k * r, rz: k * r, c })
   tube(sink, [ring(-thick, 0.94), ring(-thick * 0.6, 1), ring(thick * 0.6, 1), ring(thick, 0.94)], { c: BARK, stuff: ALP.bark, segs: n, wave: edge0(edge), caps: false })
   // The cut: a little darker towards the bark.
   for (const k of [1, -1]) for (let i = 0; i < n; i++) {
