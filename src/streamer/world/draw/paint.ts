@@ -1,7 +1,7 @@
 // Puts the world on a canvas: the shadows, the world from above, everything that stands and moves with him in the middle of it, and the passes that make a
 // picture of the light.
 import { add, dot, len, mul, sub, type Sink, type V3 } from '../../deadwatch/ending/mesh'
-import { FAMILIES, REST, WOODS } from './alp/families'
+import { FAMILIES, OTHERS, REST, WOODS } from './alp/families'
 import { worn } from './alp/worn'
 import { candlesOf, conesOf } from './cones'
 import { herdsOf } from './crowd'
@@ -312,7 +312,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     }
     /** Makes the program of a family ready, or the one for the rest: each draws copies, and what stands there once. */
     const own = families && ((family: number, tex: WebGLTexture | null): Pass => {
-      const p = family < REST ? families[family]! : set.copy
+      const p = family < REST && (family !== OTHERS || out('meadow')) ? families[family]! : set.copy
       begin(p)
       frames(tex, p)
       firm(family < REST)

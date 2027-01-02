@@ -268,7 +268,7 @@ float paned(float cover){
 #endif
 #if AS_ALP
 // The alp's own way through, for each of its programs with what that one needs and no more (alp/kin.ts).
-#if OF<5 && !defined(HERO)
+#if (OF<5 || ANY_OTHER) && !defined(HERO)
 ${MATTER}
 #ifdef LIVE
 ${ALPINE_LIVE}
@@ -276,7 +276,7 @@ ${ALPINE_LIVE}
 ${ALPINE}
 #endif
 #endif
-#if !OF
+#if ANY_OTHER
 ${HIGH}
 #endif
 #if !defined(HERO) && !defined(LIVE) && (!OF || OF==5)
@@ -288,7 +288,7 @@ ${WOODSTUFF}
 #endif
 #ifdef HERO
 ${HIS}
-#elif !OF
+#elif ANY_OTHER
 ${SHAFT}
 ${KITH}
 #elif OF<5
