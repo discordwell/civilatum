@@ -148,9 +148,11 @@ export interface Clear { now: Clearing; to: Clearing; v: Clearing; /** Which of 
 const FREE: Clearing = { turn: 0, rise: 0, near: 1 }
 export const unclouded = (): Clear => ({ now: { ...FREE }, to: FREE, v: { turn: 0, rise: 0, near: 0 }, next: 0, best: null, hid: 0, since: 0, holds: -1, until: -1, full: [], turn: 0, gone: 0, comes: 0, lost: 0, round: 0 })
 
+/** So much higher his head is on a cheese in a coat of snow, in metres: what one asked about was his wheel, and the beam that ran into his hat nobody saw (two art directors, 2027-01-02). */
+const coated = (s: State): number => (s.ride.kind === 'wheel' ? 2 * (s.ride.radius - 1) : 0)
 /** How much of the box round him is behind something, seen from `eye`, 0 to 1. His feet count for less: a kerb may stand before them. `by`: so far on he will be. */
 export function hides(s: State, see: Sight, eye: V3, by: V3, enough = 1): number {
-  const foot = s.ride.at, top = topOfAll(s), high = (top[1] - foot[1]) + BOX.over, x = foot[0] + by[0], y = foot[1] + by[1], z = foot[2] + by[2], far = Math.hypot(eye[0] - x, eye[2] - z) || 1, rx = (eye[2] - z) / far, rz = -(eye[0] - x) / far
+  const foot = s.ride.at, top = topOfAll(s), high = top[1] - foot[1] + coated(s) + BOX.over, x = foot[0] + by[0], y = foot[1] + by[1], z = foot[2] + by[2], far = Math.hypot(eye[0] - x, eye[2] - z) || 1, rx = (eye[2] - z) / far, rz = -(eye[0] - x) / far
   let [hid, all] = [0, 0]
   for (const [up, much] of [[0.72, 1], [0.97, 1], [0.44, 1], [0, 0.35]] as const) for (const side of [0, 1, -1]) {
     all += much
@@ -165,7 +167,7 @@ export function hides(s: State, see: Sight, eye: V3, by: V3, enough = 1): number
 const CIRCLE = { r: 1.5, at: 2.95, counts: 0.3 } as const, RING = [[1, 0.1], [-1, 0.1], [0.74, 0.7], [-0.74, 0.7], [0, 1]] as const
 /** How much of the circle round his head is behind something, 0 to 1, seen from `eye`; `by`: so far on he will be. */
 export function rounds(s: State, see: Sight, eye: V3, by: V3): number {
-  const x = s.ride.at[0] + by[0], y = s.ride.at[1] + by[1] + CIRCLE.at, z = s.ride.at[2] + by[2], far = Math.hypot(eye[0] - x, eye[2] - z) || 1, rx = (eye[2] - z) / far, rz = -(eye[0] - x) / far
+  const x = s.ride.at[0] + by[0], y = s.ride.at[1] + by[1] + CIRCLE.at + coated(s), z = s.ride.at[2] + by[2], far = Math.hypot(eye[0] - x, eye[2] - z) || 1, rx = (eye[2] - z) / far, rz = -(eye[0] - x) / far
   let hid = 0
   for (const [a, b] of RING) { const p: V3 = [x + rx * a * CIRCLE.r, y + b * CIRCLE.r, z + rz * a * CIRCLE.r], l = Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); if (see(eye, p) * l < l - BOX.room) hid++ }
   return hid / RING.length
@@ -179,7 +181,7 @@ export type Meets = (a: V3, b: V3) => number
 export const lined = (s: State, meets: Meets, eye: V3): boolean => touched(s, meets, eye) === 1
 /** The same as a number: 1 is such a line; less than that, something like it only comes up to his head from one side, and is at so much of it. */
 export function touched(s: State, meets: Meets, eye: V3): number {
-  const o: V3 = [s.ride.at[0], s.ride.at[1] + CIRCLE.at, s.ride.at[2]], d = sub(o, eye), l = Math.hypot(...d) || 1, flat = Math.hypot(d[0], d[2]) || 1, right: V3 = [-d[2] / flat, 0, d[0] / flat], up: V3 = [(-d[0] * d[1]) / flat / l, flat / l, (-d[2] * d[1]) / flat / l]
+  const o: V3 = [s.ride.at[0], s.ride.at[1] + CIRCLE.at + coated(s), s.ride.at[2]], d = sub(o, eye), l = Math.hypot(...d) || 1, flat = Math.hypot(d[0], d[2]) || 1, right: V3 = [-d[2] / flat, 0, d[0] / flat], up: V3 = [(-d[0] * d[1]) / flat / l, flat / l, (-d[2] * d[1]) / flat / l]
   const all = Array.from({ length: LINE.looks }, (_, i) => {
     const a = (i / LINE.looks) * Math.PI * 2, x = Math.cos(a) * LINE.r, y = Math.sin(a) * LINE.r, p = sub([o[0] + right[0] * x + up[0] * y, o[1] + up[1] * y, o[2] + right[2] * x + up[2] * y], eye), k = 1 + LINE.from / l, q = k + LINE.deep / l
     return LINE.from + meets([eye[0] + p[0] * k, eye[1] + p[1] * k, eye[2] + p[2] * k], [eye[0] + p[0] * q, eye[1] + p[1] * q, eye[2] + p[2] * q])
