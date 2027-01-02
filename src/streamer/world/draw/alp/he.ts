@@ -393,8 +393,8 @@ void main(){
       float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?mix(.12,.45,(1.-smoothstep(-.14,.08,rest_.y))*(1.-smoothstep(.42,.72,rest_.x))):.3)+.08, under_=smoothstep(.05,.55,fewer);
       Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
       c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream),detail.x);
-      // And in tufts, as the locks over it, where he is so small that one sees no single hair: small, or at night, he had been of smooth clay (a stranger, 2027-01-02). From near they would be a marbling.
-      float small_=smoothstep(.009,.016,px);
+      // And in tufts, as the locks over it, where he is so small that one sees no single hair: small, or at night, he had been of smooth clay (a stranger, 2027-01-02). From near they would be a marbling, and smaller still a tuft is but a few points, and he would be blotched.
+      float small_=smoothstep(.009,.016,px)*(1.-smoothstep(.02,.042,px));
       if(small_>0.&&(K==Face||K==Coat||K==Collar)){
         vec4 tuft_=tuft(rest_);
         float far_off=smoothstep(.015,.065,length(tuft_.xyz-d*dot(d,tuft_.xyz))), clear_=K==Face?smoothstep(.17,.4,length(rest_-vec3(.5,.004,rest_.z<0.?-.367:.367))):1.;
