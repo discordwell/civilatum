@@ -189,7 +189,8 @@ vec3 dulled(vec3 world_){
 }
 /** When all the light is on it: none of it goes blue, and then comes the hole. */
 vec3 finished_(vec3 lit){
-  float cold=moonlight*(1.-smoothstep(0.,3.1,lamps_));
+  // (By which way it looks and not by where it is: at the rim of a pool one side of it is gold and the other silver.)
+  float cold=moonlight*(1.-smoothstep(.2,.8,warm_));
   vec3 before=lit, inside=pocket;
   lit.b=min(lit.b,waxed?.55*lit.g+.014*lit.r:.64*lit.g);
   pocket.g=max(pocket.g,.4*pocket.r); pocket.b=min(pocket.b,mix(.3,.6,discNight.w)*pocket.g);
@@ -200,6 +201,8 @@ vec3 finished_(vec3 lit){
   silver+=vec3(.125,.14,.15)*sq(sat(.4+.47*up+.34*looks.y))*(1.-smoothstep(.08,.42,bright(before)));
   lit=mix(lit,waxed?before*vec3(1.15,.58,.83):silver,cold);
   pocket=mix(pocket,inside*.32+bright(inside)*vec3(.67,.72,.86),cold);
+  // In a pool the silver side steps back, as the grass does: it is the flame that one sees by there.
+  lit*=1.-.4*cold*colours_;
   return hollow_>0.?mix(lit,pocket,hollow_):lit;
 }
 /** Under his feet it is dark. */

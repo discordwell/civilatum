@@ -7,6 +7,7 @@ import { flameAt } from './hours'
 import { lit, told } from './now'
 import { rock } from './places/alp/forms'
 import { pathOver } from './places/rocks/plan'
+import { ROUND } from './ways'
 import { ALP } from './stuff'
 
 // Whoever lives here has set some lanterns down beside the way home, as large as they are: four metres high for a mouse. By day they stand there with a burnt wick, at dusk they burn low. When the great bell has rung they flare up one after the other, from the cableway down to the yard, and between them glow-worms: so he knows
@@ -76,25 +77,54 @@ const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: numb
   tube(sink, Array.from({ length: N + 1 }, (_, i): Ring => { const y = i / N, h = white(y + 0.5 / N), r = thick(y) * k * much; return { o: [o[0] + lick * y * y * 1.3 * k, o[1] + y * 0.88 * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.4 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c: [5 * h * much, 3.75 * h * h * much, 1.05 * h ** 4 * much] } }), { c: [5, 3.6, 1], stuff: ALP.glow, segs: far > 45 ? 6 : 12 })
 }
 
-/** Between them, low in the grass: each a point that comes and goes, no larger than a grain: a stranger had seen green hexagons as large as his head (2026-12-31). */
+/** A glow-worm: a point that comes and goes, no larger than a grain: a stranger had seen green hexagons as large as his head (2026-12-31). `own`: which one it is, for it has a beat of its own; `size`: how many times as large. */
+function worm(sink: Sink, s: State, w: World, shot: Shot, px: number, pz: number, much: number, own: number, size = 1): void {
+  const q = (n: number): number => dice(own + n), glows = much * Math.max(0, Math.sin(s.tick * (0.012 + q(3) * 0.01) + q(4) * 6.3)) ** 0.6, r = 0.02 + q(5) * 0.012
+  if (glows < 0.08) return
+  const y0 = heightAt(w.land, px, pz)
+  if (y0 !== y0) return
+  const o: V3 = [px, y0 + 0.25 + q(6) * 0.5, pz], to = sub(shot.at, o), far = Math.hypot(...to), c: RGB = [1.3 * glows, 3.2 * glows, 0.6 * glows]
+  // Right before the lens it would be a lamp.
+  if (far < 9) return
+  // A point of light, turned to whoever looks.
+  const z = unit(to), x = unit(cross([0, 1, 0], z)), y = cross(z, x), wide = Math.max(r, far * 0.0016) * size
+  sink.quad(add(o, x, -wide), add(o, y, -wide), add(o, x, wide), add(o, y, wide), z, c, ALP.glow)
+}
 const WORMS = 190
+/** Between the lanterns, low in the grass. */
 function worms(sink: Sink, s: State, all: readonly V3[], w: World, shot: Shot): void {
   const [x, , z] = s.ride.at
   all.forEach((a, i) => {
     const b = all[i + 1], much = burns(s, i)
     if (!b || much < 0.05 || Math.min(Math.hypot(a[0] - x, a[2] - z), Math.hypot(b[0] - x, b[2] - z)) > 110) return
     for (let k = 0; k < WORMS / all.length * 2; k++) {
-      const q = (n: number): number => dice(i * 97 + k * 7 + n), u = q(1), side = (q(2) - 0.5) * 9, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, px = a[0] + (b[0] - a[0]) * u + ((b[2] - a[2]) / l) * side, pz = a[2] + (b[2] - a[2]) * u - ((b[0] - a[0]) / l) * side
-      const glows = much * Math.max(0, Math.sin(s.tick * (0.012 + q(3) * 0.01) + q(4) * 6.3)) ** 0.6, r = 0.02 + q(5) * 0.012
-      if (glows < 0.08) continue
-      const o: V3 = [px, heightAt(w.land, px, pz) + 0.25 + q(6) * 0.5, pz], to = sub(shot.at, o), far = Math.hypot(...to), c: RGB = [1.3 * glows, 3.2 * glows, 0.6 * glows]
-      // Right before the lens it would be a lamp.
-      if (far < 9) continue
-      // A point of light, turned to whoever looks.
-      const z = unit(to), x = unit(cross([0, 1, 0], z)), y = cross(z, x), wide = Math.max(r, far * 0.0016)
-      sink.quad(add(o, x, -wide), add(o, y, -wide), add(o, x, wide), add(o, y, wide), z, c, ALP.glow)
+      const own = i * 97 + k * 7, u = dice(own + 1), side = (dice(own + 2) - 0.5) * 9, l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
+      worm(sink, s, w, shot, a[0] + (b[0] - a[0]) * u + ((b[2] - a[2]) / l) * side, a[2] + (b[2] - a[2]) * u - ((b[0] - a[0]) / l) * side, much, own)
     }
   })
+}
+/** And under the spruces, where the moon does not get to: there they sit along both edges of the round, where the moss begins, closer than anywhere, and that is how one sees where the way goes (the lead, 2027-01-02). */
+const DIM = { from: [-152, -171], to: [-262, -143], wide: 5.4, each: 2.6, seen: 120 } as const
+const edges: { x: number; z: number; own: number }[] = []
+function alongTheWood(): typeof edges {
+  if (edges.length) return edges
+  const near = (x: number, z: number): number => ROUND.points.reduce((m, p, i, all) => (Math.hypot(p[0] - x, p[2] - z) < Math.hypot(all[m]![0] - x, all[m]![2] - z) ? i : m), 0)
+  let gone = 0, own = 5000
+  for (let i = near(...DIM.from); i < near(...DIM.to); i++) {
+    const [a, b] = [ROUND.points[i]!, ROUND.points[i + 1]!], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1
+    for (; gone < l; gone += DIM.each) for (const k of [-1, 1]) {
+      own += 11
+      const u = (gone + (dice(own + 8) - 0.5) * DIM.each) / l, out = (k * (DIM.wide + (dice(own + 9) - 0.3) * 1.5)) / l
+      if (dice(own + 10) < 0.8) edges.push({ x: a[0] + (b[0] - a[0]) * u - (b[2] - a[2]) * out, z: a[2] + (b[2] - a[2]) * u + (b[0] - a[0]) * out, own })
+    }
+    gone -= l
+  }
+  return edges
+}
+function wormsInTheWood(sink: Sink, s: State, w: World, shot: Shot): void {
+  const [x, , z] = s.ride.at, much = smooth(((s.night ?? 0) - 0.3) / 0.4)
+  if (!much || Math.hypot(x - (DIM.from[0] + DIM.to[0]) / 2, z - (DIM.from[1] + DIM.to[1]) / 2) > DIM.seen + 60) return
+  for (const e of alongTheWood()) if (Math.hypot(e.x - x, e.z - z) < DIM.seen) worm(sink, s, w, shot, e.x, e.z, much, e.own, 2.2)
 }
 
 export function lanterns(site: Site): void {
@@ -120,6 +150,7 @@ export function lanterns(site: Site): void {
     lights: (me, s) => { const all = lights(s), k = burns(s, home) * (1 - flameAt(told(s).hour ?? 0)); return me.home && k > 0.02 ? [...all, shines(me.home, k * 1.1)] : all },
     lamps: (me, s) => { const all = lamps(s), k = burns(s, home) * flameAt(told(s).hour ?? 0); return me.home && k > 0.02 ? [...all, flameOf(add(me.home, [0, WICK[0] + 0.02, 0]), 1, k * 1.1, HOME_YAW)] : all },
     draw(me, sink, s, shot, w) {
+      wormsInTheWood(sink, s, w, shot)
       if (burns(s, 0) < 0.02 && !lit(s)) return
       const all = me.home ? [...at, me.home] : at, flames = me.home ? [...wicks, add(me.home, [0, WICK[0] + 0.02, 0])] : wicks
       const night = smooth(((s.night ?? 0) - 0.12) / 0.4)
@@ -143,7 +174,7 @@ const DEEP = 3.5
 const shines = (o: V3, k: number): Cone => ({ at: [o[0], o[1] - DEEP, o[2]], r: 16, high: 5.5 + DEEP, hue: [3.5 * k, 2 * k, 0.77 * k], air: 0.06 })
 /** At night: the middle of the flame over its wick, and the tin it burns in, as `lantern` makes it: its brim is a good half as far out as it is over the flame, and its font keeps the ground right round it dark. */
 const flameOf = ([x, y, z]: V3, size: number, k: number, yaw: number): Lamp => ({ at: [x, y + 0.36 * size, z], much: BRIGHT * k, tin: { turn: 0.4 - yaw, over: 1.05, under: 1.25 } })
-const BRIGHT = 6.8, HOME_YAW = 0.5
+const BRIGHT = 8.5, HOME_YAW = 0.5
 /** One that somebody has set down where no place stands for it: all of it, and its flame. */
 export const standing = (sink: Sink, at: V3, yaw: number): void => stamp(sink, whole(), turned(at, yaw, 0, 0))
 export const burning = (sink: Sink, at: V3, k: number, t: number): void => flame(sink, add(at, [0, WICK[0] + 0.02, 0]), 1, k, t, 3)

@@ -53,7 +53,7 @@ const lamp: Actor<LampMe> = {
     const as = flameAt(told(s).hour ?? 0)
     if (me.much < 0.05 || !as) return []
     // It is a flame, and never quite still; and it swings with what it burns in.
-    return HANG.map(({ at: [x, y, z] }, i) => ({ at: [x + FLAME * me.over[i * 2]!, y - FLAME, z + FLAME * me.over[i * 2 + 1]!], much: 5 * as * me.much * (0.95 + 0.05 * Math.sin(me.tick / 7 + i * 2) * Math.sin(me.tick / 3.1 + i)), tin: { turn: Math.PI / 4, over: 0.55, under: 0.95 } }))
+    return HANG.map(({ at: [x, y, z] }, i) => ({ at: [x + FLAME * me.over[i * 2]!, y - FLAME, z + FLAME * me.over[i * 2 + 1]!], much: 7 * as * me.much * (0.95 + 0.05 * Math.sin(me.tick / 7 + i * 2) * Math.sin(me.tick / 3.1 + i)), tin: { turn: Math.PI / 4, over: 0.55, under: 0.95 } }))
   },
 }
 export function hangs(site: Site): void {

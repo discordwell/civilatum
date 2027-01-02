@@ -10,7 +10,7 @@ import { outOfTheWay } from '../way'
 export const MOST_LAMPS = 6, MOST_BLOBS = 10
 const YIELDS = 12
 /** How far its light goes, in metres, and the colour of it: that of a candle as a film shows it. */
-const REACH = 17, CANDLE: RGB = [1, 0.555, 0.18]
+const REACH = 17, CANDLE: RGB = [1, 0.52, 0.16]
 /** How soon it grows weaker: a part for each square metre. In nature that would be five times as much, and on a film the pool would be a white spot with nothing round it. And how far round a thing it reaches, for the lit haze comes from all sides. */
 const FALLS = 0.045, WRAPS = 0.22
 /** How large the flame is, for the edge of a shadow: sharp right behind a thing and soft farther off. */
@@ -29,7 +29,7 @@ export const LAMP_BLOCK = `
 /** It asks for AIR and the block before it. */
 export const LAMPS = `
 const vec3 CANDLE_=vec3(${CANDLE.map(float).join()});
-/** What is seen by the moon has next to no colour: red is nearly black, and what was green is the grey of stone. Only a lamp shows what it is. */
+/** What is seen by the moon has lost half of its colour (as much as nightAt in alp/hours.ts says). Only a lamp shows what it is. */
 // (So much of it: less where lamps are. That goes by the place and not by which way a thing looks, for it is the eye that gets used to it: half of his helmet had been yellow and half of it khaki, with a line between them.)
 float colours_=0.;
 #ifndef MOON_TAKES
@@ -105,8 +105,8 @@ void flamesAt(vec3 p){
   }
   colours_=smoothstep(.1,2.5,lamps_);
 }
-/** What is green comes back in the light of a candle, but warm: under that alone a lawn had been as sour as a lime. */
-vec3 gilt_(vec3 c){ return mix(c,dot(c,vec3(.25,.65,.1))*vec3(1.3,1.02,.5),.5*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))); }
+/** What is green comes back in the light of a candle, but as olive and gold: under that alone a lawn had been as sour as a lime. */
+vec3 gilt_(vec3 c){ return mix(c,dot(c,vec3(.25,.65,.1))*vec3(1.3,.86,.3),.7*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))); }
 /** What they throw on paint that looks that way. \`gone\`: what of it comes through from behind, as paint (a leaf, a petal, a blade). */
 vec3 lanterned(vec3 c, vec3 gone, vec3 n){
   c=gilt_(c); gone=gilt_(gone);

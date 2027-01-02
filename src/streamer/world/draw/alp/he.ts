@@ -54,14 +54,17 @@ float flash(vec3 n,vec3 V,vec3 H,float rough){ return gloss(sat(dot(n,H)),sat(do
 const HAIR = `
 ${SHADED}/** What all the lamps there are throw on a white thing that looks that way: it goes in beside the light of the sky, and each stuff answers it in its own colour. */
 vec4 wick_; // the flame that is nearest to him: which way, and how much of it
+float warm_=0.; // how much of the light on what looks that way is a flame's, and not the moon's: 0 to 1
 vec3 lamps(vec3 n){
   vec3 fill=lamplight(vec3(1.),P,n);
   wick_=vec4(0.);
   if(moonlight==0.) return fill;
   wick_=vec4(flames_[0].xyz,flames_[0].w*.5);
+  float flame_=bright(lanterned(vec3(1.),vec3(0.),n));
+  warm_=flame_/(flame_+bright(glow)*(.25+.75*sat(dot(n,key)))*.6+.05);
   // Under an overhang he still sees a strip of sky above the horizon.
   float open_=smoothstep(-.46,.95,dot(n,key)+n.y*.72);
-  fill+=moonlight*vec3(.15,.185,.23)*open_*(.92-.42*sat(wick_.w));
+  fill+=moonlight*vec3(.15,.185,.23)*open_*(.92-.42*sat(wick_.w))*(1.-.45*colours_);
   if(K==Face||K==Lid||K==Glass) fill+=moonlight*vec3(.04,.055,.078);
   // What lies in the pool throws the light of it back at him, at his face most of all.
   return fill+.035*thrownBack(n)+(K==Face||K==Lid||K==Glass||K==Nose?CANDLE_*wick_.w*(.06+.1*sat(dot(n,wick_.xyz)+.6)):vec3(0.));
@@ -318,6 +321,8 @@ void main(){
   if(!lock_){ sun=sunbeam(P,n); r=about(P,n); }
   // Somebody holds a sheet of white paper beside him: hardly any light, and one always sees his face.
   flamesAt(P);
+  // In the pool of a lantern an eye has got used to the flame: there the moon is half as strong on him, or his brown had been washed out by the two of them together.
+  sun*=1.-.45*colours_;
   vec3 all_=lamps(n);
   takes_=alpNight.z*(1.-.9*colours_);
   // His cheese gets no more of it than there is light to be seen by: in the cellar it had been as bright as at noon.
@@ -500,8 +505,9 @@ void main(){
   if(painted_){
     lit=(painted(paint_,looks,sun,r,waxy)+paint_*lamp_)*keeps;
     if(metal_&&moonlight>0.){
-      vec3 warm=paint_*(shade*.64+glow*.58*sun*smoothstep(-.2,.65,dot(looks,key)));
-      lit=mix(lit,warm+paint_*lamp_,.67*moonlight);
+      // (Blue light on yellow paint is green, and a green helmet is somebody else's: by the moon it is the same yellow with less light on it.)
+      vec3 warm=paint_*bright(shade*.64+glow*.58*sun*smoothstep(-.2,.65,dot(looks,key)))*vec3(1.06,.98,.95);
+      lit=mix(lit,warm+paint_*mix(lamp_,bright(lamp_)*vec3(1.06,.98,.95),.8*(1.-warm_)),.85*moonlight);
       float lip=pow(1.-nv,2.)*smoothstep(-.5,.65,dot(n,wick_.xyz));
       lit+=CANDLE_*wick_.w*lip*.5;
     }
@@ -540,7 +546,7 @@ void main(){
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
     float rim=sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
-    lit+=glow*rim*moonlight*(hairy?1.15:.52);
+    lit+=glow*rim*moonlight*(1.-.5*colours_)*(hairy?1.6:.73);
     if(K==Ear) lit+=glow*vec3(.38,.26,.21)*rim*moonlight;
     if(metal_) lit+=glow*moonlight*.48*pow(sat(dot(looks,safe(V+key))),50.);
     // And on the side of a flame gold lies along it: the two of them side by side on him, where he rides out of the one into the other.

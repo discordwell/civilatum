@@ -263,7 +263,7 @@ vec4 about(vec3 p, vec3 n){
   // What is known need not be guessed. While it comes one goes over into the other.
   // At night an eye has got used to it: where nothing gets to it is deep blue, and never black (under the crowns of the wood one had seen him, and nothing else).
   vec4 back_=alpBack.x>0.?bounced_(p,n):vec4(0.,0.,0.,-1.);
-  if(moonlight>0.&&back_.a>=0.) back_.a=mix(back_.a,max(back_.a,(.75+.25*n.y)*(1.+2.6*roofed_(p.xz))),moonlight);
+  if(moonlight>0.&&back_.a>=0.) back_.a=mix(back_.a,max(back_.a,(.75+.25*n.y)*(1.+1.2*roofed_(p.xz))),moonlight);
   if(back_.a>=0.&&alpBack.x>=1.) return back_;
 #endif
   vec4 r=about_(p,n);

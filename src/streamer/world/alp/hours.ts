@@ -57,7 +57,7 @@ const DAY: readonly Key[] = [
   // More stars than one has ever seen, and a moon that is enough to go by.
   { at: 1, round: 154, high: 19, seen: 20, night: 1,
     light: { top: [0.07, 0.1, 0.26], low: [0.2, 0.26, 0.46], glow: [1.02, 1.17, 1.42],
-      shade: [0.17, 0.235, 0.41], clouds: 0.25 },
+      shade: [0.19, 0.265, 0.46], clouds: 0.25 },
     far: [160, 2800], mood: { sun: 1.1, film: 1.05, gold: 0, dust: 0.25 },
     belt: 0, airy: -5.5, bright: 22, tint: [0.62, 0.85, 1.5], full: 1.1, flare: [0.6, 0.72, 1],
     peak: [0.51, 0.595, 0.745], peakSky: [0.04, 0.062, 0.15], heap: [0.24, 0.31, 0.5],
@@ -71,11 +71,14 @@ export const towards = (round: number, high: number): V3 => {
 }
 /** A third of a degree a step: a shadow that is drawn anew for less than that costs more than anybody sees. */
 const step = (v: number): number => Math.round(v * 3) / 3
+/** So far on the way from the red to the night the one has gone and the other comes up. On his way home the evening rests at 0.76: by then the moon has to lie beside the gold of the lanterns (it had come at 0.4, and there was none). At 0.7 itself
+ * nothing of this is to be seen: there all of the light is still the evening's. */
+const RISES = 0.25
 /** Between which two hours that is, and how far; and from which of the two the light comes. The moon is not the sun: one goes, and then the other one stands there. */
 function between(at: number): { a: Key; b: Key; u: number; from: Key; to: Key; dim: number } {
   const now = clamp(at), i = Math.max(1, DAY.findIndex((k) => k.at >= now)), [a, b] = [DAY[i - 1]!, DAY[i]!]
   const v = clamp((now - a.at) / (b.at - a.at)), u = v * v * (3 - 2 * v), turns = a.night < 0.5 && b.night > 0.5
-  return { a, b, u, from: turns && v >= 0.4 ? b : a, to: turns && v < 0.4 ? a : b, dim: turns ? clamp(Math.abs(v - 0.4) / 0.35) : 1 }
+  return { a, b, u, from: turns && v >= RISES ? b : a, to: turns && v < RISES ? a : b, dim: turns ? clamp(v < RISES ? (RISES - v) / (RISES * 0.9) : (v - RISES) / 0.3) : 1 }
 }
 
 export function lightAt(at: number): Hour {
@@ -113,7 +116,7 @@ export function sunsAt(at: number): [number, number, number, number] {
   // (As long as the sun is in the east it is the first one's.)
   const now = clamp(at), knots = [0.35, 0.45, 0.62, 1], i = Math.max(1, knots.findIndex((k) => k >= now)), u = clamp((now - knots[i - 1]!) / (knots[i]! - knots[i - 1]!)), out: [number, number, number, number] = [0, 0, 0, 0]
   // From the evening to the night it is the moon's as soon as the moon is what gives the light.
-  const v = i === 3 ? (now >= 0.7 + 0.4 * 0.13 ? 1 : 0) : u * u * (3 - 2 * u)
+  const v = i === 3 ? (now >= 0.7 + RISES * 0.13 ? 1 : 0) : u * u * (3 - 2 * u)
   out[i - 1] = 1 - v
   out[i] = v
   return out

@@ -315,7 +315,7 @@ void main(){
   if(moonlight>0.) flamesAt(P);
   vec3 own=lin(c), l=own;
   // The moon lies on the tips, as silver and not as paint: where a candle is near that outshines it, or the two of them had made pink straw.
-  if(moonlight>0.) l=mix(l,vec3(.83,.87,.37),moonlight*.76*smoothstep(.42,.95,u)*clamp(S_s.w,0.,1.)*mix(1.,.45,smoothstep(60.,140.,far))*(1.-.85*smoothstep(0.,1.6,lamps_)));
+  if(moonlight>0.) l=mix(l,vec3(.83,.87,.37),moonlight*.7*smoothstep(.42,.95,u)*clamp(S_s.w,0.,1.)*mix(1.,.45,smoothstep(60.,140.,far))*(1.-.85*smoothstep(0.,1.6,lamps_)));
   vec3 t=sieved(l);
   vec3 lit=leafed(l,t,n,way,S_s.w,C_a.a,mix(.95,.6,rib*near_),.16);
 #ifndef FALLEN
@@ -343,7 +343,8 @@ void main(){
   if(moonlight>0.){
     float silver=dot(lit,vec3(.12,.79,.09));
     vec3 blue=silver*mix(vec3(.52,.8,1.08),vec3(.66,.89,1.13),u);
-    lit=mix(lit,blue,moonlight);
+    // Where a lamp burns an eye has got used to that, and the silver under it is a breath: with all of it the two of them had made pink straw.
+    lit=mix(lit,blue*(1.-.8*colours_),moonlight);
   }
 #ifdef HIGH
   if(moonlight>0.&&fract(own_.y*43.7)<.0022&&far<36.){
