@@ -44,6 +44,8 @@ const WORDS: Readonly<Record<string, readonly Part[]>> = {
   // ---- tree
   'swing-on': [['creak', 0.7, 0.55], ['plank', 0.5, 0.7]], 'swing-off': [['gust', 0.8, 1.5], ['creak', 0.4, 0.8]], 'swing-end': [['creak', 0.6, 0.48]], 'twig-bends': [['creak', 0.6, 0.8], ['leaves', 0.8]], 'twig-throws': [['whoosh', 1.2, 0.9], ['leaves', 1.4, 0.9], ['apple', 0.7, 1, 0.7]], basket: [['leaves', 0.8, 0.8], ['creak', 0.5, 1.2, 0.05]],
   pours: [['apple', 1.2, 0.95], ['apple', 1, 1.05, 0.09], ['apple', 1.1, 0.9, 0.17], ['apple', 0.9, 1.1, 0.31], ['apple', 0.8, 1, 0.5], ['apple', 0.6, 1.08, 0.78]],
+  // ---- the cellar: how he sleeps, what wakes him, and that he calls his cheese (games/alp/wake.ts)
+  'bed-breath': [['snore', 0.3, 1.9]], 'bed-pops': [['plop', 0.45, 2.3]], 'bed-calls': [['peep', 0.9, 1.05], ['peep', 0.9, 1.4, 0.17]], 'bed-yawns': [['gasp', 0.45, 0.85], ['sigh', 0.7, 1.35, 0.4]],
   // ---- yard and hut
   opens: [['hinge', 1.1]], canRoll: [['churn', 0.2, 0.8]], hoist: [['churn', 0.4, 1.4], ['creak', 0.8, 0.6, 0.05]], leaf: [['leaves', 0.6, 1.2]], fling: [['gust', 0.7, 1.6], ['water', 0.7, 1.1]], rises: [['water', 0.6, 0.8]], home: [['relieved', 0.8]],
   // ---- the round: roots under the wheel, each a little higher than the last; the gate, and its stone on a chain; a tin mug on a nail; a mole; and what an ox has left

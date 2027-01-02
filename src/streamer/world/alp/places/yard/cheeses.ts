@@ -57,7 +57,7 @@ export const LEANS = 0.11
 /** Its middle, as it leans there: z out of the side that is to the front, which is along x. */
 export const standsSo = (o: V3, lean = LEANS): Frame => { const f = turned([0, 0, 0], Math.PI / 2, -lean); return { ...f, o: add(add(add(o, [-HALF, 0, 0]), f.y, 1), f.z, HALF) } }
 function small(s: Sink, f: Frame, coat: Coat, n: number, fine: 0 | 1 | 2): void {
-  const rows = [...ROUND, ...ROUND.slice(0, -1).reverse().map(([w, h]) => [w, -h] as const)].filter((_, i) => fine > 1 || (fine ? [0, 2, 4, 5, 7, 11, 13, 14, 16, 18] : [0, 4, 6, 12, 14]).includes(i)), segs = [10, 20, 48][fine]!
+  const rows = [...ROUND, ...ROUND.slice(0, -1).reverse().map(([w, h]) => [w, -h] as const)].filter((_, i) => fine > 1 || (fine ? [0, 2, 4, 5, 7, 11, 13, 14, 16, 18] : [0, 4, 6, 12, 14]).includes(i)), segs = [16, 24, 48][fine]!
   // Where the strip is gone: from here on, and about a fifth of the way round.
   const from = n * 1.9, gone = (a: number): boolean => { const u = ((a - from) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); return coat === 'begun' && u < 2.3 }
   const at = (u: number, v: number): V3 => {
@@ -79,7 +79,7 @@ function small(s: Sink, f: Frame, coat: Coat, n: number, fine: 0 | 1 | 2): void 
 /** One way a small one is there, in three sizes of corners. */
 const kept = (id: string, how: (n: number) => Frame, coat: Coat, more: number, also?: (s: Sink, n: number) => void): Prop[] => Array.from({ length: more }, (_, i): Prop => {
   const n = i + 1 + id.length, draws = (fine: 0 | 1 | 2) => (s: Sink): void => { small(s, how(n), coat, n, fine); if (fine) also?.(s, n) }
-  return { id: `alp.small.${id}.${n}`, draw: draws(2), between: { upto: 21, draw: draws(1) }, far: draws(0), plain: 9, seen: 95 }
+  return { id: `alp.small.${id}.${n}`, draw: draws(2), between: { upto: 24, draw: draws(1) }, far: draws(0), plain: 9, seen: 95 }
 })
 const FRONT = (): Frame => standsSo([0, 0, 0]), FLAT = (): Frame => turned([0, HALF, 0], 0, -Math.PI / 2)
 /** Those beside his own are the very wheel he rides (draw/dairy.ts, draw/alp/wheel.ts), or one would know at once which of them is his. `o`: where it stands, as `standsSo` has it; `turn`: how its picture hangs. */

@@ -1,4 +1,4 @@
-import { add, mul, smooth, sub, turned, unit, within } from '../../../deadwatch/ending/mesh'
+import { add, along, atIn, ball, cross, mul, smooth, sub, tube, turned, unit, within, type RGB } from '../../../deadwatch/ending/mesh'
 import { tower } from '../../hero/hats'
 import { mouse } from '../../hero/mouse'
 import { gives, UPRIGHT } from '../../hero/rolls'
@@ -7,8 +7,9 @@ import { spin } from '../../../roll/cheese'
 import { clamp, wrap } from '../../ride/tuning'
 import { say } from '../../ride/moments'
 import type { HeroFrames } from '../../hero/props'
-import type { Eye, Input, Shot, Sink, Spot, State, V3, Wheel, World } from '../../types'
-import { cheese, foot, hubOf, lid, looks, pose, STEP, T, TALL, type Bed } from './bed'
+import type { Eye, Frame, Input, Shot, Sink, Spot, State, V3, Wheel, World } from '../../types'
+import { ALP } from '../../alp/stuff'
+import { bubble, cheese, foot, hubOf, lid, looks, pose, STEP, T, TALL, type Bed } from './bed'
 import { watched } from './shots'
 import type { First, Rules } from './state'
 
@@ -106,6 +107,10 @@ function sleeps(f: First, s: State, w: World, t: number): void {
   Object.assign(ride, { at, yaw: facesTo(bed.yaw), turn: UPRIGHT + rolls, v: 0, lean: 0, leanV: 0, air: 0 } satisfies Partial<Wheel>)
   if (t < T.stands) s.foot = foot(bed, t)
   const now = (tick: number): boolean => t === tick
+  if (now(34) || now(92)) say(s, 'bed-breath', 1, at, 0.4)
+  if (now(T.eyes - 5)) say(s, 'bed-pops', 1, at, 0.6)
+  if (now(T.yawns + 6)) say(s, 'bed-yawns', 1, at, 0.6)
+  if (now(T.lands + 14)) say(s, 'bed-calls', 1, foot(bed, t).o)
   if (t > T.walks && t < T.drops && (t - T.walks) % STEP === 0) say(s, 'knock', 1, at, 0.3, 'box')
   if (now(T.lands)) say(s, 'land', 1, foot(bed, t).o, 0.15, 'him')
   if (now(T.down)) say(s, 'land', 2, at, 0.6, 'cheese')
@@ -115,6 +120,20 @@ function sleeps(f: First, s: State, w: World, t: number): void {
 
 // ---- what one sees
 
+/** A bubble has the light of the door in it. */
+const FILM: RGB = [0.66, 0.8, 0.9]
+/** The bubble at his nose, or what it leaves. */
+function blown(sink: Sink, head: Frame, shot: Shot, { r, burst }: { r: number; burst: number }): void {
+  // Of a bubble one sees the rim and a light or two in it, and through the rest of it him.
+  const o = atIn(head, [0.86 + r * 0.86, -0.18 - r * 0.1, 0]), k = Math.hypot(...head.x), z = unit(sub(shot.at, o)), x = unit(cross([0, 1, 0], z)), y = cross(z, x), on = (a: number, far: number): V3 => add(add(o, x, Math.cos(a) * far * k), y, Math.sin(a) * far * k)
+  const bow = (from: number, to: number, far: number, half: number): void => { const n = Math.max(6, Math.round(Math.abs(to - from) * 6)); tube(sink, along(Array.from({ length: n + 1 }, (_, i) => on(from + ((to - from) * i) / n, far)), (u) => half * k * (0.55 + 0.45 * Math.sin(Math.PI * u)), z), { c: FILM, segs: 5, stuff: ALP.dew }) }
+  if (burst < 0) {
+    for (let i = 0; i < 3; i++) bow((i - 0.1) * 2.1, (i + 1.1) * 2.1, r, 0.014)
+    bow(1.85, 2.75, r * 0.76, 0.024)
+    bow(-0.95, -0.6, r * 0.76, 0.018)
+  // Where it was there are drops, for a tenth of a second.
+  } else for (let n = 0; n < 11; n++) ball(sink, { ...head, o: add(on((n / 11) * 2 * Math.PI, 0.46 + 0.05 * burst + 0.1 * (n % 3)), [0, 1, 0], -0.008 * burst * burst) }, [0.04, 0.04, 0.04], FILM, ALP.dew, 8)
+}
 /** He as he is, unless he is not on his cheese yet. True: it has drawn him. */
 export function hero(f: First, sink: Sink, s: State, w: World, shot: Shot): boolean {
   const t = s.tick - f.since
@@ -123,6 +142,8 @@ export function hero(f: First, sink: Sink, s: State, w: World, shot: Shot): bool
   drawWheel(sink, s, within({ ...hub, o: add(hub.o, [0, 1, 0], -give) }, spin(UPRIGHT + c.rolls)), r.radius, { at: c.at, up: [0, 1, 0], give })
   const on = foot(bed, t), top = mouse(sink, { ...s, foot: on, tall: TALL }, on, pose(t, s.tick), 1, shot, frames, undefined, (head) => lid(bed, t, head))
   tower(sink, s, top, frames.body)
+  const air = bubble(t, s.tick)
+  if (air && frames.head) blown(sink, frames.head, shot, air)
   return true
 }
 
