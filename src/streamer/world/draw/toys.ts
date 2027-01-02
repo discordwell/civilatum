@@ -717,6 +717,8 @@ ${COMBED}#if !AS_ALP
 #if AS_ALP
     // When the sun is down the last light in the sky takes their fur as it takes the grass round them: on every hair at once it had been a lamp, and a sleeper lay there orange in a grey meadow (an art director, 2027-01-02).
     if(K==Pelt||K==Quill||K==Down){ float late_=smoothstep(.02,.1,discNight.w)*(1.-moonlight); lit=mix(lit,mix(vec3(bright(lit))*vec3(1.03,.97,1.),lit,.66)*.66,late_); }
+    // Under the collar of the ox, where that comes off his neck as he looks round, it is dim and not black: one had looked into a hole there (two art directors, 2027-01-02).
+    if(K==Leather) lit=max(lit,c*(shade*.5+glow*.07));
 #endif
     lit=beamed(lit,c,P,n);
   }else{
