@@ -40,8 +40,8 @@ const NEARER = [towards(30, 18), SUNS[1]!, towards(184, 9), SUNS[3]!]
 const GROUPS = { often: 13, high: 0.032 } as const
 /** Where avalanches have gone down through the wood: which way (radians from the east over the south, the north is -1.57), half how broad, and how far down (kilometres over the clouds). */
 const LANES = [[-1.9, 0.02, 0.3], [-1.12, 0.026, 0.2]] as const
-/** And where somebody has cleared it for hay: in which direction (degrees from the east over the south) and how far off, half how broad and half how deep, kilometres. Three are enough: they are where an eye rests. */
-const CLEARINGS = [[257, 1.9, 0.055, 0.05], [269, 1.35, 0.07, 0.07], [307, 1.5, 0.06, 0.055]] as const
+/** And where somebody has cleared it for hay: in which direction (degrees from the east over the south) and how far off, half how broad and half how deep, kilometres. Two, high up and small: a large one in the middle of the slope had been a yellow patch somebody had stuck on it (a stranger, 2027-01-02). */
+const CLEARINGS = [[257, 1.9, 0.055, 0.05], [269, 1.35, 0.07, 0.07]] as const
 /** The same as a shader wants it: from where to where, and how high its two ends are, how steep it falls, how ragged it is. */
 const lines = RIDGES.flatMap(([a, ra, , b, rb]) => [Math.cos(a * RAD) * ra, Math.sin(a * RAD) * ra, Math.cos(b * RAD) * rb, Math.sin(b * RAD) * rb])
 const hows = RIDGES.flatMap(([, ra, ea, , rb, eb, steep, ragged]) => [Math.tan(ea * RAD) * ra, Math.tan(eb * RAD) * rb, steep, ragged])
@@ -412,7 +412,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
   n.y=sqrt(max(1.-dot(n,n),.02));
   // What it is made of.
   float k=m.b;
-  vec3 meadow=mix(vec3(.2,.235,.095),vec3(.1,.13,.045),smoothstep(.2,.25,k)), rock=mix(vec3(.085,.084,.092),vec3(.27,.25,.24),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
+  vec3 meadow=mix(vec3(.155,.19,.075),vec3(.1,.13,.045),smoothstep(.2,.25,k)), rock=mix(vec3(.085,.084,.092),vec3(.27,.25,.24),smoothstep(.36,.68,k)), snow=vec3(.84,.88,.95);
   vec3 paint=mix(meadow,mix(rock,snow,smoothstep(.7,.92,k)),smoothstep(.28,.4,k));
   float sun_=dot(s,alpSuns), white=smoothstep(.7,.92,k);
   // The shadow of the earth climbs up them, soft at its edge.
@@ -441,16 +441,17 @@ vec3 peaked(vec3 c, vec3 d, float px){
     // And no stand is as old, as dense or as damp as the one beside it.
     float age_=textureLod(marks,vec3(a/6.283185*31.+.4,t*6.1,${BLOTS}.),max(log2(px*5.*512.)-.5,0.)).r;
     leaf_*=(.9+.2*crown.b)*(.8+.4*age_);
+    float above_=smoothstep(.06,.3,discNight.y);
     // A sun that has just come up is so yellow that every green in it is a lemon: it finds browner trees.
-    leaf_=mix(leaf_,bright(leaf_)*vec3(1.1,1.,.74),.3*(1.-smoothstep(.06,.24,discNight.y))*(1.-discNight.w));
+    leaf_=mix(leaf_,bright(leaf_)*vec3(1.1,1.,.74),.12*(1.-above_)*(1.-discNight.w));
     // At night nobody sees what is green, and a wood is the darkest thing there is.
     leaf_=mix(leaf_,bright(leaf_)*vec3(.26,.3,.35),discNight.w*.9);
-    // And the lower it stands the less one tells it from the next: there all the air of the valley lies before it.
-    float tells_=mix(.34,1.,smoothstep(.02,.42,high)), tree_=mix(.8,mix(.5,1.15,crown.g),tells_)*mix(.34,1.,w.a);
+    // And the lower it stands the less one tells it from the next: there all the air of the valley lies before it. (And a low sun makes more of each than a high one: as much as by day it had been streaks again.)
+    float tells_=mix(.34,1.,smoothstep(.02,.42,high)), tree_=mix(.8,mix(mix(.52,.4,above_),mix(1.13,1.24,above_),crown.g),tells_)*mix(.28,1.03,w.a);
     // A crown stands upright however the ground lies: what of it looks to the sun is lit, also on a slope the sun only just gets to. (From between where the shadows on it come from and where one sees the sun.)
     vec3 to_=normalize(alpTo.xyz+discNight.xyz);
     float up_=dot(n,to_)*.8+to_.y*.2, aside_=dot(vec2(-d.z,d.x),to_.xz)/flat_*1.25;
-    #define LIT_(s) max((up_+(s)*.42*tells_*aside_)/sqrt(1.+.5*(s)*(s))+.1,0.)
+    #define LIT_(s) max((up_+(s)*mix(.4,.66,above_)*tells_*aside_)/sqrt(1.+.5*(s)*(s))+.1,0.)
     // Where it is smaller than a point its two sides are not one that looks nowhere, but half of each: else the whole slope went dark as soon as nobody could tell its trees apart.
     float lc=mix(LIT_(crown.r*2.-1.),.5*(LIT_(.6)+LIT_(-.6)),smoothstep(.1,.45,fine_));
     vec3 wood=leaf_*(alpPeak.rgb*sun_*lc*tree_*2.6+alpPeakSky.rgb*(.46+1.1*tree_)*(1.-.5*w.b));
