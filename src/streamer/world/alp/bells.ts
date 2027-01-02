@@ -1,4 +1,4 @@
-import { add, atIn, ball, cross, hex, mix3, mul, Sink, smooth, stamp, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
+import { add, atIn, ball, cross, FLOATS, hex, mix3, mul, Sink, smooth, stamp, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import { hides } from '../draw/way'
 import { star } from '../hero/glint'
 import { say } from '../ride/moments'
@@ -26,11 +26,13 @@ export interface Bell {
   yaw?: number
   /** It hangs on somebody who moves: where it is now, and which way he looks. Then it hangs from his strap and has no yoke. */
   on?(s: State): { at: V3; yaw: number } | null
+  /** It has been out in every rain for years: dark bronze, bright only where it strikes, rubs and hangs. */
+  rained?: true
   /** One rings it from somewhere else: the strap on an ox's neck, when the bell is under his throat. By folk/greg.ts. Null: from right under it, just now. */
   by?(s: State): V3 | null
 }
 /** `rang`: the tick at which it rang last, 0 never; whether he is beside it still: it rings once for each time he comes; how it swings, in radians, and how fast; the same of its clapper; and since when it has its ribbon. */
-export interface BellMe { rang: number; near: boolean; swing: number; v: number; clap: number; clapV: number; tied: number; /** And how: to which end of its yoke, and which way it blows. */ tie?: Tied }
+export interface BellMe { rang: number; near: boolean; swing: number; v: number; clap: number; clapV: number; tied: number; /** And how: to which end of its yoke, and which way it blows. */ tie?: Tied; /** Where it hangs now, if it hangs on somebody (Bell.on). */ hangs?: { at: V3; yaw: number } | null }
 export interface BellActor extends Actor<BellMe> { bell: Bell }
 
 /** The twelve, from the deepest note to the highest. */
@@ -71,7 +73,7 @@ export function strikes(s: State, b: Bell, hard: number, kind: 'bell-wind' | 'be
 
 // ---- how it is made
 
-const BRASS: RGB = [0.7, 0.51, 0.2], WORN: RGB = [0.8, 0.65, 0.33], DARK: RGB = [0.36, 0.26, 0.12], IRON = hex(0x3a3430), LARCH: RGB = [0.5, 0.42, 0.34], LEATHER: RGB = [0.3, 0.17, 0.09], RED: RGB = [0.66, 0.09, 0.11]
+const BRASS: RGB = [0.7, 0.51, 0.2], /** By how blue it is, for how red, the painter knows it (draw/alp/look.ts, `old_`). */ BRONZE: RGB = [0.44, 0.32, 0.24], WORN: RGB = [0.8, 0.65, 0.33], /** The same on dark bronze: more red in it. */ RUBBED: RGB = [0.74, 0.52, 0.22], DARK: RGB = [0.36, 0.26, 0.12], IRON = hex(0x3a3430), LARCH: RGB = [0.5, 0.42, 0.34], LEATHER: RGB = [0.3, 0.17, 0.09], RED: RGB = [0.66, 0.09, 0.11]
 
 /** Cast, for a bell one metre high, from the crown down: how far, how wide. Shoulder, two beads round the waist, one more over the lip; and the lip, thick and rubbed bright, where the clapper strikes. */
 const OUTSIDE: readonly (readonly [y: number, r: number, c?: RGB])[] = [
@@ -84,9 +86,9 @@ const level = (y: number, r: number, c?: RGB): Ring => ({ o: [0, -y, 0], x: [1, 
 /** The radius of its waist at a height. */
 const waist = (y: number): number => { const i = OUTSIDE.findIndex((p) => p[0] >= y), [a, b] = [OUTSIDE[i - 1]!, OUTSIDE[i]!]; return a[1] + ((b[1] - a[1]) * (y - a[0])) / (b[0] - a[0] || 1) }
 /** A small raised lump on it, `a` round and `y` down. */
-const boss = (s: Sink, a: number, y: number, r: number, thick = 0.5): void => {
+const boss = (s: Sink, a: number, y: number, r: number, thick = 0.5, c = BRASS): void => {
   const f = turned([0, 0, 0], a), k = waist(y)
-  ball(s, { o: add([f.x[0] * k, -y, f.x[2] * k], f.x, -0.004), x: f.x, y: [0, 1, 0], z: f.z }, [r * thick, r, r], BRASS, ALP.brass, 8)
+  ball(s, { o: add([f.x[0] * k, -y, f.x[2] * k], f.x, -0.004), x: f.x, y: [0, 1, 0], z: f.z }, [r * thick, r, r], c, ALP.brass, 8)
 }
 /** No two have the same thing round their waist: whoever cast them had a year for each. */
 const ROUND: readonly ((s: Sink) => void)[] = [
@@ -106,20 +108,27 @@ const ROUND: readonly ((s: Sink) => void)[] = [
 ]
 type Near = 0 | 1 | 2
 const bodies = new Map<string, Sink>()
+/** What stands out of it, and so is rubbed bright whatever the weather does: the beads, and the lip with what flares above it. */
+const STANDS_OUT = (y: number): boolean => (y > 0.23 && y < 0.3) || (y > 0.715 && y < 0.75) || y > 0.95
+/** Cast by the same hand, and then out in the rain. Flowers and stars on it are as dark as it is. */
+function rained(s: Sink): void {
+  for (let i = 0; i < s.n; i += FLOATS) { const d = s.data, y = -d[i + 1]!, inside = Math.abs(d[i + 6]! - DARK[0]) < 1e-3 && y > 0.01, c = y < 0.01 || (STANDS_OUT(y) && !inside) ? RUBBED : inside ? mul(BRONZE, 0.62) : BRONZE; d[i + 6] = c[0]; d[i + 7] = c[1]; d[i + 8] = c[2] }
+}
 /** The brass, one metre high, its crown in the origin; how near one is says how round it is. */
-function body(round: number, near: Near): Sink {
-  const key = `${round} ${near}`
+function body(round: number, near: Near, old = false): Sink {
+  const key = `${round} ${near} ${old}`
   let s = bodies.get(key)
   if (s) return s
   bodies.set(key, (s = new Sink()))
   const segs = [44, 22, 10][near]!, some = near === 2 ? OUTSIDE.filter((_, i) => [1, 4, 6, 15, 20, 25, 27].includes(i)) : OUTSIDE
   tube(s, some.map(([y, r, c]) => level(y, r, c)), { c: BRASS, stuff: ALP.brass, segs, caps: false })
   tube(s, INSIDE.filter((_, i) => near < 2 || i % 3 === 0 || i === 8).map(([y, r]) => level(y, r)), { c: DARK, stuff: ALP.brass, segs, caps: false })
-  if (near) return s
+  if (near) { if (old) rained(s); return s }
   ROUND[round % ROUND.length]!(s)
   // The loop it hangs from.
   const loop = Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI; return [Math.cos(a) * 0.1, -0.02 + Math.sin(a) * 0.14, 0] as V3 })
   tube(s, loop.map((o, i) => { const t = unit(sub(loop[Math.min(12, i + 1)]!, loop[Math.max(0, i - 1)]!)), x: V3 = [0, 0, 1]; return { o, x, z: cross(x, t), rx: 0.038, rz: 0.026 } }), { c: BRASS, stuff: ALP.brass, segs: 10 })
+  if (old) rained(s)
   return s
 }
 
@@ -158,18 +167,19 @@ function yoke(): Sink {
 const ONE = 1
 /** One that hangs on a yoke of its own is copies, brass and wood: then the painter gives it what it is made of (draw/alp/look.ts). What is drawn anew in every picture is one colour to it, and the first bell there is had looked like
  * chocolate (the lead, 2027-01-01). */
-const CAST: readonly Prop[] = ROUND.map((_, i) => ({ id: `alp.bell.${i}`, draw: (s) => stamp(s, body(i, 0), UP), plain: 14, between: { upto: 45, draw: (s) => stamp(s, body(i, 1), UP) }, far: (s) => stamp(s, body(i, 2), UP), seen: 480, lures: true, one: ONE }))
+const cast = (old: boolean): readonly Prop[] => ROUND.map((_, i) => ({ id: `alp.bell.${old ? 'rained.' : ''}${i}`, draw: (s) => stamp(s, body(i, 0, old), UP), plain: 14, between: { upto: 45, draw: (s) => stamp(s, body(i, 1, old), UP) }, far: (s) => stamp(s, body(i, 2, old), UP), seen: 480, lures: true, one: ONE }))
+const CAST = cast(false), RAINED = cast(true)
 /** It stays as long as its bell stays: asked by itself it had gone from before him a fifth of a second after the ring on the cairn, and the bell hung in the air (2027-01-01). */
 const YOKE: Prop = { id: 'alp.bell.yoke', draw: (s) => stamp(s, yoke(), UP), seen: 130, lures: true, one: ONE, within: { mid: [0, -0.46, 0], half: [0.56, 0.57, 0.56] } }
 /** What strikes it, on its strap, for a bell one metre high. Copies as well: what goes from before him goes with all of itself, or the clapper hangs there alone. So the two are one thing for whoever asks, and it is as good as the brass round it: by itself it is too small to hide him. */
 const CLAPPER: Prop = { id: 'alp.bell.clapper', draw: (s) => clapper(s, UP, 1), seen: 130, lures: true, one: ONE, within: { mid: [0, -0.29, 0], half: [0.56, 0.57, 0.56] } }
-/** Where the three of them are when it has swung so far, and its clapper. */
-function lies(b: Bell, { swing, clap }: BellMe, [brass, wood, iron]: readonly [Float32Array, Float32Array, Float32Array], who: Int32Array): readonly Many[] {
-  const size = sizeOf(b), f = turned(b.at, yawOf(b), swing), to = (at: Float32Array, { x, y, z }: Frame, o: V3): void => at.set([...o, ...mul(x, size), ...mul(y, size), ...mul(z, size)])
-  to(brass, f, add(b.at, f.y, -0.03 * size))
-  to(wood, f, b.at)
-  to(iron, turned(b.at, yawOf(b), swing + clap), add(b.at, f.y, -0.17 * size))
-  return [{ prop: CAST[seedOf(b.id) % CAST.length]!, at: brass, n: 1, who }, { prop: YOKE, at: wood, n: 1, who }, { prop: CLAPPER, at: iron, n: 1, who }]
+/** Where the three of them are when it has swung so far, and its clapper. On somebody's strap or twig it has no yoke. */
+function lies(b: Bell, { swing, clap, hangs }: BellMe, [brass, wood, iron]: readonly [Float32Array, Float32Array, Float32Array], who: Int32Array): readonly Many[] {
+  const size = sizeOf(b), at = hangs?.at ?? b.at, yaw = hangs?.yaw ?? yawOf(b), f = turned(at, yaw, swing), to = (at: Float32Array, { x, y, z }: Frame, o: V3): void => at.set([...o, ...mul(x, size), ...mul(y, size), ...mul(z, size)])
+  to(brass, f, add(at, f.y, -0.03 * size))
+  to(wood, f, at)
+  to(iron, turned(at, yaw, swing + clap), add(at, f.y, -0.17 * size))
+  return [{ prop: (b.rained ? RAINED : CAST)[seedOf(b.id) % CAST.length]!, at: brass, n: 1, who }, ...(b.on ? [] : [{ prop: YOKE, at: wood, n: 1, who }]), { prop: CLAPPER, at: iron, n: 1, who }]
 }
 
 function clapper(s: Sink, c: Frame, size: number): void {
@@ -263,16 +273,13 @@ function crosses(s: State, b: Bell, shot: Shot): number {
   return u
 }
 function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
-  const now = b.on?.(s), o = now?.at ?? b.at, yaw = now?.yaw ?? yawOf(b), size = sizeOf(b), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2]), near: Near = far < 14 * size ? 0 : far < 45 * size ? 1 : 2
+  const now = b.on?.(s), o = now?.at ?? b.at, yaw = now?.yaw ?? yawOf(b), size = sizeOf(b), far = Math.hypot(o[0] - shot.at[0], o[1] - shot.at[1], o[2] - shot.at[2])
   // The yoke lies along x, and all of it turns about that.
   const still = turned(o, yaw), f = turned(o, yaw, me.swing), low: Frame = { ...f, o: add(o, f.y, -0.03 * size) }
-  if (b.on) stamp(sink, body(seedOf(b.id), near), low, size)
   catches(b, sink, s, low.o, size, far, shot.at)
-  // The clapper hangs on a strap inside of it and comes after.
-  if (b.on && near < 2) clapper(sink, turned(atIn(low, [0, -0.14 * size, 0]), yaw, me.swing + me.clap), size)
   if (me.tied) {
     const grown = smooth((s.tick - me.tied) / 60 / 0.5) * smooth(crosses(s, b, shot)), { end, blows } = me.tie ?? ties(s, b)
-    if (grown > 0.02) ribbon(sink, b.on ? atIn(low, [0, 0.02 * size, 0.36 * size]) : add(atIn(still, [end * 0.52 * size, -0.03 * size, 0]), still.z, BESIDE * sideOf(yaw, [blows[0], 0, blows[1]])), blows, b.id === GREAT ? 2.6 : size > 3 ? 1.5 : 1, s.tick / 60, seedOf(b.id), grown, me.swing, near === 0)
+    if (grown > 0.02) ribbon(sink, b.on ? atIn(low, [0, 0.02 * size, 0.36 * size]) : add(atIn(still, [end * 0.52 * size, -0.03 * size, 0]), still.z, BESIDE * sideOf(yaw, [blows[0], 0, blows[1]])), blows, b.id === GREAT ? 2.6 : size > 3 ? 1.5 : 1, s.tick / 60, seedOf(b.id), grown, me.swing, far < 14 * size)
   }
 }
 
@@ -281,6 +288,7 @@ export function bell(site: Site, b: Bell): void {
     id: BELLS + b.id, at: b.at, bell: b, wakes: 1e4, seen: 480, stays: true,
     begin: () => ({ rang: 0, near: false, swing: 0, v: 0, clap: 0, clapV: 0, tied: 0 }),
     step(me, s) {
+      if (b.on) me.hangs = b.on(s)
       const o = middleOf(s, b), r = s.ride, him = s.fall?.him.at ?? add(r.at, [0, 2, 0]), from = b.by?.(s), up = o[1] - him[1]
       const far = from ? Math.hypot(...sub(r.at, from)) : Math.hypot(him[0] - o[0], Math.max(0, Math.abs(up) - (up > 0 ? STRETCH : 0)), him[2] - o[2])
       const reach = REACH + (from ? 0 : size * 0.4) + (told(s).help?.id === b.id ? told(s).help!.more : 0), comes = far < reach && !me.near && (!from || Math.abs(r.v) > 1)
@@ -305,7 +313,7 @@ export function bell(site: Site, b: Bell): void {
     draw: (me, sink, s, shot) => hangs(b, me, sink, s, shot),
     // The lens goes round it, and it does not stand before him: in the cellar door it had looked past the bell's lip from a metre away.
     hides: (me) => { const f = turned(add(b.at, [0, -0.5 * size, 0]), yawOf(b), me.swing); return b.on ? [] : [{ shape: 'box', f, half: [0.5 * size, 0.55 * size, 0.5 * size], floor: 'metal' }] },
-    ...(!b.on && { copies: (me: BellMe) => lies(b, me, three, who) }),
+    copies: (me) => lies(b, me, three, who),
     // Whoever points at it roughly comes to it, once he is up there: from below it would only draw him under it.
     lure(_me, s) {
       const o = middleOf(s, b), y = s.ride.at[1]

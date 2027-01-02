@@ -511,12 +511,22 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     if(k==A_BRASS){
       vec3 dull=c*vec3(.58,.48,.35)*(.82+.44*t.b), hot=c*vec3(1.12,1.,.72);
       vec3 col=mix(dull,hot,worn);
+      // A bell that has hung in the rain for years (alp/bells.ts, BRONZE): brown to black, and so it stays but where it strikes or rubs; one sees each blow of the hammer, and where drops hang it is green.
+      float old_=step(c.r,.6)*smoothstep(.42,.5,c.b/max(c.r,.02));
+      if(old_>0.){
+        vec4 h_=alps(T_PATINA,q.yx*1.9+stretch+3.,qx.yx*1.9,qy.yx*1.9,1.);
+        n=normalize(mix(n,tilted(N0,(leans(h_,T_PATINA).yx*.5+leans(t,ta)*.5),qx,qy,px,py),old_));
+        worn*=1.-.8*old_*(1.-.5*smoothstep(.62,.9,t.b));
+        col=mix(col,c*vec3(1.02,.94,.86)*(.72+.34*t.b+.16*h_.b)*(1.+.4*fine),old_);
+      }
       float green2=smoothstep(.55,.85,(1.-t.b)*.8+.3*(1.-t.a)+.35*damp+.25*(mid.g-.5))*(1.-worn);
       // (Copper is a dairy's kettle: somebody scours it every day.)
       green2*=smoothstep(.4,1.,damp+.6*(1.-up_)*(1.-t.a))*step(c.r,1.7*c.g);
+      green2=max(green2,old_*.55*smoothstep(.6,.95,.6*(1.-t.b)+.5*(mid.r-.2)+.35*(1.-up_)*(1.-t.a)));
       col=mix(col,vec3(.3,.44,.36),green2*.4);
       gleam=mix(c*vec3(.8,.66,.42),vec3(1.5,1.12,.52)*(.6+.55*bright_),worn)*(1.-.75*green2);
       how.xy=mix(vec2(.6,20.),vec2(1.35,74.),worn)*(1.-.5*green2);
+      how.x*=1.-.45*old_;
       c=col*mix(.8,.5,worn);
     }else if(k==A_IRON){
       float rust=smoothstep(.42,.72,(1.-t.b)*.72+.4*(mid.g-.5)+.2*(1.-t.a)+.12*north+.12);
