@@ -1,10 +1,12 @@
-import { add, along, box, sub, tube, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
-import { clamp } from '../../../land/noise'
+import { add, along, box, dice, sub, tube, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { clamp, hills } from '../../../land/noise'
 import { say } from '../../../ride/moments'
 import { wrap } from '../../../ride/tuning'
 import type { Body, Many, Prop, Site, State } from '../../../types'
 import { bell } from '../../bells'
 import { ALP } from '../../stuff'
+import { rock } from '../alp/forms'
+import { skin } from '../yard/form'
 import { thing } from '../yard/lay'
 import { lumps, stone, type Stone } from './skin'
 
@@ -79,6 +81,25 @@ export function cairn(site: Site): void {
   // What does not give lies a hand below what does: for whoever looks for a wall, or for ground to stand on.
   site.draw((s) => { for (const { f, half } of SLABS) box(s, { ...f, o: add(f.o, f.y, -0.12) }, [half[0] * 0.97, half[1], half[2] * 0.97], SKIN, ALP.rock) }, { solid: 'only', floor: 'stone' })
   site.way({ id: 'cairn', points: WAY, pull: 2.2 })
+  // The lowest one has sunk in: earth and moss have grown up against its edge, here as far as its upper side and there not quite, and on them lie a few wedges that frost has split off. (It had lain on bare rock with an even rim a hand high all round, like a sheet of plywood: an art director, 2027-01-02.)
+  site.draw((s) => {
+    const { f, half } = SLABS[0]!, N = 44, ROWS = [-0.5, 0, 0.3, 0.66, 1] as const, many = (i: number): number => ((i % N) + N) % N
+    const rim = Array.from({ length: N }, (_, i) => {
+      const a = (i / N) * Math.PI * 2, [c, n] = [Math.cos(a), Math.sin(a)], k = (Math.abs(c) ** 4 + Math.abs(n) ** 4) ** (-1 / 4) * 0.97, at = add(add(add(f.o, f.y, half[1]), f.x, c * k * half[0]), f.z, n * k * half[2]), d: V3 = [at[0] - f.o[0], 0, at[2] - f.o[2]], l = Math.hypot(d[0], d[2])
+      // Where it stands out of the ground higher than that one sees how thick it is.
+      const stands = at[1] - site.land(at[0], at[2]), up = Math.max(-0.1, Math.min(stands + 0.02 + 0.1 * (dice(i * 3) - 0.6), 0.44 + 0.2 * hills(c * 2, n * 2, 81)))
+      return { at, out: [d[0] / l, 0, d[2] / l] as V3, up, far: 0.55 + Math.max(0, up) * 1.9 * (0.8 + 0.5 * dice(i * 5)) + 0.35 * hills(c * 3, n * 3, 82) }
+    })
+    const point = (i: number, j: number): V3 => {
+      const { at, out, up, far } = rim[many(i)]!, k = ROWS[j]!, x = at[0] + out[0] * k * far, z = at[2] + out[2] * k * far, low = site.land(x, z)
+      return [x, low - 0.06 + (up + 0.06) * (k <= 0 ? 1 : (1 - k) ** 1.5) + (k > 0 && k < 1 ? 0.07 * hills(x * 1.6, z * 1.6, 83) : 0), z]
+    }
+    skin(s, N, ROWS.length - 1, (u, v) => point(Math.round(u * N), Math.round(v * (ROWS.length - 1))), { stuff: ALP.moss, c: (_u, _v, p) => { const k = 0.86 + 0.3 * hills(p[0] * 0.9, p[2] * 0.9, 84); return [0.34 * k, 0.37 * k, 0.15 * k] } })
+    for (let i = 0; i < N; i += 3) if (dice(i * 7 + 1) > 0.42 && Math.hypot(rim[i]!.at[0] - WAY[2]![0], rim[i]!.at[2] - WAY[2]![2]) > 2.6) {
+      const size = 0.24 + 0.46 * dice(i * 11) ** 1.8, [x, y, z] = point(i, dice(i) < 0.5 ? 2 : 3)
+      rock(s, turned([x, y + 0.08 * size, z], i * 2, 0.5 * (dice(i + 40) - 0.5), 0.5 * (dice(i + 60) - 0.5)), [size * (1 + 0.5 * dice(i + 9)), size * 0.55, size * 0.75], 330 + i, { net: [12, 7], root: 0.6, faces: 6 })
+    }
+  }, { seen: 90 })
   // Two forked sticks of larch, wedged between the last stones, and in the forks the yoke of the bell.
   // From the north-east, from where one sees it ring (games/alp/views.ts), the bell hangs between them and neither stands before it.
   const last = SLABS[8]!, out: V3 = [Math.cos(last.a), 0, Math.sin(last.a)], side: V3 = [-out[2], 0, out[0]], size = 2.2, o: V3 = [CAIRN.x - out[0] * 0.35, last.high + 5.1, CAIRN.z - out[2] * 0.35], bark: RGB = [0.42, 0.36, 0.3]
