@@ -18,7 +18,7 @@ const MOST_RINGS = 4
 export const CUTS = `
 #ifndef CUT
 // The world is whole, and nobody pays for what could be done to it: a \`discard\` that never happens costs as much as one that does (the chip then draws what is hidden
-// too), up to half of a picture's time when every program had it. The word alone is enough, in front of a question whose answer is always no as well: so not even that is here (LEAVES_OUT).
+// too), up to half of a picture's time when every program had it.
 #define cutMany vec4(0.)
 #define piece 0
 #define BLANK (vec3(1.5)/film.x)

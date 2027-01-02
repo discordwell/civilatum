@@ -35,12 +35,3 @@ it('whether something covered the clouds is asked only where there can be any', 
   // Nor is anything taken for covered that was beyond the edge of the picture before.
   expect(MARCH).toMatch(/if\(q\.x<0\.[^\n]*\) return false;/)
 })
-
-// The helper for what goes thin stood in every program of the scene, and three of them called it. Nobody saw anything, but the word alone had the card paint whatever lies behind something else as well: a quarter of every picture (the owner's Mac, 2027-01-02).
-it.each(['alp', 'trash'])('no program of %s has the word with which it could leave a point out, unless it gets there', (style) => {
-  const idle = written(style).flatMap((halves) => {
-    const src = halves.find((h) => h.type === LOWER)?.src ?? '', all = kept(src), word = /\bdiscard\b/
-    return !word.test(all) || [...reached(all).values()].some((body) => word.test(body)) ? [] : [[...src.matchAll(/^#define (\w+(?: [1-9]\d*)?)$/gm)].map((m) => m[1]).join(' ')]
-  })
-  expect(idle).toEqual([])
-})

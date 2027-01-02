@@ -51,10 +51,7 @@ vec3 airAt(vec3 d){
 #endif
 `
 
-/**
- * Only for programs that do leave points out. What a program *could* do is enough: the browser's translator looks for the word and not for whether anybody ever gets there, and then the chip no longer asks who is in front before it paints, and paints all that
- * lies behind as well. This helper stood in each of them, called by three, and was a quarter of every picture on the owner's Mac: 5 ms of 20 (2027-01-02). `words.test.ts` looks for it.
- */
+/** Only for programs that do leave points out: three of them. */
 export const PARTLY = `
 /** What is there only so much: some of a pixel's samples have it; or, where it has one and the pictures are mixed (steady.ts), some of the pictures. */
 float partly(float much){
