@@ -9,7 +9,9 @@ import type { V3, Wheel } from '../types'
 
 /** Where the two footprints beside the gap are, in radians from its middle: the one he leaves has its heel at the edge, on the other he comes down with his toes over it. How far out to the side, in radii: there nobody has bitten into it
  * (draw/bites.ts). For how much of the step over it both feet are down, on either side of its middle; and how high a foot is on its way, in his own measure: running, and over the gap. */
-export const STEPS = { heel: T.wedge + 0.055, toes: T.wedge + 0.1, out: 0.35, both: 0.09, runs: 0.22, over: 0.15 } as const
+export const STEPS = { heel: T.wedge + 0.055, toes: T.wedge + 0.1, out: 0.35, both: 0.09, runs: 0.16, over: 0.15 } as const
+/** How he stands on the alp: his soles so far out to each side, in his own measure, and his belly so much higher over them than on the island; where he stands still one foot so many radians behind the other, or from the side his two legs are one: there one saw two feet stick out from under a ball, and not which of them carries it (an art director, 2027-01-01). */
+export const STANDS = { apart: 0.34, higher: 0.11, behind: 0.34 } as const
 /** A foot that is far behind him stands on its ball, heel up, or his own leg would hide his toes: from so many radians behind him on, in how many more, how steep, and where his ball is, before the middle of his sole. */
 const BALL = { from: 0.28, in: 0.35, steep: 0.8, at: 0.1 } as const
 /** How much so: `behind`, in radians. */
@@ -19,10 +21,17 @@ export function tipped([x, y, z]: V3, slope: number, much: number): { at: V3; sl
   const to = slope - BALL.steep * much
   return { at: [x + BALL.at * (Math.cos(slope) - Math.cos(to)), y + BALL.at * (Math.sin(slope) - Math.sin(to)), z], slope: to }
 }
+/** His hips go a part of the way his chest goes, and so does each foot, on its own spot: with both feet straight on and his chest to us he stood there screwed together, one thigh before the other. */
+const TURNS = { goes: 0.5, most: 0.55 } as const
+export function turnsOut(p: Pose): void {
+  const a = clamp(TURNS.goes * p.yaw, -TURNS.most, TURNS.most) * (1 - clamp(Math.abs(p.hips) * 3)), [c, n] = [Math.cos(a), Math.sin(a)]
+  p.hips += a
+  p.feet = p.feet.map(([x, y, z]): V3 => [x * c - z * n, y, z * c + x * n]) as Pose['feet']
+}
 /** Radians before and after the middle of the gap in which he is at it (the two long steps of `stride`). */
 const REACH = Math.PI / 3
 
-/** He hardly rolls, and the gap is just before him or behind him: he waits for it on the corner, both feet side by side (`beside`), and not with one leg over nothing for as long as it takes (a stranger, 2027-01-01). Right over the middle he
+/** He hardly rolls, and the gap is just before him or behind him: he waits for it on the corner, one foot at the edge and the other a little behind it (`beside`), and not with one leg over nothing for as long as it takes (a stranger, 2027-01-01). Right over the middle he
  * does the splits, a foot on either edge. `a`: radians the middle of the gap is past the top. */
 export function waits(a: number, v: number): { beside: number; splits: number } {
   const off = Math.abs(a), rests = 1 - ease((Math.abs(v) - 0.25) / 0.9), over = 1 - ease((off - 0.17) / 0.12)

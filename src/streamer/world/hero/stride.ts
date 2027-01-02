@@ -3,7 +3,7 @@ import { age } from './leaps'
 import { size } from './frame'
 import { grown } from './splat'
 import { lies } from './rind'
-import { onBall, STEPS, tipped, waits } from './over'
+import { onBall, STANDS, STEPS, tipped, waits } from './over'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
 import { T } from '../../roll/tuning'
@@ -45,7 +45,7 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
   const across = whole ? 0 : ease((1.17 - dist) / 0.48)
   // What sticks in the gap fills it: he bounds over that as over the gap, but does not sink.
   const notch = whole || s.gifts?.in ? 0 : Math.max(0, T.wedge - dist)
-  const stance = walks ? 0.25 : clamp(radius * 0.46, 0.123, 0.25)
+  const stance = walks ? 0.25 : clamp(radius * 0.46, 0.123, steps ? STANDS.apart : 0.25)
   // At speed he bounds over the missing slice, both knees up: a third of a metre, and an eighth of a second at the least, or it is no hop but a foot that hangs in the air (an art director, 2026-12-31).
   // At a standstill he can still balance across its two corners.
   // Just down from a jump his own weight holds him: both feet stay where they are, or he hovers over it.
@@ -55,12 +55,12 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
   for (const i of [0, 1] as const) {
     const side = i * 2 - 1
     const plant = i === weight
-    const at = plant ? mark(j) : mix(mix(mix(mark(j - 1), mark(j + 1), ease(swings)), mark(j), beside), mark(-1 - j), splits)
+    const at = plant ? mark(j) : mix(mix(mix(mark(j - 1), mark(j + 1), ease(swings)), mark(j) + STANDS.behind * Math.sign(mark(j)), beside), mark(-1 - j), splits)
     const amount = mix(pace, 1, across)
     // All but over, the one foot that is not thrown out stays down; but over the gap it takes both.
     const high = plant ? 0 : Math.sin(Math.PI * swings) * amount * (1 - 0.85 * sticks) * (steps ? mix(1 - ease(r.danger * 7), 1, across) * (1 - beside) * (1 - splits) : 1)
     const reach = 1 - 0.59 * hop - high * across * 0.24
-    const angle = (a - at) * amount * reach * (backwards ? -1 : 1)
+    const angle = (a - at) * amount * reach * (backwards ? -1 : 1) + (steps ? STANDS.behind * 0.5 * side * (1 - amount) : 0)
     // Out at the rim where the gap is: how near this foot is to a footprint beside it.
     const edge = edges ? 1 - clamp(Math.abs(Math.abs(at) - STEPS.heel) / step) : 0, out = mix(stance, STEPS.out * radius, edge)
     // On its way down to where it stands it does not go through what is there.
@@ -100,6 +100,8 @@ export function stride(p: Pose, s: State, r: Wheel, t: number, backwards: boolea
     ;(p.bears ??= [0, 0])[i] = clamp(1 - high * 4) * (1 - ball)
   }
   p.up += 0.04 * Math.sin(t * 4) + 0.125 * pace * (steps ? mix(Math.sin(Math.PI * u), 0.72, across) : Math.sin(Math.PI * u)) + hop * HOP.body
+  // (Standing he is as high as at a trot.)
+  if (steps) p.up += STANDS.higher + 0.09 * (1 - pace)
   p.roll = -pace * (0.21 + push * 0.11)
   p.fore = 0.1 * pace
   p.nod = 0.1 - p.roll
