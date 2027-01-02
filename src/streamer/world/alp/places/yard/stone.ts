@@ -113,7 +113,8 @@ export function* cellar(site: Site): Generator<void, void, void> {
     yield
   }
   site.draw((s) => s.quad([x0 - 1.4, FLOOR - 0.02, z0 - 1.4], [x0 - 1.4, FLOOR - 0.02, z1 + 1.4], [x1 + 1.4, FLOOR - 0.02, z1 + 1.4], [x1 + 1.4, FLOOR - 0.02, z0 - 1.4], [0, 1, 0], GREY, 0), { solid: 'only', floor: 'stone' })
-  site.draw((s) => s.quad([x0 - 1.4, FLOOR - 0.2, z0 - 1.4], [x0 - 1.4, FLOOR - 0.2, z1 + 1.4], [x1 + 1.4, FLOOR - 0.2, z1 + 1.4], [x1 + 1.4, FLOOR - 0.2, z0 - 1.4], [0, 1, 0], [0.14, 0.12, 0.1], ALP.soil), { seen: 120, flat: true })
+  // In the joints lies what a broom has left there in two hundred years: grit and dust, a finger below their edge, here more and there less. Farther down and darker it had been a black gap under his wheel in the very first picture (two art directors, 2027-01-02).
+  site.draw((s) => skin(s, 26, 34, (u, v) => { const x = x0 - 1.4 + (x1 - x0 + 2.8) * u, z = z0 - 1.4 + (z1 - z0 + 2.8) * v; return [x, FLOOR - 0.125 + 0.03 * hills(x * 0.7, z * 0.7, 85), z] }, { c: (_u, _v, p) => mul([0.46, 0.385, 0.3], 1 + 0.25 * hills(p[0] * 0.5, p[2] * 0.5, 86)), stuff: ALP.soil, flip: true }), { seen: 120, flat: true })
   const vault = (z: number, r: number) => (u: number): V3 => {
     // Up one wall, over, and down the other.
     const wall = 0.17
