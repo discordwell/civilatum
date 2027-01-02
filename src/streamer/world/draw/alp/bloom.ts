@@ -88,9 +88,12 @@ void main(){
     bowed=bows(at,y,head);
     stem*=bowed;
   }
+  // What is heavy and sits at the end of something follows a gust an eighth of a second behind its stalk: so much it still leans the way the wind was then.
+  bool heavy_=whose.x<.5&&(pos.w>1.5||hangs>0.);
+  vec2 lags=heavy_?(blown(at,k.x,.12)-blown(at,k.x))*limp*1.3:vec2(0.);
   if(pos.w>1.5){
     // And its head looks where it likes.
-    vec3 to=T*looks.x+vec3(key.x,.15,key.z)*looks.y*(1.-.8*discNight.w)+vec3(k.z-.5,0.,r.x-.5)*looks.z*2.;
+    vec3 to=(T+vec3(lags.x,0.,lags.y))*looks.x+vec3(key.x,.15,key.z)*looks.y*(1.-.8*discNight.w)+vec3(k.z-.5,0.,r.x-.5)*looks.z*2.;
     T=to/max(length(to),.1);
   }
   vec3 A=vec3(way.x,0.,way.y);
@@ -104,6 +107,8 @@ void main(){
     mat2 about_=mat2(c_,s_,-s_,c_);
     o.xz=about_*o.xz;
     faces_.xz=about_*faces_.xz;
+    // And a bell has opened as far as it has got.
+    if(part==11.) o+=faces_*smoothstep(.25,.95,lies.y)*(fract(dice_.y*7.3)-.45)*.075;
     o*=large_;
     lifted*=large_;
   }
@@ -137,7 +142,9 @@ void main(){
     if(part<.5&&hangs==0.) o.xz*=max(1.,px*(again.z>.5?.7:.55)/max(length(o.xz),.004));
   }
   if(whose.x>1.5) o*=size*mix(.75,1.3,k.w);
-  vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z, N=band?eye-P:A*faces_.x+T*faces_.y+B*faces_.z;
+  vec3 P=vec3(at.x,y-.02,at.y)+stem+A*o.x+T*o.y+B*o.z;
+  if(heavy_&&pos.w<=1.) P.xz+=lags*max(hangs-pos.y,0.);
+  vec3 N=band?eye-P:A*faces_.x+T*faces_.y+B*faces_.z;
   // What hangs over the line to him goes down with the piece of the stalk it sits on, and keeps its shape: point by point a flower was torn like wet cloth.
   if(whose.x<1.5){ vec3 on_=vec3(at.x,y-.02,at.y)+stem; P+=cleared(on_,y)-on_; }
 #ifdef DARK
@@ -198,7 +205,7 @@ void main(){
   }else if(bell_){
     // A cup: its body blue, its lip and the edge of each lobe lit, and the deeper one looks into it the darker it is.
     float five=abs(mod(u*5.+11.,2.)-1.), lip=smoothstep(.8,1.,v), veins=smoothstep(.5,1.,cos((five*6.-v*2.2)*3.1416));
-    c*=mix(vec3(1.),vec3(1.36,1.34,1.2),max(lip,.45*smoothstep(.75,1.,five)*smoothstep(.6,.8,v)));
+    c*=mix(vec3(1.),vec3(1.16,1.15,1.1),lip);
     if(!front_) c*=mix(vec3(.5,.5,.56),vec3(.92),smoothstep(.3,1.,v));
     c*=1.-near_*(.12*(1.-smoothstep(.0,.18,five))+.05*veins)*smoothstep(.05,.3,v);
     high=.006*(1.-smoothstep(0.,.22,five))*(front_?1.:-1.)+.0008*veins;

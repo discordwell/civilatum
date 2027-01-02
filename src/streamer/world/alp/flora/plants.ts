@@ -140,6 +140,33 @@ function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: nu
   }
 }
 
+/** How a bell hangs, and how far it is open: metres from its shoulder to the ends of its lips; so many radians its mouth is raised from straight down; how wide its throat is and how long its lips are, each of its length; so many radians they roll back. */
+interface Bell { long: number; looks: number; wide: number; lip: number; curl: number; seed: number }
+/**
+ * A bell at the end of a branch, grown out to the side `a`: a round shoulder, a waist, a round throat, and five thin lips that roll back from there. Cut out of one net with a toothed hem it had been a lampshade, and a field of them one lampshade a hundred times (two art directors, 2027-01-01).
+ */
+function bell(p: Plant, near: Near, at: number, to: P3, a: number, { long, looks, wide, lip, curl, seed }: Bell, soon = false): void {
+  const roll = dice(seed), own = Array.from({ length: 5 }, () => [0.82 + 0.36 * roll(), (roll() - 0.5) * 0.3, 0.9 + 0.2 * roll()] as const), [cl, sl] = [Math.cos(looks), Math.sin(looks)], [ca, sa] = [Math.cos(a), Math.sin(a)], body = 1 - lip
+  /** Out of its own measure, across its axis and down along that: it is tipped out to the side it has grown to. */
+  const set = (x: number, z: number, down: number): P3 => { const out = x * cl + down * sl; return [to[0] + ca * out - sa * z, to[1] + x * sl - down * cl, to[2] + sa * out + ca * z] }
+  /** How far its wall stands from its axis, so much of the way down to its throat, and with the five folds that run down it into its lips. */
+  const wall = (t: number, b: number): number => long * wide * (0.62 * Math.sin((Math.min(1, t * 2.3) * Math.PI) / 2) ** 0.62 + 0.1 * t - 0.07 * Math.sin(Math.PI * step(0.35, 1, t)) + 0.28 * t ** 3.2) * (1 + 0.045 * Math.cos(b * 5) * step(0.1, 0.6, t))
+  const tint = (v: number): RGB => blend([0.48, 0.44, 0.62], [0.425, 0.37, 0.6], step(0, 0.45, v)), LIP: RGB = [0.6, 0.52, 0.77], how = { part: 'bell', at, thin: 0.85, hangs: to[1] } as const
+  // (From afar its lips are the scallops of its mouth, and lighter: so it still has a mouth there.)
+  const rows = [[0, 0.06, 0.2, 0.46, 0.78, 1], [0, 0.1, 0.45, 1], [0, 0.22, 0.8, 1]][near]!
+  p.sheet((u, v) => {
+    const n = v * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(n)), t = mix(rows[i]!, rows[i + 1]!, n - i), b = u * Math.PI, out = near === 2 ? step(0.8, 1, t) : 0, mid = 0.5 + 0.5 * Math.cos(b * 5), r = wall(t, b) * (1 + out * (0.1 + 0.16 * curl * 0.5 * mid))
+    return set(Math.cos(b) * r, Math.sin(b) * r, long * (body * t ** 1.08 + out * lip * (0.15 + 0.5 * mid)))
+  }, { ...how, net: [[20, 10, soon ? 5 : 10][near]!, rows.length - 1], colour: (_, v) => (near === 2 && v === 1 ? LIP : tint(v * body)), as: (u, v) => [u, near === 2 ? v : v * body] })
+  // Each lip begins where the wall ends, thins out to a soft point, and rolls back from there in an arc, a little to one side; its edges less than its middle, so it is hollow. No two are as long.
+  if (near < 2) for (let k = 0; k < 5; k++) {
+    const [much, aside, far] = own[k]!, b0 = (k / 5) * TAU, l = long * lip * 1.3 * far, c = curl * much, SETS = 0.32, along = (v: number): number => (near ? v : 1 - (1 - v) ** 1.35), half = Math.PI / 5
+    p.sheet((u, v) => {
+      const e = along(v), w = Math.sqrt(Math.max(0, 1 - e ** 2.3)) * (1 - 0.16 * e), b = b0 + u * half * w + aside * 0.2 * e * e, turns = c * e * (1 - 0.12 * u * u), r = wall(1, b0 + u * half) + 0.9 * (l / c) * (Math.cos(SETS) - Math.cos(SETS + turns))
+      return set(Math.cos(b) * r, Math.sin(b) * r, long * body + (l / c) * (Math.sin(SETS + turns) - Math.sin(SETS)))
+    }, { ...how, net: near ? [2, 4] : [4, 6], colour: (u, v) => blend(tint(1), LIP, Math.max(step(0.45, 1, Math.abs(u)) * step(0, 0.4, v), step(0.55, 1, along(v)))), as: (u, v) => [(b0 + u * half) / Math.PI, body + (1 - body) * v] })
+  }
+}
 /** `soon`: for a weaker machine, whose second net is drawn from nearer by, and has to be as plain as it was. */
 const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
   daisy(p, near, soon) {
@@ -194,42 +221,30 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
     if (near < 2) for (let k = 0; k < 3; k++) for (let i = 0; i < (near ? 1 : 5); i++) leaf(p, 1, 0.1 + 0.05 * k, k * 1.7 + (i - 2) * (near ? 0 : 0.34), 1.15 - Math.abs(i - 2) * (near ? 0 : 0.13), near ? 0.3 : 0.085, { rise: 0.75, hang: 0.45 })
   },
   bellflower(p, near, soon) {
-    stalk(p, near, 0.015, [0.36, 0.48, 0.22], [0.36, 0.42, 0.28])
-    const bell = (at: number, to: P3, long: number, a: number): void => {
-      branch(p, near, at, to, 0.014, [0.38, 0.46, 0.26], -0.05)
-      const roll = dice(Math.round(a * 10) + 7), curls = Array.from({ length: 5 }, () => 0.7 + 0.65 * roll()), shifts = Array.from({ length: 5 }, () => (roll() - 0.5) * 0.09)
-      const rows = [[0, 0.06, 0.2, 0.42, 0.63, 0.82, 1], [0, 0.25, 0.63, 1], [0, 0.3, 1]][near]!, lean = 0.35
-      // A cup: round over the shoulder, then nearly straight down, a little in at the waist; from two thirds on it parts into five lobes, each with a rib outside and a pointed end that turns out and up again, no two by the same.
-      const f = (u: number, v: number): P3 => {
-        const n = v * (rows.length - 1), i = Math.min(rows.length - 2, Math.floor(n)), w = mix(rows[i]!, rows[i + 1]!, n - i), t = u * Math.PI
-        // `s`: 0 in the middle of a lobe, 1 between two of them. (From afar it is a round cup without any: of five lobes on few points a box was left.)
-        const k = (u * 5 + 11) % 10, lobe = Math.floor(k / 2) % 5, s = near === 2 ? 0.45 : Math.abs((k % 2) - 1), tube = Math.min(1, w / 0.63), open = Math.max(0, (w - 0.63) / 0.37), curl = mix(curls[lobe]!, 1, s), point = 1 - s ** 1.65
-        const belly = (near === 2 && !w ? 0 : 0.045) + 0.3 * Math.sqrt(1 - (1 - Math.min(1, tube * 1.9)) ** 2) - 0.022 * Math.sin(Math.PI * step(0.45, 1, tube)) + 0.035 * tube ** 3
-        const r = long * (belly * (1 - 0.075 * s * s * step(0.35, 1, tube) + 0.04 * (1 - s) ** 2 * step(0.2, 0.8, tube)) + open ** 1.5 * (0.035 + 0.135 * curl * (1 - 0.6 * s))), y = -long * (0.64 * tube ** 1.12 + open * (0.05 + (0.33 + shifts[lobe]! * (1 - s)) * point) - 0.12 * open ** 4 * curl * (1 - s))
-        const [x, z] = [Math.cos(t) * r, Math.sin(t) * r], out = -y * lean
-        return [to[0] + x + Math.cos(a) * out, to[1] + y + (Math.cos(a) * x + Math.sin(a) * z) * lean, to[2] + z + Math.sin(a) * out]
-      }
-      // (The dark within, the light on its lip and its ribs are the painter's: draw/alp/bloom.ts.)
-      p.sheet(f, { part: 'bell', net: [[at === 1 ? 40 : 20, soon ? 10 : 20, 5][near]!, rows.length - 1], colour: (_, v) => blend([0.48, 0.44, 0.62], [0.425, 0.37, 0.6], step(0, 0.45, v)), at, thin: 0.85, hangs: to[1] })
+    // (Its stalk is paler than the turf: as dark as that, and seen from above, it had been bells without stems.)
+    stalk(p, near, [0.016, 0.02, 0.028][near]!, [0.45, 0.55, 0.27], [0.47, 0.5, 0.36])
+    // Four of them, no two alike: one hangs and looks a little outwards, one looks at whoever comes, a young one is narrow and has hardly opened, and one has been open for long. Also from afar, each in its place: when two of them came only as he came, they popped out of the clouds.
+    for (const [at, to, a, it] of [
+      [1, [0.12, 0.05, 0], 0, { long: 0.46, looks: 0.42, wide: 0.44, lip: 0.34, curl: 1.9, seed: 3 }], [0.87, [-0.17, 0.12, 0.15], 2.4, { long: 0.41, looks: 1.1, wide: 0.52, lip: 0.38, curl: 1.5, seed: 8 }],
+      [0.76, [0.02, 0.12, -0.25], 4.7, { long: 0.42, looks: 0.2, wide: 0.34, lip: 0.28, curl: 0.9, seed: 15 }], [0.64, [0.25, 0.12, 0.12], 0.5, { long: 0.38, looks: 0.75, wide: 0.47, lip: 0.4, curl: 2.5, seed: 21 }],
+    ] as const) {
+      branch(p, near, at, to, near ? 0.018 : 0.014, [0.42, 0.48, 0.3], -0.05)
+      // (The dark within is the painter's: draw/alp/bloom.ts.)
+      bell(p, near, at, to, a, it, soon)
       if (near === 0) {
         // Its tongue, with three curls at the end, and the green star on its shoulder.
-        const down: P3 = [Math.cos(a) * lean, -0.94, Math.sin(a) * lean], tip: P3 = [to[0] + down[0] * long * 0.72, to[1] + down[1] * long * 0.72, to[2] + down[2] * long * 0.72]
+        const { long, looks } = it, down: P3 = [Math.cos(a) * Math.sin(looks), -Math.cos(looks), Math.sin(a) * Math.sin(looks)], tip: P3 = [to[0] + down[0] * long * 0.72, to[1] + down[1] * long * 0.72, to[2] + down[2] * long * 0.72]
         for (const b of [0, 1.571]) p.sheet((u, v) => [to[0] + down[0] * long * 0.72 * v + Math.cos(b) * u * 0.011, to[1] + down[1] * long * 0.72 * v, to[2] + down[2] * long * 0.72 * v + Math.sin(b) * u * 0.011], { part: 'hair', net: [1, 1], colour: () => [0.78, 0.76, 0.6], at, hangs: to[1] })
         for (let i = 0; i < 3; i++) spike(p, tip, [Math.cos(i * 2.094) * 0.8, -0.55, Math.sin(i * 2.094) * 0.8], long * 0.13, 0.014, () => [0.84, 0.82, 0.66], { part: 'hair', at, blunt: true, hangs: to[1] })
         for (let i = 0; i < 5; i++) spike(p, [to[0], to[1] + 0.012, to[2]], [Math.cos(i * 1.257) * 0.86, -0.26, Math.sin(i * 1.257) * 0.86], long * 0.46, 0.018, () => [0.34, 0.45, 0.2], { part: 'leaf', at, thin: 0.4, along: 3, hangs: to[1] })
       }
     }
-    bell(1, [0.12, 0.05, 0], 0.46, 0)
-    // All four, also from afar, each in its place: when two of them came only as he came, they popped out of the clouds.
-    bell(0.88, [-0.16, 0.12, 0.14], 0.43, 2.4)
-    bell(0.77, [0.02, 0.12, -0.24], 0.44, 4.7)
-    bell(0.66, [0.24, 0.12, 0.12], 0.38, 0.5)
     if (near < 2) {
-      // And two that are still shut, and stand: five folds wrapped round one another.
-      for (const [t, a] of [[0.94, 3.6], [0.72, 1.9]] as const) {
+      // And three that are still shut, and stand, each smaller than the one below it: five folds wrapped round one another.
+      for (const [t, a, k] of [[0.97, 3.6, 0.72], [0.82, 1.3, 0.9], [0.7, 2.9, 1.12]] as const) {
         const to: P3 = [Math.cos(a) * 0.17, 0.2, Math.sin(a) * 0.17]
-        branch(p, 1, t, to, 0.01, [0.38, 0.46, 0.26])
-        p.sheet((u, v) => { const b = u * Math.PI, r = 0.058 * Math.sin(Math.PI * mix(0.1, 0.97, v) ** 0.8) * (1 + (near ? 0 : 0.13) * Math.cos(b * 5 + v * 4)); return [to[0] + Math.cos(a) * 0.08 * v + Math.cos(b) * r, to[1] + 0.27 * v, to[2] + Math.sin(a) * 0.08 * v + Math.sin(b) * r] }, { part: 'petal', net: near ? [4, 2] : [10, 4], colour: (_, v) => blend([0.36, 0.44, 0.27], [0.34, 0.28, 0.5], step(0.05, 0.5, v)), at: t, thin: 0.3, hangs: to[1] })
+        branch(p, 1, t, to, 0.01, [0.42, 0.48, 0.3])
+        p.sheet((u, v) => { const b = u * Math.PI, r = 0.058 * k * Math.sin(Math.PI * mix(0.1, 0.97, v) ** 0.8) * (1 + (near ? 0 : 0.13) * Math.cos(b * 5 + v * 4)); return [to[0] + Math.cos(a) * 0.08 * v + Math.cos(b) * r, to[1] + 0.27 * k * v, to[2] + Math.sin(a) * 0.08 * v + Math.sin(b) * r] }, { part: 'petal', net: near ? [5, 3] : [10, 5], colour: (_, v) => blend([0.36, 0.44, 0.27], [0.34, 0.28, 0.5], step(0.05, 0.5, v)), at: t, thin: 0.3, hangs: to[1] })
       }
       for (let i = 0; i < 6; i++) leaf(p, near, 0.08 + i * 0.09, i * 2.4, 0.62 - i * 0.05, 0.045, { rise: 0.7, hang: 0.4 })
     }
