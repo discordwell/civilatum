@@ -5,6 +5,9 @@ import { DOOR, FLOOR, ROOM } from '../../alp/places/yard/stone'
 import { TILES, tileNo, YEARS, type Tile } from './tiles'
 
 const n1 = (v: number): string => (Number.isInteger(v) ? `${v}.` : `${v}`)
+/** For a shader: 1 where point `p` is in the cellar, and no longer some metres before its door. */
+export const cellarAt = (p: string): string =>
+  `(step(${n1(ROOM.x0 - 1)},${p}.x)*step(${p}.x,${n1(ROOM.x1 + 1)})*step(${n1(ROOM.z0 - 1)},${p}.z)*(1.-smoothstep(${n1(DOOR.out)},${n1(DOOR.out + 12)},${p}.z))*step(${n1(FLOOR - 1)},${p}.y)*step(${p}.y,${n1(ROOM.crown + 1)}))`
 /** How a pattern lies on it: along its grain, in courses down its slope, or on it from the two sides it looks to most. */
 type Lies = 'along' | 'down' | 'round'
 /**
@@ -125,6 +128,8 @@ float footAt(vec2 xz, float y){
   float out_=max(abs(o.x),abs(o.y)), over_=y-textureLod(above,o*.5+.5,1.).a;
   return mix(max(over_,0.),9.,max(smoothstep(.6,.94,out_),1.-smoothstep(-1.2,-.4,over_)));
 }
+/** How high the point that is being painted stands over what lies beside it, for the light on it (kin.ts). */
+float footUp_=9.;
 /** A direction that is one thing for the whole of a piece which runs along \`g\`, whichever of its two ends one stands at. */
 vec3 heartOf(vec3 g, vec3 id, bool thin_){
   g=normalize(g+1e-5);
@@ -268,10 +273,11 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   vec2 sunq=runs(key-n*dot(key,n),n,qx,qy,px,py)/max(dot(n,key),.1), dq=runs(vec3(0.,-1.,0.),n,qx,qy,px,py);
   // Wood has a near and a far: its lines are a third as black as they were, for the light from the side shows how deep they are; every fourth piece is a quiet one; and from six wheels on only its tone is left. Several hundred black
   // lines, as strong at the ridge as before the lens, had been louder than he (two art directors, 2027-01-02).
+  // (A wall keeps more of them than a roof or a floor: there are ten boards of it and not a hundred, and without a grain it was blurred paint beside sharp grass: a stranger, 2027-01-02.)
   // (Not in the cellar: there nobody is lost among them, and in its half light a board without them was painted iron; nor does the rain get in there, so nothing of it is silver.)
-  float told_=1.-smoothstep(7.,17.,far), loud_=(id.z>.74?.45:1.)*mix(k==A_SHINGLE?.14:.48,1.,told_), cellar_=0.;
+  float told_=1.-smoothstep(7.,17.,far), loud_=(id.z>.74?.45:1.)*mix(k==A_SHINGLE?.14:mix(.82,.48,smoothstep(.3,.7,abs(N0.y))),1.,told_), cellar_=0.;
   if(MAY_TIMBER&&k<=A_SHINGLE){
-    cellar_=step(${n1(ROOM.x0 - 1)},p.x)*step(p.x,${n1(ROOM.x1 + 1)})*step(${n1(ROOM.z0 - 1)},p.z)*(1.-smoothstep(${n1(DOOR.out)},${n1(DOOR.out + 12)},p.z))*step(${n1(FLOOR - 1)},p.y)*step(p.y,${n1(ROOM.crown + 1)});
+    cellar_=${cellarAt('p')};
     loud_=mix(loud_,1.,.9*cellar_);
   }
   float near_=1.-smoothstep(9.,22.,far), sunny=smoothstep(-.1,.7,dot(N0,normalize(vec3(key.x,.35,key.z))));
@@ -285,6 +291,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     vec2 to_=N0.xz/max(length(N0.xz),.35);
     foot_=mix(max(footAt(p.xz+to_*.7,p.y),footAt(p.xz+to_*1.3,p.y)),9.,smoothstep(.45,.8,N0.y));
   }
+  footUp_=foot_;
   // A stone as large as his head is dry a thumb's breadth over the earth.
   if(loose_) foot_=foot_*5.+.25;
   // What the rain has thrown up from the ground sits a hand high on everything that stands there.
@@ -401,11 +408,13 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
         vec2 at_=vec2(on.x*2.<size.x?.85:size.x-.85,on.y*2.<size.y?size.y*.24:size.y*.76)+(id.xy-.5)*.16, o=on.xy-at_;
         float r=length(o), g=length(dq);
         if(g>.3){ vec2 dn=dq/g; float a=dot(o,dn), b=abs(dot(o,vec2(-dn.y,dn.x))+.03*sin(a*7.)); col=mix(col,vec3(.2,.13,.09),.62*(1.-smoothstep(.03,.12,b))*step(0.,a)*exp(-a*.9)*(1.-dry_*.7)); }
-        float head=1.-smoothstep(.1,.115+fwidth(r),r);
-        col=mix(col*(1.-.6*(1.-smoothstep(.1,.24,r))),vec3(.2,.16,.14)*(.7+f.b),head);
+        // Each was driven in by itself: none is as large or as rusty as the next, and it lies flush in the board, with the light on its lip towards the sun. (All of them alike, black, in a black ring, they were blots: an art director, 2027-01-02.)
+        vec3 one_n=whoIs(id.zx*41.+vec2(on.x*2.<size.x?3.:7.,on.y*2.<size.y?1.:5.));
+        float wide_n=.075+.03*one_n.x, head=1.-smoothstep(wide_n,wide_n*1.12+fwidth(r),r), lip_=head*smoothstep(wide_n*.62,wide_n*.95,r)*step(one_n.z,.75);
+        col=mix(col*(1.-.3*(1.-smoothstep(wide_n,wide_n+.05,r))),mix(vec3(.37,.345,.325),vec3(.36,.27,.21),one_n.y)*(.72+.56*f.b),head);
         n=normalize(mix(n,N0,head));
-        n=tilted(n,o/.11*.7*head,qx,qy,px,py);
-        how.xy=mix(how.xy,vec2(.6,30.),head);
+        n=tilted(n,o/wide_n*.55*lip_,qx,qy,px,py);
+        how.xy=mix(how.xy,vec2(.45,26.),head);
       }
       col*=1.+seen_*(.07-.4*smoothstep(.2,.84,year_)*(1.-smoothstep(.92,1.,year_)));
       if(eye_<1.6){
@@ -422,7 +431,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
       col*=1.+.2*(1.-smoothstep(.0,.16,edge))*(k==A_SHINGLE?0.:1.);
     }
     // Black where the water stands, green where it never dries.
-    float wetness=clamp(damp*1.15+.35*north+.55*(big.r-.5)+.5*(mid.g-.5)-.12,0.,1.)*(1.-dry_);
+    // (High up it is the sky that wets a board, all of it alike: in clouds as large as a door it was a wall somebody had wiped with a dirty cloth.)
+    float wetness=clamp(damp*1.15+.35*north+(.55*(big.r-.5)+.5*(mid.g-.5))*mix(.35,1.,smoothstep(0.,.5,max(damp,up_)))-.12,0.,1.)*(1.-dry_);
     col=mix(col,col*vec3(.5,.49,.45),smoothstep(.25,.95,wetness)*.8);
     // It begins in the joints and at the edges, and goes down from there as the water does; high up on the sunny side there is none.
     float drip_=blots(vec2((p.x+p.z*.8)/3.1,p.y/21.)).g, joint_=1.-smoothstep(0.,side_?.55*min(1.,size.y*.3):.55,min(edge,seam_));
@@ -444,8 +454,9 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     vec3 air_=blots(q/39.+own*3.);
     float cool=smoothstep(.35,.83,t.a+.3*(air_.g-.5)+.2*(mid.g-.5));
     vec3 col=mix(c*vec3(.79,.83,.89),vec3(.95,.97,1.)*(bright_+.05),cool);
-    col*=max(.09,1.06+1.53*(t.b-.5)+.99*fine)*(.95+.3*(air_.g-.5));
-    open_*=mix(.4,1.,smoothstep(.12,.42,t.b));
+    // (Its cracks are dark brown and not black: a line of ink round every scale was the skin of a lizard, a stranger, 2027-01-02.)
+    col*=max(.34,1.06+1.18*(t.b-.5)+.99*fine)*(.95+.3*(air_.g-.5));
+    open_*=mix(.58,1.,smoothstep(.12,.42,t.b));
     vec4 l=alps(T_LICHEN,q*.9+stretch,qx,qy,.9);
     float r_=0.;
     // On bark it is thin: one sees every ridge through it.

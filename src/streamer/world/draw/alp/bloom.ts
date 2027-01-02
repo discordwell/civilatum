@@ -3,6 +3,7 @@ import { AIR } from '../light'
 import { COMMON } from '../shade'
 import { BLOTS } from '../marks'
 import { HANGS } from '../../alp/flora/leafage'
+import { TRUMPET } from '../../alp/flora/plants'
 import { LEAFLIGHT, PLACED } from './blades'
 
 /** A stalk that is held at its foot, `t` of the way up: where it is from there, which way it goes (T), and which way its plant is turned. Asks for PLACED before it. */
@@ -39,6 +40,26 @@ const AGED = `
 float aged(float own){ return fract(own*13.71); }
 float spent(float own){ return smoothstep(.9,.93,aged(own)); }`
 
+const f = (v: number): string => v.toFixed(4)
+/**
+ * How far a gentian has got, by the dice of its plant: of seven two are buds, three are open, one nods away and one is over (an art director, 2027-01-02: "two buds, three open flowers, one nodding away and one spent"). x: how far it is shut, y: how far its head hangs, z: whether it has had its time.
+ */
+const AGES = `
+vec3 ages(vec4 k){
+  float a=fract(k.x*7.71+k.w*3.13);
+  return a<.29?vec3(a<.16?1.:.82,0.,0.):a<.72?vec3(.12*k.y,0.,0.):a<.86?vec3(.1,1.,0.):vec3(.9,1.15,1.);
+}
+/** A trumpet that is shut: \`o\` a point of the open one, \`n\` which way it faces there, \`at\` across and along. Its five lobes go on up and are wound round each other into a point; of one that is over they are crumpled. */
+void shuts(inout vec3 o,inout vec3 n,vec2 at,float much,float over,float own){
+  float tube=min(at.y/${f(TRUMPET.mouth)},1.), free=max(at.y-${f(TRUMPET.mouth)},0.)/${f(1 - TRUMPET.mouth)}, r=length(o.xz), winds=free*(1.9-.7*over), a=atan(o.z,o.x)+winds*much;
+  float mouth=${f((TRUMPET.long - 0.1) * TRUMPET.size)}, to=(free>0.?${f(0.19 * TRUMPET.size)}*pow(1.-free,.75):r)*mix(1.,.74,smoothstep(.15,.6,tube))*(1.+(.1+.16*over)*cos((at.x*5.+1.)*3.1416+free*2.)*smoothstep(.3,1.,tube));
+  to*=1.+over*.3*sin(a*2.+own*40.)*free;
+  vec3 way=vec3(cos(a),0.,sin(a)), shut=way*to+vec3(0.,mix(o.y,mouth+.2*free*(1.-.45*over),step(1e-4,free)),0.);
+  o=mix(o,shut,much);
+  // (Its inside is its front: one sees its back.)
+  n=mix(n,-normalize(way+vec3(0.,.12+.6*free,0.)),much);
+}`
+
 export const BLOOM_VERTEX = `
 layout(location=0) in vec4 pos;   // from the axis of its stalk, and how far up that is; 2: on the head
 layout(location=1) in vec4 norm;  // which way it faces, what it is made of, and behind the point how high a branch lifts it (leafage.ts, CORNER)
@@ -46,12 +67,13 @@ layout(location=2) in vec4 tint;  // its colour, how much light goes through
 layout(location=3) in vec2 lies;  // across and along; of the petals of a daisy and of a buttercup the how manieth it is, twice, before that
 layout(location=4) in vec4 plant; // where it stands, and two dice of its own (alp/flora/stands.ts)
 layout(location=5) in float opened; // 1, but while it comes up at somebody's door (alp/homes.ts)
-uniform vec4 whose;   // how it stands: 0 a flower, 1 grass in ear, 2 something in the turf; how limp it is; from how far out its head folds up, and how far one does that is all but shut, in radians
+uniform vec4 whose;   // how it stands: 0 a flower, a quarter: one of every age, 1 grass in ear, 2 something in the turf; how limp it is; from how far out its head folds up, and how far one does that is all but shut, in radians
 uniform vec3 stands;  // how high, from and to; how much larger it is far off
 uniform vec3 looks;   // up, to the sun, any way
 ${PLACED}
 ${STEMMED}
 ${AGED}
+${AGES}
 out vec4 P_m, N_t, C_a, Q_s;
 out vec2 lies_;
 flat out float own_;
@@ -98,12 +120,24 @@ void main(){
     if(ear_&&bowed<.6) { none(); return; }
     stem*=bowed;
   }
+  // One that nods has bent over along the upper half of its stalk, and its head goes on from there.
+  vec3 age_=whose.x>.1&&whose.x<.5?ages(k):vec3(0.);
+  // (At night they shut.)
+  age_.x=max(age_.x,.8*moonlight);
+  vec2 nods=vec2(cos(k.z*6.2832),sin(k.z*6.2832));
+  if(age_.y>0.){
+    float b_=max(t-.4,0.)/.6;
+    stem+=vec3(nods.x,-.45*b_,nods.y)*b_*b_*.22*tall*age_.y*bowed;
+    T+=vec3(nods.x,-.5*b_,nods.y)*b_*1.1*age_.y;
+    T/=max(length(T),.1);
+  }
   // What is heavy and sits at the end of something follows a gust an eighth of a second behind its stalk: so much it still leans the way the wind was then.
   bool heavy_=whose.x<.5&&(pos.w>1.5||hangs>0.);
   vec2 lags=heavy_?(blown(at,k.x,.12)-blown(at,k.x))*limp*1.3:vec2(0.);
   if(pos.w>1.5){
     // And its head looks where it likes.
-    vec3 to=(T+vec3(lags.x,0.,lags.y))*looks.x+vec3(key.x,.15,key.z)*looks.y*(1.-.8*discNight.w)+vec3(k.z-.5,0.,r.x-.5)*looks.z*2.;
+    vec3 to=(T+vec3(lags.x,0.,lags.y))*looks.x+vec3(key.x,.15,key.z)*looks.y*(1.-.8*discNight.w)+vec3(k.z-.5,0.,r.x-.5)*looks.z*2.*(1.-.8*max(age_.x,age_.y));
+    to=mix(to,vec3(nods.x,-.35*age_.y,nods.y),min(age_.y*.8,.95));
     T=to/max(length(to),.1);
   }
   vec3 A=vec3(way.x,0.,way.y);
@@ -151,6 +185,12 @@ void main(){
     float n_=dot(faces_.xz,e);
     o+=vec3(e.x*(cs.x-1.),cs.y,e.y*(cs.x-1.))*past_;
     faces_=vec3(faces_.x+e.x*(n_*(cs.x-1.)-faces_.y*cs.y),n_*cs.y+faces_.y*cs.x,faces_.z+e.y*(n_*(cs.x-1.)-faces_.y*cs.y));
+  }
+  if(part==6.&&age_.x>0.){
+    shuts(o,faces_,lies,age_.x,age_.z,k.x);
+    // (A bud is not as large yet, and greener; and one that is over has gone brown from its lobes down.)
+    o*=mix(1.,.8,age_.x*(1.-age_.z)*(1.-moonlight));
+    worn_=mix(mix(vec3(1.),vec3(.86,.98,.8),age_.x*(1.-moonlight)),vec3(3.5,2.3,.85)*mix(1.,.8,lies.y),age_.z*smoothstep(.05,.6,lies.y));
   }
   // Nothing is thinner than most of a pixel: a stalk as thin as it is would come and go as he rolls.
   float grows=(whose.x<.5?mix(.66,1.22,k.z):mix(.82,1.18,k.z))*mix(1.,stands.z,smoothstep(20.,70.,d));
@@ -224,19 +264,23 @@ void main(){
   if(!front_) n=-n;
   float near_=1.-smoothstep(.003,.014,px), u=lies_.x, v=lies_.y, high=0.;
   if(m==6.){
-    // A gentian: dark down in its throat, with specks as green as moss; outside a stripe of bronze up the keel of each lobe; a fold between two of them, and a little sky on its edge.
+    // A gentian: indigo down in its throat, with specks as green as moss; outside a stripe of bronze up the keel of each lobe; a fold between two of them, and a little sky on its edge. And no two are of one blue: some have more violet in them.
     float s=abs(mod(u*5.+11.,2.)-1.), by=1.-smoothstep(.008,.04,px);
+    c*=mix(vec3(.84,1.,.98),vec3(1.42,.94,1.),own_);
     c*=1.-(.34*smoothstep(.7,1.,s)+.14*(1.-smoothstep(0.,.1,s))*by)*smoothstep(.15,.45,v)*(1.-.5*smoothstep(.8,1.,v));
     if(front_){
       vec2 w=vec2(u*26.,v*19.), i=floor(w);
       vec3 h=fract(sin(vec3(dot(i,vec2(12.99,78.23)),dot(i,vec2(39.35,11.13)),dot(i,vec2(73.16,52.24))))*43758.55);
       float speck=(1.-smoothstep(.16,.3,length(fract(w)-.3-.4*h.xy)))*step(.35,h.z)*smoothstep(.2,.36,v)*(1.-smoothstep(.56,.7,v));
       // (And over its mouth a ring where the light gets in, paler than its lips: a dark hole had been a star on a cone.)
-      c=mix(c,vec3(.44,.53,.84),.42*smoothstep(.34,.52,v)*(1.-smoothstep(.56,.72,v)));
-      c=mix(c*mix(.8,1.,smoothstep(.3,.6,v)),vec3(.37,.48,.26),speck*.85*near_);
-    }else c=mix(c,vec3(.25,.29,.25),.7*(1.-smoothstep(.1,.45,s))*(1.-smoothstep(.42,.72,v)));
-    c=mix(c,vec3(.369,.482,.816),.8*smoothstep(.84,1.,v)*(1.-smoothstep(.75,.95,s)));
+      c=mix(c,vec3(.44,.53,.84),.36*smoothstep(.46,.58,v)*(1.-smoothstep(.6,.74,v)));
+      // The deeper one looks into it the darker it is.
+      c=mix(c,vec3(.13,.13,.3),.82*(1.-smoothstep(.3,.56,v)));
+      c=mix(c,vec3(.37,.48,.26),speck*.7*near_);
+    }else c=mix(c,vec3(.25,.29,.25),.62*(1.-smoothstep(.1,.45,s))*(1.-smoothstep(.42,.72,v)));
+    c=mix(c,vec3(.5,.5,.83),.7*smoothstep(.86,1.,v)*(1.-smoothstep(.75,.95,s)));
     c*=1.+by*.1*cos(u*157.+v*3.);
+    high=.0022*cos(s*9.4)*smoothstep(.5,.7,v)*(front_?1.:-1.);
   }else if(bell_){
     // A cup: its body blue, its lip and the edge of each lobe lit, and the deeper one looks into it the darker it is.
     float five=abs(mod(u*5.+11.,2.)-1.), lip=smoothstep(.8,1.,v), veins=smoothstep(.5,1.,cos((five*6.-v*2.2)*3.1416));
@@ -307,7 +351,7 @@ void main(){
     // (One looks at the backs of half a field, for they look to the sun: it comes through them, or they are dead leaves.)
     if(ray_) gone*=1.75;
     // Nor is a blue one a lamp.
-    if(m==6.) gone=mix(gone,vec3(bright(gone)),.22)*.8;
+    if(m==6.) gone=mix(gone,vec3(bright(gone)),.22)*mix(.45,.9,smoothstep(.45,.95,v));
   }
   vec3 own=l, through=gone*thin;
   flamesAt(P);
@@ -325,10 +369,18 @@ void main(){
   // A buttercup seen from below is a lit shade and no scrap of tin: the sky over it comes through.
   if(gloss_&&!front_) lit+=gone*airAt(vec3(way.x,max(way.y,.25),way.z))*.8*C_a.a;
   // When the sun has gone all the light is blue, and a blue flower threw back every bit of it: a field of them shone as if each had a lamp in it. It is as dark as the grass it stands in, and greyer.
-  float dusk_=(1.-smoothstep(.35,1.1,bright(glow)))*smoothstep(.1,.5,1.-l.g/max(l.b,1e-3));
+  float blue_=smoothstep(.1,.5,1.-l.g/max(l.b,1e-3)), dusk_=(1.-smoothstep(.35,1.1,bright(glow)))*blue_;
   lit=mix(lit,bright(lit)*vec3(.95,.97,1.2),.35*dusk_)*(1.-.5*dusk_);
+  // And as the sun goes down it goes out of them before that, where none of it falls any more: in the evening gentians had been as loud as at noon (an art director, 2027-01-02).
+  float late=max(1.-smoothstep(.37,.5,glow.b/max(glow.r,.001)),1.-smoothstep(.35,1.1,bright(glow)))*(1.-moonlight)*(1.-.75*Q_s.w);
+  if(m==6.) lit=mix(lit,bright(lit)*vec3(1.05,.88,2.1),.62*late);
+  if(bell_) lit=mix(lit,bright(lit)*vec3(1.2,.88,1.75),.45*late);
+  // (But a stalk is still to be seen then, or the heads hang in the air over dark grass.)
+  if(m==0.&&thin>.3) lit*=1.+.7*late;
+  // Towards the sun its lips are thin, and light as the sky.
+  if(m==6.){ float into=max(dot(way,key),0.); lit+=glow*vec3(.2,.185,.46)*Q_s.w*smoothstep(.72,1.,v)*(.1+.9*into*into); }
   // But the sky behind it still comes through where it is thin: a bell has a dark heart and a rim of light, the more the more of the sky stands behind it. (Two hundred of them had been one flat blue.)
-  if(bell_||m==6.) lit+=l*vec3(1.5,1.3,1.15)*alpSky(normalize(vec3(way.x,max(way.y,.04),way.z)))*dusk_*(1.-.8*moonlight)*mix(.12,1.25,smoothstep(.35,1.,v))*mix(.55,1.3,fract(own_*5.3))*(front_?1.:.6);
+  if(bell_||m==6.) lit+=l*vec3(1.5,1.3,1.15)*alpSky(normalize(vec3(way.x,max(way.y,.04),way.z)))*dusk_*(1.-.8*moonlight)*mix(.12,.9,smoothstep(.35,1.,v))*mix(.55,1.3,fract(own_*5.3))*(front_?1.:.6);
   if(moonlight>0.){
     float pale=dot(lit,vec3(.048,.82,.096));
     vec3 blue=pale*vec3(.61,.84,1.23);

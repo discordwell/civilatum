@@ -330,16 +330,16 @@ ${own.lean ? '' : `  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){
     if((K==Nose||K==Thread||K==Tooth||K==Brow)&&to.x<-.05) q*=0.;
   }
 `}${own.lean ? `  if(K==Wax&&data.w>.5){
-    // Bend the pull tab along a circular arc. In contact it follows the tread, otherwise it curls away.
-    float lift=mien[0].y, start=.245*lift, bend=q.x*mix(-.49,1.2,lift);
-    float twist=.43*lift*data.x*data.x;
+    // Bend the pull tab. In contact it follows the tread, otherwise it stands off a little and curls away, the more the nearer to its end.
+    float lift=mien[0].y, start=.16*lift, even_=q.x*mix(-.98,1.1,lift), late=17.*lift*q.x*q.x*q.x;
+    float twist=.3*lift*data.x*data.x;
     mat2 curl=mat2(cos(twist),sin(twist),-sin(twist),cos(twist));
     q.yz=curl*q.yz;
     n.yz=curl*n.yz;
-    float a=start+bend, end_=a+bend;
+    float a=start+.5*even_+.25*late, end_=start+even_+late;
     mat2 turn=mat2(-cos(end_),-sin(end_),sin(end_),-cos(end_));
     float root=.997+.017*smoothstep(0.,.2,data.x);
-    q.xy=vec2(0.,-root)-q.x*(1.-bend*bend/6.)*vec2(cos(a),sin(a))+q.y*turn[1];
+    q.xy=vec2(0.,-root)-q.x*(1.-sq(end_-start)/24.)*vec2(cos(a),sin(a))+q.y*turn[1];
     n.xy=turn*n.xy;
   }
 ` : ''}${own.bare}  Q=q; D=n;

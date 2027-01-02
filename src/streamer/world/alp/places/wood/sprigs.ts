@@ -42,7 +42,10 @@ const fern: Kind = {
       const broad = (v: number): number => long * 0.2 * step(0.1, 0.38, v) * (1 - Math.max(0, (v - 0.32) / 0.69) ** 1.7) + 0.03
       const green = (v: number, t: number): RGB => { const g = blend([0.2, 0.34, 0.08], [0.42, 0.56, 0.14], 0.35 * v + 0.65 * t); return [g[0] * tone, g[1] * tone, g[2] * tone] }
       if (near === 2) {
-        p.sheet((u, v) => { const w = 0.12 + 0.88 * v, o = line(w), b = broad(w) * (Math.round(v * 12) % 2 ? 1.05 : 0.5); return [o[0] + side[0] * u * b, o[1] - Math.abs(u) * b * 0.22, o[2] + side[2] * u * b] }, { part: 'leaf', net: [2, 12], colour: (_, v) => green(v, 0.5), at: (v) => v, thin: 0.75 })
+        // One strip, and its leaflets are cut out of that as those of a side leaf are, for from so far off it is as large as one. (Of twelve steps, one broad and one narrow, it was a leaf with four corners, side by side with real ones: two art directors, 2027-01-02.)
+        const from = p.data.length
+        p.sheet((u, v) => { const w = 0.1 + 0.9 * v, o = line(w), b = broad(w) * 1.08; return [o[0] + side[0] * u * b, o[1] - Math.abs(u) * b * 0.22, o[2] + side[2] * u * b] }, { part: 'leaf', net: [2, 10], colour: (_, v) => green(v, 0.5), at: (v) => v, thin: 0.75 })
+        named(p, from, M.leaflets, more())
         continue
       }
       // (At its foot it is brown, for there it has scales.)

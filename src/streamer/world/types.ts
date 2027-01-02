@@ -742,7 +742,7 @@ export interface Wheel {
   /** 0 upright, 1 flat down and ready to jump. */
   crouch: number
   radius: number
-  /** So many metres of that are snow that sticks to it. By alp/places/rocks/roll.ts, drawn by hero/snowed.ts. */
+  /** How much snow sticks to it, 0 to 1: it is no larger for it. By alp/places/rocks/roll.ts; where it lies says hero/snowed.ts. */
   snow?: number
   /** From 0 to 1: how near he is to going over. */
   danger: number
