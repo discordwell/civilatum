@@ -1,18 +1,16 @@
+import { PIECES, THICKEST } from '../../../hero/snowed'
 import { say } from '../../../ride/moments'
 import type { Site, State, V3, Wheel } from '../../../types'
 import { PATH, ROOF, type Ground } from './plan'
 
-// Wet snow sticks. The further he rolls in it the larger his cheese gets, with him running on top of it, until it meets a stone and is a cheese again. How it lies on the wheel and comes off it is hero/snowed.ts, how it looks draw/alp/snowed.ts.
+// Wet snow sticks. Once round in it and his cheese has a coat on, and it stays a cheese: no thicker than an eighth of it, for at a metre and a half he had been a mouse on a potato (two art directors, 2027-01-01). Out in the grass of June it is gone in six seconds, piece by piece, and a knock has
+// the next one off at once. How it lies on the wheel and comes off it is hero/snowed.ts, how it looks draw/alp/snowed.ts.
 
-const R = {
-  /** So much thicker for each metre in the snow, at most so thick; and so much of it goes again on turf and earth. */
-  grows: 0.075, most: 1.6, wears: 0.01,
-  /** Thinner than this it only crumbles off. */
-  bursts: 0.16,
-} as const
-/** `on`: how much snow was on it in the last tick. */
-interface Me { on: number }
-/** Off with it: he stands as high as before, and drops the rest of the way. */
+/** Metres he rolls until it is as thick as it gets; seconds until it has thawed; ticks from one knock that counts to the next, and how much snow there has to be for one. */
+const R = { takes: 7, thaws: 6, again: 36, least: 0.05 } as const
+/** `on`: how much snow was on it in the last tick; `knocked`: when a piece came off last. */
+interface Me { on: number; knocked: number }
+/** All of it: he stands as high as before, and drops the rest of the way. */
 function off(r: Wheel): void {
   r.radius -= r.snow ?? 0
   r.snow = 0
@@ -27,7 +25,7 @@ const buried = (top: Ground, [x, y, z]: V3): number | null => {
 }
 export function snowball(site: Site, top: Ground): void {
   /** One tick of it. */
-  const sticks = (s: State, r: Wheel): void => {
+  const sticks = (me: Me, s: State, r: Wheel): void => {
     const up = s.fall || s.rail || s.held || !(r.at[2] < -258 && r.at[0] > 60) ? null : buried(top, r.at)
     if (up !== null && up > site.land(r.at[0], r.at[2])) {
       r.at = [r.at[0], up + 0.1, r.at[2]]
@@ -36,37 +34,33 @@ export function snowball(site: Site, top: Ground): void {
     }
     const snow = r.snow ?? 0
     if (snow && (s.fall || s.rail || s.held)) return off(r)
-    if (r.air || s.fall || s.rail) return
-    const go = Math.abs(r.v) / 60
-    if (r.floor === 'snow') {
-      const more = Math.min(R.most - snow, go * R.grows)
+    if (s.fall || s.rail) return
+    if (r.floor === 'snow' && !r.air) {
+      const more = Math.min(THICKEST - snow, (Math.abs(r.v) / 60 / R.takes) * THICKEST)
       r.snow = snow + more
       r.radius += more
       return
     }
     if (!snow) return
-    const hit = r.floor === 'stone' || r.floor === 'wood' || s.moments.some((m) => m.tick >= s.tick - 1 && m.kind === 'bump')
-    if (hit && snow > R.bursts) {
-      say(s, 'crump', 3, r.at, Math.min(1, 0.4 + snow * 0.5), 'snow')
-      off(r)
-      r.vy = 1.5
-      r.air = 1
-      return
+    const hit = s.tick - me.knocked > R.again && snow > R.least && ((!r.air && (r.floor === 'stone' || r.floor === 'wood')) || s.moments.some((m) => m.tick >= s.tick - 1 && (m.kind === 'bump' || m.kind === 'land')))
+    if (hit) {
+      me.knocked = s.tick
+      say(s, 'crump', 2, r.at, 0.3 + 1.6 * snow, 'snow')
     }
-    const less = Math.min(snow, go * R.wears)
+    const less = Math.min(snow, THICKEST / R.thaws / 60 + (hit ? THICKEST / PIECES : 0))
     r.snow = snow - less
     r.radius -= less
-    if (r.snow < 0.012) off(r)
+    if (r.snow < 0.004) off(r)
   }
   site.actor<Me>({
     id: 'rocks.snowball', at: [156, 110, -304], wakes: 1e4, seen: 300,
-    begin: () => ({ on: 0 }),
+    begin: () => ({ on: 0, knocked: -R.again }),
     step(me, s) {
       const r = s.ride
       if (r.kind !== 'wheel') return
       // Whoever is put back, thrown or lifted gets a new wheel as large as the one he had, and nobody there knows that some of that was snow: three times put back, and his cheese had been two and a half metres for good (2027-01-01).
       if (me.on && !r.snow) r.radius -= me.on
-      sticks(s, r)
+      sticks(me, s, r)
       me.on = r.snow ?? 0
     },
     draw() {},

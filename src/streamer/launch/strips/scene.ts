@@ -58,6 +58,7 @@ export const lying = ({ at, aim }: Shot): Frame => {
 /** He stands where he is put, and nobody but him holds him. Where his cheese is whole it stays so. */
 export const stands = (s: State, at: V3, yaw: number, more: Partial<ReturnType<typeof newWheel>> = {}): void => {
   s.held = 'strip'
-  const { whole, tab } = s.ride as Wheel
-  s.ride = { ...newWheel({ at, yaw }), v: 0.3, ...(whole && { whole }), ...(tab && { tab }), ...more }
+  // (The wheel stays the one he had: a whole one on the alp.)
+  const { whole, tab } = s.ride as ReturnType<typeof newWheel>
+  s.ride = { ...newWheel({ at, yaw }), v: 0.3, whole, tab, ...more }
 }

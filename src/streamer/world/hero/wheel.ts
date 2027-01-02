@@ -56,12 +56,13 @@ export function tabLift(turn: number, speed: number): number {
 
 /** `on`: the ground it stands on, and how much it gives there (rolls.ts). */
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number, on?: { at: V3; up: V3; give: number }) {
-  // (What sticks to it is no cheese: that is painted round it, draw/alp/packed.ts.)
+  // (What sticks to it is no cheese: that is painted round it, draw/alp/snowed.ts.)
   if (s.ride.kind === 'wheel') radius -= s.ride.snow ?? 0
   drawStuck(m, s, hub, radius)
   if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
   const grey = s.style === 'grey' || (!s.style && (s.map === 'grey' || s.map.startsWith('mouseGame')))
-  const whole = s.ride.kind === 'wheel' && s.ride.whole
+  // (On the alp there is no other, whoever has put the scene together: in three clips he had ridden on red wax with a wedge out of it. user, 2027-01-01)
+  const whole = s.ride.kind === 'wheel' && (s.ride.whole || s.map === 'alp')
   const f = scale(hub, radius)
   if (grey) return whole ? stamp(m, blank, hub, radius) : cheese(m, f, true)
   const tab = s.ride.kind === 'wheel' && whole && s.ride.tab ? s.ride : null

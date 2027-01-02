@@ -153,7 +153,8 @@ vec3 dulled(vec3 world_){
 float round_(vec3 at,vec3 along,float wide,vec3 up,float w){
   vec3 v=P-at; float off=dot(v,up), l=max(length(along),.001);
   v-=up*off;
-  vec3 x=along/l, z=cross(x,up);
+  // (As it lies on the cheese there. In front, where his foot points right into it, every distance had been nothing, and a mark like a hole lay on it under a paw half a wheel away.)
+  vec3 x=safe(along-up*dot(along,up)), z=cross(x,up);
   // A sole: its heel narrow, its toes broad. A palm is round.
   float u=dot(v,x)/l, t=dot(v,z)/l, broad=wide>0.?.088+.05*smoothstep(-.2,.2,u):.095;
   float e=(length(vec2((u-.035*step(.001,wide))/(wide>0.?.25:.095),t/broad))-1.)*broad*l;
