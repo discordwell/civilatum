@@ -61,7 +61,8 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number, on?: { 
   drawStuck(m, s, hub, radius)
   if (s.bugs.includes('cubeWheel')) return stamp(m, cube, hub, radius)
   const grey = s.style === 'grey' || (!s.style && (s.map === 'grey' || s.map.startsWith('mouseGame')))
-  const whole = s.ride.kind === 'wheel' && s.ride.whole
+  // (On the alp there is no other, whoever has put the scene together: in three clips he had ridden on red wax with a wedge out of it. user, 2027-01-01)
+  const whole = s.ride.kind === 'wheel' && (s.ride.whole || s.map === 'alp')
   const f = scale(hub, radius)
   if (grey) return whole ? stamp(m, blank, hub, radius) : cheese(m, f, true)
   const tab = s.ride.kind === 'wheel' && whole && s.ride.tab ? s.ride : null
