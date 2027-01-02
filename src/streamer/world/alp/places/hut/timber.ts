@@ -117,8 +117,8 @@ export function pole(s: Sink, f: Frame, { half, r, c, seed, stuff = ALP.beam, si
   cap(s, world[n]!, f.x, end, ALP.cut)
   for (let i = 0; i < knots; i++) {
     const u = (i + 0.2 + 0.6 * dice(seed + i * 3)) / knots, x = (u * 2 - 1) * half, a = dice(seed + i * 5) * 6.28, k = r[0] + (r[1] - r[0]) * u, [y, z] = middle(x), out: V3 = [0.35, Math.cos(a), Math.sin(a)]
-    const o: V3 = [x, y + Math.cos(a) * k * 0.8, z + Math.sin(a) * k * 0.8], ring = (far: number, size: number): V3[] => Array.from({ length: 5 }, (_, j): V3 => {
-      const b = (j / 5) * Math.PI * 2, side = unit(cross(out, [1, 0, 0])), up = unit(cross(side, out))
+    const o: V3 = [x, y + Math.cos(a) * k * 0.8, z + Math.sin(a) * k * 0.8], ring = (far: number, size: number): V3[] => Array.from({ length: 9 }, (_, j): V3 => {
+      const b = (j / 9) * Math.PI * 2, side = unit(cross(out, [1, 0, 0])), up = unit(cross(side, out))
       return add(add(add(o, unit(out), far), side, Math.cos(b) * size), up, Math.sin(b) * size)
     })
     const stump = all(f, [ring(0, k * 0.34), ring(k * 0.42, k * 0.2)])
@@ -135,7 +135,7 @@ export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff =
     const t = (i / rows) * Math.PI, a = (j / fine) * Math.PI * 2 + i * 0.2
     let p: V3 = [-Math.cos(t), Math.sin(t) * Math.cos(a), Math.sin(t) * Math.sin(a)]
     if (square) p = mul(p, 1.35)
-    for (const [c_, { n, d }] of cuts.entries()) { const over = p[0] * n[0] + p[1] * n[1] + p[2] * n[2] - d, soft = worn * (c_ % 4 === 1 ? 0.08 : 1), by = soft && Math.abs(over) < 6 * soft ? soft * Math.log(1 + Math.exp(over / soft)) : Math.max(0, over); if (by) p = add(p, n, -by) }
+    for (const [c_, { n, d }] of cuts.entries()) { const over = p[0] * n[0] + p[1] * n[1] + p[2] * n[2] - d, soft = worn * (c_ % 4 === 1 ? 0.28 : 1), by = soft && Math.abs(over) < 6 * soft ? soft * Math.log(1 + Math.exp(over / soft)) : Math.max(0, over); if (by) p = add(p, n, -by) }
     p = mul(p, 1 + 0.05 * hills(p[0] * 2.3 + seed, p[1] * 2.3 + p[2] * 1.7, 11))
     // (`root`: so much deeper it goes on in the ground, foot.ts.)
     const o: V3 = [p[0] * r[0], p[1] * r[1], p[2] * r[2]]

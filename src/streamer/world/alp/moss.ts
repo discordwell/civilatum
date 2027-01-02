@@ -12,7 +12,7 @@ const FRAYS = 0.1
  * dice of its own. (Four domes side by side had been the same cauliflower on every beam, cut off in a straight line: two art directors, 2027-01-01.)
  */
 export function cushion(s: Sink, f: Frame, { along, across, high, seed, c, bend = 0 }: Cushion): void {
-  const d = (k: number): number => dice(seed * 5.3 + k), size = Math.sqrt(along * across), M = Math.round(clamp(12 + 15 * size, 14, 32)), K = size < 0.45 ? [0.4, 0.75, 1] : [0.26, 0.5, 0.74, 0.91, 1], [p1, p2, p3] = [d(1) * 6.28, d(2) * 6.28, d(3) * 40]
+  const d = (k: number): number => dice(seed * 5.3 + k), size = Math.sqrt(along * across), M = Math.round(clamp(10 + 14 * size, 12, 30)), K = size < 0.45 ? [0.4, 0.75, 1] : [0.26, 0.5, 0.74, 0.91, 1], [p1, p2, p3] = [d(1) * 6.28, d(2) * 6.28, d(3) * 40]
   const at = (a: number, k: number): V3 => {
     const q = k * (0.8 + 0.15 * Math.sin(a * 2 + p1) + 0.1 * Math.sin(a * 3 + p2) + 0.07 * Math.sin(a * 5 + p1 * 2) + 0.05 * Math.sin(a * 11 + p2 * 3)), x = Math.cos(a) * q * along, z = Math.sin(a) * q * across
     // Lower where two cushions meet, and lowest at the rim.
@@ -38,10 +38,10 @@ export function cushion(s: Sink, f: Frame, { along, across, high, seed, c, bend 
     for (let k = 1; k < K.length; k++) for (const q of [rings[k - 1]![i]!, rings[k]![i]!, rings[k]![j]!, rings[k - 1]![i]!, rings[k]![j]!, rings[k - 1]![j]!]) put(q)
   }
   // The shoots: most of them round its rim, lying out over what it grows on, and a few that stand up out of it.
-  const many = Math.round(clamp(30 * size, 9, 36)), light = mul(c, 1.2) as RGB
+  const many = Math.round(clamp(17 * size, 5, 22)), light = mul(c, 1.02) as RGB
   s.room(many * 6)
   for (let i = 0; i < many; i++) {
-    const stands = i % 4 === 3, a = ((i + 0.8 * d(i + 60)) / many) * Math.PI * 2, o = at(a, stands ? 0.25 + 0.55 * d(i + 70) : 0.9), l = FRAYS * (0.7 + 0.8 * d(i + 80)), w = 0.014 + 0.01 * d(i + 90), b = a + (d(i + 65) - 0.5) * 0.9, rises = stands ? 1 : 0.25 + 0.4 * d(i + 75)
+    const stands = i % 4 === 3, a = ((i + 0.8 * d(i + 60)) / many) * Math.PI * 2, o = at(a, stands ? 0.25 + 0.55 * d(i + 70) : 0.9), l = FRAYS * (0.7 + 0.8 * d(i + 80)), w = 0.01 + 0.008 * d(i + 90), b = a + (d(i + 65) - 0.5) * 0.9, rises = stands ? 1 : 0.25 + 0.4 * d(i + 75)
     const way: V3 = [Math.cos(b) * l, rises * l * 0.8, Math.sin(b) * l], x: V3 = [-Math.sin(b) * w, 0, Math.cos(b) * w], root = add(o, [0, -0.015, 0]), belly = add(add(root, way, 0.5), [0, 0.012, 0]), n = turn([0, 1, 0])
     for (const q of [root, add(belly, x), add(root, way), root, add(root, way), add(belly, x, -1)]) s.corner(...out(q), ...n, light, ALP.moss)
   }
