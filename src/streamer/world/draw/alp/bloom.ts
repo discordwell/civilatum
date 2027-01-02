@@ -206,7 +206,7 @@ void main(){
     // A cup: its body blue, its lip and the edge of each lobe lit, and the deeper one looks into it the darker it is.
     float five=abs(mod(u*5.+11.,2.)-1.), lip=smoothstep(.8,1.,v), veins=smoothstep(.5,1.,cos((five*6.-v*2.2)*3.1416));
     c*=mix(vec3(1.),vec3(1.16,1.15,1.1),lip);
-    if(!front_) c*=mix(vec3(.5,.5,.56),vec3(.92),smoothstep(.3,1.,v));
+    if(!front_) c*=mix(vec3(.7,.68,.76),vec3(.96),smoothstep(.25,.9,v));
     c*=1.-near_*(.12*(1.-smoothstep(.0,.18,five))+.05*veins)*smoothstep(.05,.3,v);
     high=.006*(1.-smoothstep(0.,.22,five))*(front_?1.:-1.)+.0008*veins;
   }else if(ray_){
@@ -259,7 +259,7 @@ void main(){
   vec3 l=lin(c);
   // A green thing lets yellow green through, a petal its own colour, only deeper.
   // White silk against the sun is not white but a lit grey, and dark where one petal lies on the next: near its foot.
-  vec3 gone=silk_?l*vec3(1.6,.95,.9)*mix(.4,1.,smoothstep(.12,.7,v)):bell_?l*vec3(1.1,.98,1.05)*mix(.5,1.1,smoothstep(.1,.9,v)):petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
+  vec3 gone=silk_?l*vec3(1.6,.95,.9)*mix(.4,1.,smoothstep(.12,.7,v)):bell_?l*vec3(1.1,.98,1.05)*mix(.68,1.1,smoothstep(.1,.9,v)):petal_?l*mix(vec3(1.),l/max(max(l.r,max(l.g,l.b)),.02),.45)*mix(.45,.72,smoothstep(.1,.75,v)):sieved(l);
   if(petal_){
     l*=mix(.66,.94,smoothstep(0.,.55,v))*(m==1.||ray_?1.-.12*u*u:1.);
     // However red it is, some of the other light comes through: pure red has no folds and no form.
