@@ -712,7 +712,19 @@ ${COMBED}#if !AS_ALP
   else{
     lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.6;
     // Whoever is his wears the sun as he does (shade.ts); an eye is glass, and stays dark.
-    if(K!=Eye&&K!=Glass&&K!=Water){ vec3 to=sunward(n,toEye); lit=turnedAway(lit,n,to,r,K==Jelly?0.:.6)+(ghost>0.?vec3(0.):edgeOfLight(lies,to,sun,napped>.4?4.+5.*nap.r:7.)*mix(vec3(1.),dis(c)*1.1+.12,.5)); }
+    if(K!=Eye&&K!=Glass&&K!=Water){
+      vec3 to=sunward(n,toEye);
+      lit=turnedAway(lit,n,to,r,K==Jelly?0.:.6);
+#if AS_ALP
+      // By the form he has and not by every fibre on it, or it is a scribble; and a ribbon that is sewn round him, and what is pinned to it, has no edge of its own.
+      if(ghost<=0.&&K!=Wire&&K!=Hatfeather&&!(K==Felted&&worn<-.5)){
+        vec3 form=N/max(length(N),1e-6)*(gl_FrontFacing?1.:-1.), side_=sunward(form,toEye);
+        lit+=skyOver(sat(dot(form,toEye)),lies,side_,sun)*(.85+.3*nap.r)+edgeOfLight(lies,side_,sun,7.);
+      }
+#else
+      if(ghost<=0.) lit+=edgeOfLight(lies,to,sun,napped>.4?4.+5.*nap.r:7.)*mix(vec3(1.),dis(c)*1.1+.12,.5);
+#endif
+    }
   }
 #if AS_OLD
   lit=c*(shade+glow*step(.1,l)*sun);
