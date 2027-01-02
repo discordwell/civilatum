@@ -73,6 +73,8 @@ interface Me {
   /** What somebody who directs him wants of him (`directs`); in everything else he is as ever. */
   pose?: GregPose
 }
+/** And so many ticks after it has rung that is over. */
+export const SEEN = 45 + T.round + T.eye + T.sees
 /** In and out: longer out than in. */
 const breathes = (t: number): number => Math.sin(t * 0.0185 + 0.4 * Math.sin(t * 0.0185))
 const LIFT = 0.17
@@ -147,7 +149,8 @@ export function greg(g: Lies): Actor<Me> {
       // Once it has rung nobody rolls on over his neck before he has been looked at: with W held he comes to rest at the strap, and whoever steers there goes at a walk. (A wall had turned him along itself and down the side.)
       // S, and he is free. He is not stuck either: the engine had fetched whoever pushed on for five seconds.
       if (rides && s.ride.kind === 'wheel' && me.rang && s.tick - me.rang < LOOKED && a > 1 && s.input.drive >= 0) {
-        s.ride.v = Math.min(s.ride.v, s.input.lean ? 0.9 : Math.cos(s.ride.yaw - g.yaw) > 0.6 ? Math.max(0, (4.6 - a) * 2.4) : 0.9)
+        // (And as long as the two look at each other he hardly moves at all, or his wheel stands before the ox's nose.)
+        s.ride.v = Math.min(s.ride.v, s.input.lean ? (s.tick - me.rang < SEEN ? 0.2 : 0.9) : Math.cos(s.ride.yaw - g.yaw) > 0.6 ? Math.max(0, (4.6 - a) * 2.4) : 0.9)
         s.ride.stuck = 0
       }
       // One ear each for whatever makes a noise; his head follows only so far.
@@ -228,7 +231,7 @@ function flyOf(me: Me, s: State, f: Frame, sink: Parameters<Actor['draw']>[1]): 
 }
 
 /** Where one looks at his eye from: so far from it, in metres, so far round from where it looks to the side of his nose, in radians, and so much higher; so much of the picture is his who rides; and only as long as he is no farther from it than that. */
-const CHEEK = { far: 9.7, round: 0.8, up: 1.1, his: 0.51, wide: 0.84, near: 9.5 } as const
+const CHEEK = { far: 12, round: 0.55, up: 1.1, his: 0.52, wide: 0.86, near: 9.5 } as const
 /** A point that is under his back, and not on it. */
 const beside = (g: Lies, [x, y, z]: V3): boolean => { const [a] = inside(g, x, z); return y < g.at[1] + topAt(a) - 1.5 }
 /** Where his bell hangs now, and which way he looks. */
