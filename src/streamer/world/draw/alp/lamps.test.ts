@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { flameAt, nightAt } from '../../alp/hours'
 import type { Lamp, State, World } from '../../types'
+import { outOfTheWay } from '../way'
 import { HALOS, hazes, LAMP_BLOCK, LAMP_FLOATS, LAMPS, lampsInto, lampsOf, MOST_LAMPS } from './lamps'
 
 /** A row of lanterns, and he beside it at `x`. */
@@ -22,6 +23,12 @@ describe('the lamps of the alp', () => {
       expect(at(x).length).toBeLessThanOrEqual(MOST_LAMPS)
       for (const lamp of row) expect(Math.abs(light(x + 0.25, lamp) - light(x, lamp)), `at ${x}`).toBeLessThan(0.06)
     }
+  })
+  it('a pool stays as light as it was when its lantern is taken from before him', () => {
+    const before = at(20).map(({ much }) => much)
+    outOfTheWay.add('row')
+    expect(at(20).map(({ much }) => much)).toEqual(before)
+    outOfTheWay.clear()
   })
   it('the haze of a flame goes with its lantern, where that is taken from before him', () => {
     const d = new Float32Array(LAMP_FLOATS), lit = { much: 1, things: 0, he: 0, damp: 1 }, tin = { turn: 0, over: 1, under: 1 }, two: readonly Lamp[] = [{ at: [1, 2, 3], much: 1, tin }, { at: [40, 2, 3], much: 1, tin }]

@@ -168,8 +168,9 @@ export function lampsOf(w: World, s: State): readonly Lamp[] {
   const [x, , z] = s.fall?.him.at ?? s.ride.at, near: [far: number, lamp: Lamp][] = []
   for (const a of w.actors) {
     const me = s.cast[a.id]
-    if (!a.lamps || me === undefined || outOfTheWay.has(a.id)) continue
-    for (const l of a.lamps(me, s)) { const far = Math.hypot(l.at[0] - x, l.at[2] - z); if (l.much > 0.01 && far < SEEN) near.push([far, l]) }
+    // (Also of one that is not in the picture, for it stands between the lens and him: where he is it is as light as before. The hollow of the apple tree had gone black as the lens went by its lantern, 2027-01-02.)
+    if (!a.lamps || me === undefined) continue
+    a.lamps(me, s).forEach((l, i) => { const far = Math.hypot(l.at[0] - x, l.at[2] - z); if (l.much > 0.01 && far < SEEN) near.push([far, { ...l, who: `${a.id} ${i}` }]) })
   }
   near.sort((a, b) => a[0] - b[0])
   // The one that comes next has to be able to take the place of any of them without anybody seeing it.
@@ -183,7 +184,7 @@ export function lampsOf(w: World, s: State): readonly Lamp[] {
 const TIN: V3 = [0.9, 1.75, 0.9]
 /** The same lamps, and how far each has gone from before him. Where one was taken out of the picture because it stood between the lens and him the haze of its flame had stayed: a cloud of gold on the way, and no lamp in it (2027-01-02). */
 export const hazes = (lamps: readonly Lamp[], goes: { of(who: unknown, m: V3, x: V3, y: V3, z: V3, whose: 'lure'): number }): readonly Lamp[] =>
-  lamps.map((l) => (l.tin ? { ...l, tin: { ...l.tin, gone: Math.min(1, goes.of(`haze ${Math.round(l.at[0])} ${Math.round(l.at[2])}`, l.at, [TIN[0], 0, 0], [0, TIN[1], 0], [0, 0, TIN[2]], 'lure')) } } : l))
+  lamps.map((l) => (l.tin ? { ...l, tin: { ...l.tin, gone: Math.min(1, goes.of(`haze ${l.who}`, l.at, [TIN[0], 0, 0], [0, TIN[1], 0], [0, 0, TIN[2]], 'lure')) } } : l))
 
 /** Round whom the light has to go: balls, in metres. */
 type Ball = readonly [at: V3, r: number]
