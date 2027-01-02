@@ -402,6 +402,9 @@ export function drawGreg(s: Sink, f: Frame, p: GregPose): { head: Frame; neck: F
   return { head, neck: b.neck1 }
 }
 
+/** One of his eyes, 1 his right: where it is when his head is there, and which way it looks. */
+export function eyeIn(head: Frame, k: 1 | -1): { at: V3; out: V3 } { const e = eyeAt(k); return { at: atIn(head, sub(e.at, REST.head)), out: dirIn(head, unit(e.out)) } }
+
 // ---- what one can stand on
 
 const still: L[] = [...trunk.filter((l) => l.bone !== 'neck1' && l.bone !== 'neck2' && l.bone !== 'head'), ...Object.values(LEGS).flatMap(chain)]

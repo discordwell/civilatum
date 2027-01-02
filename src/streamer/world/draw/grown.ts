@@ -172,12 +172,16 @@ export const GROWN = `
   }else if(K==Plume){
     // A feather: a shaft, and barbs that go out from it to both sides, hooked into each other.
     soft=.25; napped=.5; shine=.16; tight=16.; mirror_=.10;
+    // Where \`seam\` says so its second paint runs into the first over so many metres, feather by feather, and does not end at a line: the slate neck of a jackdaw had been a torn white patch.
+    if(marks_.y<8.) c=mix(lb_,la_,smoothstep(-marks_.y,marks_.y,marks_.x+marks_.y*.7*((worn>1.5?W.y:nap.r)-.5)));
     if(worn>1.5){
       float x=W.z, barb=.5+.5*sin((W.x*1.0+abs(x)*.34)*92.), seen=1.-smoothstep(.003,.012,px);
-      c*=(.82+.34*W.y)*mix(1.,.74+.42*barb,seen);
-      c*=1.-.42*(1.-smoothstep(.0,.35,W.x));
-      c=mix(c,c*1.5+.012,(1.-smoothstep(.05,.11,abs(x)))*seen*.7);
-      c=mix(c,c*1.55+.006,smoothstep(.72,.98,max(abs(x),W.x)));
+      // And there they lie so close that one sees no single one: a breast is no roof.
+      float one_=marks_.y<8.?.3:1.;
+      c*=mix(1.,.82+.34*W.y,one_)*mix(1.,.74+.42*barb,seen*one_);
+      c*=1.-.42*one_*(1.-smoothstep(.0,.35,W.x));
+      c=mix(c,c*1.5+.012,(1.-smoothstep(.05,.11,abs(x)))*seen*.7*one_);
+      c=mix(c,c*1.55+.006,smoothstep(.72,.98,max(abs(x),W.x))*one_);
       // What shimmers on it shows from one side only.
       if(distance(A,C)>.004){ float f=1.-sat(dot(n,-way)); c+=lc_*(.30*smoothstep(.25,.75,f)*(1.-smoothstep(.75,1.,f))+.10*W.y*W.x); }
       glint=.5+.8*W.y;

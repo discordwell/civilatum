@@ -42,6 +42,6 @@ it('from a bell on his left to one on his right she goes round him, and stays wh
     }
     expect([playOf(s)?.is, playOf(s)?.seat]).toEqual(['sits', at])
   }
-  does(left!, 200)
-  does(right!, 200)
+  does(left!, 280)
+  does(right!, 280)
 })

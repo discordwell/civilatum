@@ -68,14 +68,21 @@ export const STAYS = 16
 export interface Flying { at: V3; v: V3; seed: number }
 /** The floor under a point: of the house for whoever is in it, or else the yard with its straw. */
 const floorAt = (x: number, y: number, z: number): number => (y > HOUSE.floor - 0.4 && Math.abs(x - HOUSE.x) < HOUSE.hx && Math.abs(z - HOUSE.z) < HOUSE.hz ? HOUSE.floor + 0.14 : GROUND + strawAt(x, z)) + 0.02
+/** Now and then one tips over onto its edge, for so many seconds, and back: of that many one, and not before it has been thrown, nor when it is nearly down. */
+const EDGE = { of: 0.4, from: 0.45, later: 0.7, lasts: 0.6, soft: 0.2 } as const
+/** How far it has turned round its shaft, in radians, after so many seconds of a fall that lasts `all`. */
+function edgeOn(seed: number, t: number, all: number): number {
+  const from = EDGE.from + EDGE.later * dice(seed * 3.1)
+  return dice(seed * 1.9) > EDGE.of || all < from + EDGE.lasts + EDGE.soft * 2 ? 0 : (Math.PI / 2) * (dice(seed) < 0.5 ? 1 : -1) * rise(0, EDGE.soft, t - from) * rise(0, EDGE.soft, from + EDGE.lasts + EDGE.soft - t)
+}
 /** Where it is so many seconds after that, and how it lies in the air: thrown out first, and then from side to side like a boat on the water, its high side always the one it is going to. Once it is down it stays there. */
 export function falls({ at, v, seed }: Flying, t: number): Frame {
   const out = (q: number): number => 1 - Math.exp(-q * 2.6), high = (q: number): number => at[1] + v[1] * 0.55 * out(q) - FALLS * (q - (1 - Math.exp(-q * 3)) / 3), end = floorAt(at[0] + v[0] * 0.7, at[1], at[2] + v[2] * 0.7)
   let [lo, hi] = [0, STAYS]
   for (let i = 0; i < 14; i++) { const q = (lo + hi) / 2; if (high(q) > end) lo = q; else hi = q }
   const q = Math.min(t, hi), k = out(q), p = SWINGS * q + seed, calm = rise(0, 0.5, q) * rise(0, 0.7, hi - t), a = seed * 2.4, [wx, wz] = [Math.cos(a), Math.sin(a)], lean = LEANS * Math.sin(p) * calm, yaw = seed * 1.7 + 0.45 * q
-  const y: V3 = [-wx * Math.sin(lean), Math.cos(lean), -wz * Math.sin(lean)], level: V3 = [Math.cos(yaw), 0, -Math.sin(yaw)], x = unit(add(level, y, -dot(level, y))), s = SIDE * Math.sin(p) * rise(0, 0.5, q)
-  return { o: [at[0] + v[0] * 0.7 * k + wx * s, Math.max(high(q), end) + 0.16 * Math.sin(p) ** 2 * calm, at[2] + v[2] * 0.7 * k + wz * s], x, y, z: cross(x, y) }
+  const y: V3 = [-wx * Math.sin(lean), Math.cos(lean), -wz * Math.sin(lean)], level: V3 = [Math.cos(yaw), 0, -Math.sin(yaw)], x = unit(add(level, y, -dot(level, y))), roll = edgeOn(seed, q, hi), up = roll ? add(mul(y, Math.cos(roll)), cross(x, y), Math.sin(roll)) : y, s = SIDE * Math.sin(p) * rise(0, 0.5, q)
+  return { o: [at[0] + v[0] * 0.7 * k + wx * s, Math.max(high(q), end) + 0.16 * Math.sin(p) ** 2 * calm, at[2] + v[2] * 0.7 * k + wz * s], x, y: up, z: cross(x, up) }
 }
 
 /** What it never comes between: the lens, by two wheels, and a face, so far round its middle. */

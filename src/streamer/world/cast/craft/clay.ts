@@ -511,14 +511,14 @@ export function* sprout(into: Heap, from: number, till: number, { many, long, wi
 }
 
 /** A flight feather, or whatever else is long, flat and has a shaft: from `at` to `to`, its face looks along `up`, half as wide as `wide` at its widest. */
-export interface Vane { at: V3; to: V3; up: V3; wide: number; /** How far its end hangs down, as a part of its length. */ droops?: number }
+export interface Vane { at: V3; to: V3; up: V3; wide: number; /** How far its end hangs down, as a part of its length. */ droops?: number; /** From half way on it is so much narrower, as a part of its width: the outer ones of a hand, between which one sees the sky. */ slim?: number; /** Where its round end begins, 0 to 1 along it (0.72): the nearer to 1 the blunter. */ ends?: number }
 /** Its wrap is that of what grows (`sprout`): how far along it one is, a number of its own, -1 to 1 across it; and its fourth mark is 2 and more. */
 export function vanes(into: Heap, all: readonly Vane[], bone: number, coat: Coat, level: number): void {
   const rows = level > 1 ? [0, 0.14, 0.4, 0.68, 0.86, 0.96, 1] : [0, 0.5, 0.88, 1]
-  for (const [n, { at, to, up, wide, droops = 0 }] of all.entries()) {
+  for (const [n, { at, to, up, wide, droops = 0, slim = 0, ends = 0.72 }] of all.entries()) {
     const go = sub(to, at), long = len(go), x = unit(go), side = unit(cross(up, x)), face = cross(x, side), first = into.next, own = (n * 0.618) % 1
     for (const t of rows) {
-      const half = wide * 0.5 * Math.min(1, 0.32 + t * 2.4) * Math.sqrt(Math.max(0.02, 1 - Math.max(0, (t - 0.72) / 0.28) ** 2)), o = add(add(at, go, t), face, -droops * long * t * t)
+      const cut = Math.min(1, Math.max(0, (t - 0.3) / 0.3)), half = wide * 0.5 * (1 - slim * cut * cut * (3 - 2 * cut)) * Math.min(1, 0.32 + t * 2.4) * Math.sqrt(Math.max(0.02, 1 - Math.max(0, (t - ends) / (1 - ends)) ** 2)), o = add(add(at, go, t), face, -droops * long * t * t)
       // The shaft is its ridge: from there both halves of it go down a little.
       for (const k of [-1, 0, 1]) { const p = add(add(o, side, k * half), face, k ? -half * 0.22 : 0); into.corner(p, unit(add(face, side, k * 0.4)), [bone], [1], coat, [t, own, k], [...coat.marks(p).slice(0, 3), 2 + own * 0.99], Math.min(0.99, 0.55 + 0.6 * t)) }
     }

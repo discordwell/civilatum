@@ -175,6 +175,22 @@ export function rounds(s: State, see: Sight, eye: V3, by: V3): number {
   return hid / RING.length
 }
 
+/** What stands right behind his head, or behind whoever sits up there, is his hat: a post, a pole, up to so many metres beyond him, that stands so much nearer than what one sees so far to both sides of it (an art director, 2027-01-01: "the post behind his head"). A wall or a hill is none. It counts so little that the lens goes a step aside for it, and not round him. (`lined`, below, knows a beam and a rail as well and asks fourteen times: that is for a place somebody sets up, and this for the lens that goes along, which asks in every look.) */
+const HAT = { near: 1.4, far: 15, aside: 1.7, before: 3, counts: 0.13 } as const
+/** Whether he wears one, seen from `eye`, 0 to 1; `by`: so far on he will be. */
+export function wears(s: State, see: Sight, eye: V3, by: V3): number {
+  const top = topOfAll(s), x = s.ride.at[0] + by[0] - eye[0], z = s.ride.at[2] + by[2] - eye[2], far = Math.hypot(x, z) || 1, [rx, rz] = [-z / far, x / far]
+  // How far beyond him something is, 0 to 1 of those metres.
+  const beyond = (y: number, aside: number): number => {
+    const at = (d: number): V3 => { const k = 1 + d / far; return [eye[0] + x * k + rx * aside, eye[1] + (y - eye[1]) * k, eye[2] + z * k + rz * aside] }
+    return see(at(HAT.near), at(HAT.far))
+  }
+  // His own head, and whoever sits highest, if somebody does.
+  const head = s.ride.at[1] + by[1] + CIRCLE.at + coated(s) + 0.3, gap = HAT.before / (HAT.far - HAT.near)
+  for (const y of top[1] + by[1] > head + 1.2 ? [head, top[1] + by[1] - 0.2] : [head]) { const it = beyond(y, 0) + gap; if (it < 1 + gap && beyond(y, HAT.aside) >= Math.min(1, it) && beyond(y, -HAT.aside) >= Math.min(1, it)) return 1 }
+  return 0
+}
+
 /** What runs on behind his head is no wall and no hill, but thin: of so many looks past his head, in a ring so far round it, in metres, and on for so many metres more, two stretches meet something that is much nearer than what is behind the others. A beam, a rail, a trunk: it grows out of his hat or goes into his eye, whichever way it lies
  * ("trunks and boards right behind his head in all six", two art directors, 2027-01-02). For whoever sets up a place for a lens, and for the checks. */
 const LINE = { looks: 14, r: 1.25, from: 0.9, deep: 13, nearer: 0.7, most: 0.6 } as const
@@ -207,9 +223,9 @@ function fills(s: State, stops: Stops, eye: V3, by: V3): number {
   return Math.max(0, n / (BESIDE.length * OVER.length) - FULL.lets) * FULL.counts
 }
 
-/** What a picture from `eye` is the worse for, though one sees him in it: what fills it beside him, what comes into the circle round his head, and what the lens would stand too near to. */
+/** What a picture from `eye` is the worse for, though one sees him in it: what fills it beside him, what comes into the circle round his head, what he would wear for a hat, and what the lens would stand too near to. */
 export const spoils = (s: State, see: Sight, stops: Stops, close: (p: V3, him: V3) => number, eye: V3, by: V3): number =>
-  fills(s, stops, eye, by) + rounds(s, see, eye, by) * CIRCLE.counts + close(eye, [s.ride.at[0] + by[0], s.ride.at[1] + by[1] + 1.9, s.ride.at[2] + by[2]]) * NEARS
+  fills(s, stops, eye, by) + rounds(s, see, eye, by) * CIRCLE.counts + wears(s, see, eye, by) * HAT.counts + close(eye, [s.ride.at[0] + by[0], s.ride.at[1] + by[1] + 1.9, s.ride.at[2] + by[2]]) * NEARS
 
 /**
  * A look for a clear view. `at` says where the eye would be for a way, so many seconds on, and `by` where he will be then; `close`: how near it would stand to something, 0 to 1. What is hidden, what fills the picture, what it stands too near to, and what the way itself costs are
