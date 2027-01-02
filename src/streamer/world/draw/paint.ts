@@ -241,6 +241,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   const lost = (e: Event) => e.preventDefault()
   const back = () => {
     all = next = opening = joined = null
+    first.anew()
     tried.clear()
   }
   canvas.addEventListener('webglcontextlost', lost)
@@ -1036,7 +1037,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (gl.isContextLost()) return null
       const asks = look.fine || look.waits
       if (!there.has(ready(w).map!) && (asks || !joined)) makes(w, look.style ?? 'trash')
-      if (entire && fresh && !asks) {
+      // (On the alp every picture is one of these: whatever turns up that nobody thought of costs one thing at a time.)
+      if (entire && (fresh || look.style === 'alp') && !asks) {
         const { shot, missed } = first.joins(() => draw(w, s, eye, live, hero, look))
         // What is drawn for some pictures to come (a shadow, the picture from above) may have been drawn without them.
         if (missed && all) forgets(all)

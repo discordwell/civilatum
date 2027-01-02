@@ -11,4 +11,6 @@ export const FIRST: readonly string[] = ['cellar', 'yard']
 /** What only the page has: the bin. */
 const own = (p: Place): Place => (p.id === 'yard' ? { ...p, *build(site) { yield* p.build(site) ?? []; bin(site) } } : p)
 export const ours = (all: readonly Place[]): readonly Place[] => all.map(own)
-export const PLACES: readonly Place[] = ours(ALL.map((p) => (FIRST.includes(p.id) ? p : { ...p, flora: FLORA[p.id] ?? p.flora, later: true, build() {} })))
+/** A place as long as it has not come: its ground alone. (In the build that is all there is of it anyway.) */
+const ground = ({ more, crown, grove, runs, now, Over, covers, takes, hear, leads, ...p }: Place): Place => ({ ...p, flora: FLORA[p.id] ?? p.flora, later: true, build() {} })
+export const PLACES: readonly Place[] = ours(ALL.map((p) => (FIRST.includes(p.id) ? p : ground(p))))

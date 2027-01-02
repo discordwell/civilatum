@@ -1,7 +1,8 @@
 import { MARCH } from './alp/sea'
 import { expect, it } from 'vitest'
 import { FAMILIES } from './alp/families'
-import { kept, LOWER, reached, written } from './written'
+import { kept, reached } from './spelt'
+import { LOWER, written } from './written'
 
 // A graphics card hands the lower half of a program sixteen pictures, and WebGL promises no more. Everybody's pieces come together in one program, so one more picture in any of them, or a table with a hole in it,
 // ends the whole world for everybody, and nobody sees it in his own branch: on 2027-01-01 the ground of the alp read seventeen. Here the programs are only written down, by a card that there is not.

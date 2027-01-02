@@ -1,19 +1,10 @@
 // tsx src/streamer/world/draw/length.check.ts [style=alp] [names=6]
 // How long each program of a style is once every function is written out where it is called, upper half and lower half in thousands of letters, the longest first, and which functions that are. A card's compiler sees it like that, and
 // that is how long whoever comes for the first time waits for it: a function that is asked in eleven places stands there eleven times (README.md, "No program of the alp carries the island"). Nothing is drawn.
-import { kept, reached, written } from './written'
+import { kept, reached, times } from './spelt'
+import { written } from './written'
 
 const [style = 'alp', names = '6'] = process.argv.slice(2)
-/** How often each of them stands there: every place in which it is called, in every place in which that one stands. */
-function times(bodies: Map<string, string>): Map<string, number> {
-  const all = new Map<string, number>()
-  const stands = (name: string, deep: number): void => {
-    all.set(name, (all.get(name) ?? 0) + 1)
-    if (deep < 14) for (const [w] of (bodies.get(name) ?? '').matchAll(/[A-Za-z_]\w*(?=\s*\()/g)) if (w !== name && bodies.has(w)) stands(w, deep + 1)
-  }
-  stands('main', 0)
-  return all
-}
 const k = (letters: number): string => (letters / 1000).toFixed(1)
 const rows = written(style).map((halves) => {
   const both = halves.map(({ src }) => {
