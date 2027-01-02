@@ -540,6 +540,8 @@ export interface Hat {
   /** How far it is open from below, and what its top is like: so many metres up from its rim, or down from its top, it is so wide. What is hollow comes down over what fits into it (hero/hats.ts `sinks`). By alp/hats/ */
   hollow?: Profile
   crown?: Profile
+  /** The next one on it is turned by so many degrees to his left: the feather of the felt lay across the face of whoever looks out of the snail's house. By alp/hats/, asked by hero/hats.ts. */
+  turns?: number
   /** It sits askew on his helmet, by so many degrees: below 0 over his left ear. By alp/hats/, asked by hero/hats.ts. */
   cocks?: number
 }

@@ -36,7 +36,7 @@ export function welcomes(p: Pose, s: State, r: Wheel, eye: number) {
   const looks = free * between(t, 0.1, 1.7, 0.12), us = ease((t - 0.6) / 0.14)
   // With somebody heavy up there he cannot throw his head back, or her shoe is in his ear: only his eyes go up. And from right behind him one would see nothing but the lid. On the alp they sit on his hats, and with his
   // head thrown back he had their brim over both his eyes (2027-01-02).
-  const back = mix(0.76, 0.2, clamp((heavy - 0.45) * 3)) * (s.map === 'alp' && s.hats.length ? 0.35 : 1) * (1 - 0.8 * clamp((Math.abs(eye) - 2.4) / 0.4))
+  const back = mix(0.76, 0.2, clamp((heavy - 0.45) * 3)) * (s.map === 'alp' && s.hats.length ? 0.18 : 1) * (1 - 0.8 * clamp((Math.abs(eye) - 2.4) / 0.4))
   if (!looks) return
   const near = Math.sign(eye) || 1
   toward(p, looks, {

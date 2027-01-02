@@ -1,4 +1,4 @@
-import { add, clamp, mix3, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
+import { add, clamp, dot, len, mix3, WORLD, type Frame, type Sink, type V3 } from '../../../deadwatch/ending/mesh'
 import { regard } from '../../cast/craft/alive'
 import type { Lump } from '../../cast/craft/clay'
 import { figure, show, type Skin } from '../../cast/craft/figure'
@@ -67,6 +67,8 @@ const FROG_FIGURE = figure({
 })
 
 const ME = {}
+/** As round as that on top, in his own measure, and no more. */
+const SLIM = 0.85
 /** How long a jump up there takes, in ticks: he goes up as whoever is thrown up does (isle/pile.ts), and that is what carries him (settle.ts). */
 export const JUMP = 36
 export interface Jumps { /** The tick at which he jumped last, and the one at which he will. */ at: number; next: number }
@@ -89,11 +91,13 @@ export function frog(s: Sink, p: LiftPose): void {
   // A frog shuts his eyes by pulling them in.
   const t = now * 0.23 + 0.4, lids = Math.max(p.asleep ?? 0, clamp(1.3 - Math.abs((t % 1) - 0.5) * 26), after > 0.6 ? 1 : 0, flat * 0.0), sunk = 0.05 * lids
   const eye = (k: number): Frame => sized(at(head, [EYE[0] - HEAD[0] - sunk * 0.3, EYE[1] - HEAD[1] - sunk, (EYE[2] - sunk * 0.4) * k]), 1 + 0.1 * long + 0.08 * p.danger)
+  // What he sits on is slim: he holds it as he would a stalk, and his toes go down along it.
+  const slim = rides && p.dome ? clamp((SLIM - dot(p.dome.x, p.dome.x) / len(p.dome.y)) * 2.5) * (1 - long) : 0
   const legs = Object.fromEntries(([['R', 1], ['L', -1]] as const).flatMap(([n, k]) => {
     const hip = atIn(body, [HIP[0], HIP[1], HIP[2] * k]), shoulder = atIn(body, [SHOULDER[0], SHOULDER[1], SHOULDER[2] * k]), w = Math.sin(now * 13 + k) * 0.05 * (flat || +(p.does === 'hops'))
     // Sitting: his knees beside his ribs, his feet under him. In the air: as long as two of him.
     const foot = mix3([-0.42, 0.05, 0.56 * k], atIn(body, [-1.35, 0.05 + 0.3 * flat + w, (0.3 + 0.35 * flat) * k]), long), hand = mix3([0.42, 0.04, 0.5 * k], atIn(body, [0.62 + 0.1 * flat, 0.5 - 0.1 * flat - w, (0.52 + 0.12 * flat) * k]), Math.min(1, long * 1.2))
-    const toe = mix3([0.9, 0, 0.42 * k], [-1, -0.45, 0.22 * k], long), finger = mix3([0.85, -0.02, 0.3 * k], [0.8, -0.35, 0.5 * k], long)
+    const down: V3 = [0, -1, 0], toe = mix3(mix3([0.9, 0, 0.42 * k], [-1, -0.45, 0.22 * k], long), down, slim), finger = mix3(mix3([0.85, -0.02, 0.3 * k], [0.8, -0.35, 0.5 * k], long), down, slim)
     // On a helmet each of them stands where that is round.
     const on = rides ? 1 - long : 0, sole = standsOn(p.dome, foot, toe, 0.05, on), palm = standsOn(p.dome, hand, finger, 0.05, on)
     const leg = legged(hip, sole?.o ?? foot, THIGH, SHIN, mix3([0.85, 0.75, 0.5 * k], [-0.1, 0.2, 1 * k], long)), arm = legged(shoulder, palm?.o ?? hand, UPPER, FORE, [-0.5, 0.05, 1 * k])

@@ -692,17 +692,19 @@ export function comeBack(w: World, s: State): void {
 const faces = new WeakMap<State, { ahead: V3; shifts: Map<string, V3> }>()
 /** On a hat there is less room behind than on his helmet, and on somebody's back none. */
 const ON_HATS = 0.4
-/** What is under somebody: how round it is, which way is up there, and how far behind its highest point he sits. */
-interface Under { dome: Dome; y: V3; behind: number }
+/** What is under somebody: how round it is, which way is up there, how far behind its highest point he sits; and is it a hat? */
+interface Under { dome: Dome; y: V3; behind: number; hat?: boolean }
 /** Halfway between straight up and the way the pile leans: there he sits, for he would like to keep upright. */
 const between = (y: V3): V3 => unit(add(y, [0, 1, 0]))
 /** Rounder than the first number on top, as the radius there in metres, and his feet go down beside it; from the second on he sits on his belly altogether. */
 const POINTED = [0.5, 0.28] as const
+/** A hat that is pointed is slimmer below its point than the egg that stands for it, by so much of that: there his feet and hands hold on to it, and not to the air beside it (a stranger, 2027-01-02). */
+const GRIPS = 0.22
 /** Where somebody sits on that, which way is up for him there, and how round it is under him. */
-function seated(s: State, { dome, y, behind }: Under, rule: Seat, me: LiftMe, l: Lift, ahead: V3): { top: Seat; up: V3 } {
+function seated(s: State, { dome, y, behind, hat }: Under, rule: Seat, me: LiftMe, l: Lift, ahead: V3): { top: Seat; up: V3; dome: Dome } {
   const by = between(y), from = add(add(dome.o, ahead, -behind), by, -2), on = onDome(dome, from, by) ?? { at: add(dome.o, dome.y), up: unit(dome.y) }, [a, b] = me.sway ?? [0, 0], hung = lags(s, l.id, s.hats.length + me.nth, y, rule, [a * HANGS, b * HANGS])
-  const round = dot(dome.x, dome.x) / Math.hypot(...dome.y), low = (l.sinks ?? 0) + (l.belly ?? 0) * clamp((POINTED[0] - round) / (POINTED[0] - POINTED[1]))
-  return { top: { ...rule, y: hung, o: add(add(on.at, hung, rule.gap), on.up, -low) }, up: on.up }
+  const pointed = l.belly ? clamp((POINTED[0] - dot(dome.x, dome.x) / Math.hypot(...dome.y)) / (POINTED[0] - POINTED[1])) : 0, low = (l.sinks ?? 0) + (l.belly ?? 0) * pointed, k = 1 - (hat ? GRIPS * pointed : 0)
+  return { top: { ...rule, y: hung, o: add(add(on.at, hung, rule.gap), on.up, -low) }, up: on.up, dome: { ...dome, x: mul(dome.x, k), z: mul(dome.z, k) } }
 }
 
 /** Those who sit on top of his hats, drawn with him: `top` is the point where the last hat ends in the picture, `lid` the crown of his helmet there, and `seat` what is round on top of it all. */
@@ -710,7 +712,7 @@ export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3, { li
   if (!s.rider || s.fall) return
   const by: V3 = s.stays ? [0, 0, 0] : add(top, topOf(s).o, -1), seats = seatsOf(w, s), drawn = new Map<string, Frame>(), shifts = new Map<string, V3>(), ahead: V3 = lid ? unit([lid.x[0], 0, lid.x[2]]) : [1, 0, 0]
   if (lid) faces.set(s, { ahead, shifts })
-  let under: Under | null = seat && !s.stays ? { dome: seat, y: s.hats.length ? unit(seat.y) : topOf(s).y, behind: s.hats.length ? ON_HATS : 1 } : null
+  let under: Under | null = seat && !s.stays ? { dome: seat, y: s.hats.length ? unit(seat.y) : topOf(s).y, behind: s.hats.length ? ON_HATS : 1, hat: !!s.hats.length } : null
   for (const { a, me } of pileOf(w, s)) {
     const l = a.lift, rule = seats.get(a.id)
     if (!rule) continue
@@ -721,7 +723,7 @@ export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3, { li
     let back: Dome | null = null
     if (me.does === 'rides') {
       drawn.set(a.id, f)
-      back = show(w, l, me, f.o, sink, s, shot, f, on && under && rule.gap < OFF ? { dome: under.dome, up: on.up } : null)
+      back = show(w, l, me, f.o, sink, s, shot, f, on && under && rule.gap < OFF ? { dome: on.dome, up: on.up } : null)
     }
     // In the air he counts as sitting: whoever comes after him sits on him.
     under = on && under && { dome: back ?? { ...under.dome, o: add(under.dome.o, f.y, stepUp(l)) }, y: f.y, behind: 0 }

@@ -107,7 +107,7 @@ function loose(f: Frame, s: State, i: number, k: number) {
 }
 
 /** On the alp felt gives under whatever stands on it, a hat or somebody: that one has sunk in by so many metres, and the felt is a little flatter as long as it stands there, and much flatter for a tenth of a second as it arrives (two art directors, 2027-01-01: "a hat that does not give"). */
-const DEEP = { hat: 0.07, guest: 0.035 } as const
+const DEEP = { hat: 0.07, guest: 0 } as const
 function carries(s: State, soft: number, i: number, n: number, guest: boolean): number {
   if (s.map !== 'alp' || s.fall || (i >= n - 1 && !guest)) return 0
   const last = lastSaid(s, 'hat'), came = last && i === n - 2 ? (s.tick - last.tick - landsIn(last.what!)) / 60 : 9
@@ -125,12 +125,13 @@ function moveOf(s: State): HatMove {
     : { speed: ride.v, lean: ride.lean, turn: ride.turn, thunk: lately('thunk', 26), squeak: lately('squeak', 22) }
 }
 
-/** What the pile feels from above: somebody comes down on it, and it gives, hat after hat from the top down; he is off, and it springs up. How hard, 0 to 1. */
+/** What the pile feels from above: somebody comes down on it, and it gives, hat after hat from the top down; he is off, and it springs up. How hard, 0 to 1; and in so many ticks it has gone down, for all at once whoever sits there was a hand and a half lower from one tick to the next. */
+const GIVES = 4
 const FEELS: Readonly<Record<string, number>> = { 'lift-on': 0.62, 'lift-back': 0.5, 'frog-lands': 0.5, plop: 0.3, 'lift-there': -0.45 }
 function fromAbove(s: State, i: number): number {
   if (s.map !== 'alp' || s.fall) return 0
   let by = 0
-  for (let k = s.moments.length - 1; k >= 0; k--) { const m = s.moments[k]!, t = (s.tick - m.tick) / 60, hard = FEELS[m.kind]; if (t > 1.4) break; if (hard) by += wobble(t - (s.hats.length - 1 - i) * 0.035, hard) }
+  for (let k = s.moments.length - 1; k >= 0; k--) { const m = s.moments[k]!, t = (s.tick - m.tick) / 60, hard = FEELS[m.kind]; if (t > 1.4) break; if (hard) by += wobble(t - (s.hats.length - 1 - i) * 0.035, hard) * clamp((s.tick - m.tick + 1) / GIVES) }
   return by
 }
 
@@ -151,7 +152,7 @@ function cocked(f: Frame, hat: Hat): Frame {
 }
 /** How hat `i` stands over `below`, as large as his head: on the island all of them lean against his head itself, on the alp each goes after the one below it (lags.ts). Each is turned a little otherwise. */
 function leans(s: State, head: Frame, below: V3, i: number): Frame {
-  const turn = Math.sin(i * 4) * 0.35, [x, z] = s.sway[i] ?? [0, 0]
+  const turn = Math.sin(i * 4) * 0.35 + ((i && s.hats[i] && hatOf(s.hats[i - 1]).turns) || 0) * Math.PI / 180, [x, z] = s.sway[i] ?? [0, 0]
   if (s.map !== 'alp') return within(head, turned(zero, turn, clamp(z, -1, 1), clamp(-x, -1, 1)))
   const [a, b] = s.sway[i - 1] ?? [0, 0], k = Math.hypot(...head.x), y = lags(s, `hat ${s.hats[i] ?? ''}`, i, below, head, [x - a, z - b])
   const way = add(mul(head.x, Math.cos(turn)), head.z, -Math.sin(turn)), ahead = unit(add(way, y, -dot(way, y)))
