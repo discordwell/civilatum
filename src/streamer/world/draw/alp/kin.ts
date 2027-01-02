@@ -18,8 +18,9 @@ import { REDWAX } from './wax'
 const EVENING = `
 ${EARTH_SHADE}
 vec4 evening_(int k, vec3 even, vec3 n, vec4 r){
-  float much=(MAY_STONE&&(k==${ALP.rock}||k==${ALP.cobble}||k==${ALP.wall}||k==${ALP.flag}))||(MAY_TIMBER&&k==${ALP.bark})?smoothstep(.02,.1,discNight.w)*(1.-moonlight):0.;
-  return much<=0.?r:vec4(mix(dome(n)*r.a+r.rgb,earthLight(even,n,r,.7,.8),much),0.);
+  float much=(MAY_STONE&&(k==${ALP.rock}||k==${ALP.cobble}||k==${ALP.wall}||k==${ALP.flag}))||(MAY_TIMBER&&k==${ALP.bark})?smoothstep(.02,.1,discNight.w)*(1.-moonlight):MAY_EARTH&&k==${ALP.soil}?.85*(1.-moonlight):0.;
+  // (Dug earth is dark itself: an eye looks longer into that.)
+  return much<=0.?r:vec4(mix(dome(n)*r.a+r.rgb,earthLight(even,n,r,.7,MAY_EARTH&&k==${ALP.soil}?1.7:.8),much),0.);
 }
 `
 
