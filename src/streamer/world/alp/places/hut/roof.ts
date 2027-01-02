@@ -51,7 +51,8 @@ function shingle(s: Sink, { u, z, wide, long, seed, c, curl, skew, split }: Shin
       const low = base + curl * (r === 2 ? 1.4 : 0.4)
       return [...top, [x, low - 0.02, a * wide + x * sn], [x, low - 0.02, b * wide + x * sn]]
     }).map((r) => r.map(([x, y, w]): V3 => [x + u, y, w + z]))
-    skin(s, rows, (r, j) => (j < cols && r === 1 ? c : paler(c, 0.8)), ALP.shingle)
+    // (One colour from its head to its foot: of two there was a straight edge across every row of them, like a pane laid over the roof.)
+    skin(s, rows, (_, j) => (j < cols ? c : paler(c, 0.8)), ALP.shingle)
     // Its foot, where the rain has made it dark.
     cap(s, rows[2]!, [1, 0, 0], paler(c, 0.5), ALP.shingle)
   }
@@ -150,8 +151,8 @@ function* ridge(site: Site): Generator<void, void, void> {
       const z = north + 2 + i * 3.9 + dice(i) * 2, side = dice(i * 3) > 0.35 ? -1 : 1
       if (z > gap - 1 && z < on + 1) continue
       // In the joint between the trunk and the shingles, along it and on their slope.
-      const x = side * (half + 0.16 + 0.3 * dice(i + 7)), r = 0.42 + 0.75 * dice(i + 2) ** 1.5
-      moss(s, flatOn([x, roofAt(x) + ROOF.lies + 0.1, z], unit([side * ROOF.fall, 1, 0]), Math.PI / 2 + 0.16 * (dice(i + 4) - 0.5)), r, 0.2 + 0.16 * r, i, each(MOSS, i, 0.2), 1.5 + 1.3 * dice(i + 6))
+      const x = side * (half + 0.06 + 0.14 * dice(i + 7)), r = 0.34 + 0.4 * dice(i + 2) ** 1.5
+      moss(s, flatOn([x, roofAt(x) + ROOF.lies + 0.1, z], unit([side * ROOF.fall, 1, 0]), Math.PI / 2 + 0.16 * (dice(i + 4) - 0.5)), r, 0.12 + 0.1 * r, i, each(MOSS, i, 0.2), 2.4 + 2.6 * dice(i + 6) ** 2)
     }
   }, { seen: 200 })
   yield
@@ -197,7 +198,7 @@ function chimney(site: Site): void {
       const f = faceOf(side), mid = (lines[row]! + lines[row + 1]!) / 2
       for (let i = 1; i < joints.length; i++) {
         const seed = row * 17 + side * 5 + i, [a, b] = [joints[i - 1]!, joints[i]!]
-        laid(s, f, { low: (u) => line(side, row, u) + 0.008, high: (u) => line(side, row + 1, u) - 0.008, left: (y) => a + leans[i - 1]! * (y - mid) + 0.02, right: (y) => b + leans[i]! * (y - mid) - 0.02, deep: 0.8, out: -0.74 + 0.2 * (dice(seed + 1) - 0.5), seed,
+        laid(s, f, { low: (u) => line(side, row, u) + 0.008, high: (u) => line(side, row + 1, u) - 0.008, left: (y) => a + leans[i - 1]! * (y - mid) + 0.02, right: (y) => b + leans[i]! * (y - mid) - 0.02, deep: 0.8, out: -0.74 + 0.2 * (dice(seed + 1) - 0.5), seed, whole: Math.abs(a) > half - 0.1 || b > half - 0.1,
           c: each(mix3(mix3(paler(ROCK, 1.28), paler(WARM, 1.15), dice(seed + 4)), [0.24, 0.22, 0.2], rise(top - 7.5, top - 3.6, mid) * 0.5), seed, 0.17) })
         if (i === joints.length - 1 || dice(seed * 1.7) > 0.85) continue
         const w = 0.2 + 0.18 * dice(seed + 7), up = row && dice(seed + 8) > 0.5 ? 0 : 1, y = line(side, row + up, b), at = b + leans[i]! * (lines[row + up]! - mid)
@@ -220,7 +221,7 @@ function chimney(site: Site): void {
     stone(s, turned([x + 0.7, top - 0.1, z - 0.3], 1), [1.5, 0.75, 1.2], each(WARM, 5), 78)
     for (let i = 0; i < 5; i++) moss(s, turned([x + (dice(i) - 0.5) * 6, top - 0.62, z + (dice(i + 5) - 0.5) * 6], i), 0.8, 0.3, i + 50)
     // Where it comes through the roof the rain has washed, and moss has come.
-    for (let i = 0; i < 12; i++) { const a = i * 2.4, q: V3 = [x + Math.cos(a) * (half + 0.9), 0, z + Math.sin(a) * (half + 0.9)]; moss(s, flatOn([q[0], roofAt(q[0]) + 0.62, q[2]], unit([Math.sign(q[0]) * ROOF.fall, 1, 0])), 0.7 + 0.5 * dice(i), 0.4, i + 80, each(MOSS, i + 9, 0.2)) }
+    for (let i = 0; i < 13; i++) { const side = i % 4, f = faceOf(side), q = place(f, [(dice(i + 11) * 2 - 1) * (half - 0.5), 0, 0.12 + 0.12 * dice(i + 4)]), n = unit([Math.sign(q[0]) * ROOF.fall, 1, 0]), long = unit(add(f.x, n, -(f.x[0] * n[0] + f.x[1] * n[1]))); cushion(s, { o: [q[0], roofAt(q[0]) + ROOF.lies + 0.06, q[2]], x: long, y: n, z: cross(long, n) }, { along: 0.6 + 0.9 * dice(i), across: 0.22 + 0.2 * dice(i + 2), high: 0.15 + 0.06 * dice(i + 3), seed: i + 80, c: each(MOSS, i + 9, 0.2), bend: 0.1 * (dice(i + 5) - 0.5) }) }
   }, { seen: 900 })
   site.draw((s) => { box(s, turned([x, (top + roofAt(x + half)) / 2, z], 0), [half, (top - roofAt(x + half)) / 2 + 1, half], ROCK, ALP.rock); box(s, turned([x, top - 1, z], 0), [half + 0.8, 0.5, half + 0.6], ROCK, ALP.rock) }, { solid: 'only', floor: 'stone' })
 }

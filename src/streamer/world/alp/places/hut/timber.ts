@@ -154,12 +154,12 @@ export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff =
 }
 /** A stone as it lies in a wall, and only what one sees of it from outside (z of its frame): it rests on the one below along `low` and carries the next one along `high`, and is as long as it is to its two neighbours; each of the four is given by where on it one is. Its faces above
  * and below are flat, its corners are off, and in front a few pieces have broken from it. */
-export interface Laid { low(x: number): number; high(x: number): number; left(y: number): number; right(y: number): number; /** So far it goes in, and how far it stands out. */ deep: number; out: number; c: RGB; seed: number; fine?: number }
-export function laid(s: Sink, f: Frame, { low, high, left, right, deep, out, c, seed, fine = 12 }: Laid): void {
+export interface Laid { low(x: number): number; high(x: number): number; left(y: number): number; right(y: number): number; /** So far it goes in, and how far it stands out. */ deep: number; out: number; c: RGB; seed: number; fine?: number; /** At a corner one sees it from the side as well, and there it has a back. */ whole?: boolean }
+export function laid(s: Sink, f: Frame, { low, high, left, right, deep, out, c, seed, fine = 12, whole = false }: Laid): void {
+  const round = whole ? Math.round(fine * 1.4) : fine
   const rows = Math.max(5, Math.round(fine * 0.62)), d = (i: number): number => dice(seed * 3.1 + i), cuts = Array.from({ length: 5 }, (_, i) => ({ n: unit([d(i) * 2 - 1, (d(i + 9) * 2 - 1) * 0.8, 0.5 + d(i + 18)]), d: 0.86 + 0.24 * d(i + 27) })), n = 4.2 + 2.6 * d(40)
-  const grid = Array.from({ length: rows + 1 }, (_, i) => Array.from({ length: fine }, (_, j): V3 => {
-    // Closer together at both ends, where it bends most.
-    const t = (i / rows) * Math.PI, a = -0.6 + (j / (fine - 1)) * (Math.PI + 1.2)
+  const grid = Array.from({ length: rows + 1 }, (_, i) => Array.from({ length: round }, (_, j): V3 => {
+    const t = (i / rows) * Math.PI, a = whole ? (j / round) * Math.PI * 2 : -0.6 + (j / (round - 1)) * (Math.PI + 1.2)
     let p: V3 = [-Math.cos(t), Math.sin(t) * Math.cos(a), Math.sin(t) * Math.sin(a)]
     p = mul(p, (Math.abs(p[0]) ** n + Math.abs(p[1]) ** n + Math.abs(p[2]) ** n) ** (-1 / n))
     for (const q of cuts) { const over = p[0] * q.n[0] + p[1] * q.n[1] + p[2] * q.n[2] - q.d; if (over > -0.3) p = add(p, q.n, -0.06 * Math.log(1 + Math.exp(over / 0.06))) }
@@ -167,7 +167,7 @@ export function laid(s: Sink, f: Frame, { low, high, left, right, deep, out, c, 
     const [u, v] = [clamp(p[0] * 1.04, -1, 1) * 0.5 + 0.5, clamp(p[1] * 1.1, -1, 1) * 0.5 + 0.5], y0 = low(0) + (high(0) - low(0)) * v, x = left(y0) + (right(y0) - left(y0)) * u
     return [x, low(x) + (high(x) - low(x)) * v, p[2] * deep + out]
   }))
-  skin(s, all(f, grid), c, ALP.rock, false)
+  skin(s, all(f, grid), c, ALP.rock, whole)
 }
 /** Moss on something (../../moss.ts): `r` how wide, `high` how thick; `along`: so many times as long, along the x of its frame, for it comes out of a joint. */
 export function moss(s: Sink, f: Frame, r: number, high: number, seed: number, c: RGB = MOSS, along = 1.3): void {
