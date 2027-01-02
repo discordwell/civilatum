@@ -30,8 +30,8 @@ const half = ([a, b]: readonly [number, number]): number => (a + b) / 2
 const EYES = 2.9, CROWN = 3.65, OVER = 0.05
 /** The points of him a picture is made from. `lag`: so far over or under him is what the eye follows: he moves in the picture by that, and not the world. `up_`: which way he stands, if not as he does just now. */
 export interface Him { sole: V3; eyes: V3; crown: V3; top: V3; /** What is drawn is so much higher than `top`, in metres (`tips`). */ more: number }
-/** Hats say rightly how high they are, and only sway a little and have a feather. Whoever rides along says it for the scales, and the first one says nought: a frog looks over that by less than half a metre, and two of them, one on the other, by twice as much. (Measured on all of a ride, games/alp/all.check.ts.) */
-const tips = ({ load }: State): number => (load ? 0.45 + 0.35 * Math.max(0, (load.bulk ?? 1) - 1.6) : 0.25)
+/** Hats say how high they are without their feather, and sway. Whoever rides along says it for the scales, and the first one says nought: a frog looks over that by half a metre, and two of them, one on the other, by twice as much. (Measured on all of a ride, games/alp/all.check.ts.) */
+const tips = ({ load }: State): number => (load ? 0.55 + 0.35 * Math.max(0, (load.bulk ?? 1) - 1.6) : 0.45)
 /** As `along` (frame.ts) has him, and as he is drawn: on a slope across his way all of him leans with the ground, and a cheese that has rolled itself a coat of snow is larger (hero/wheel.ts). */
 export function himOf(s: State, lag = 0, up_?: V3): Him {
   const { at, yaw } = s.ride, r = s.ride.kind === 'wheel' ? s.ride : null, [vx, vy, vz]: V3 = up_ ?? (r ? r.up : [0, 1, 0]), long = Math.hypot(vx, vy, vz) || 1, [ux, uy, uz] = [vx / long, vy / long, vz / long] as const, c = Math.cos(yaw), n = -Math.sin(yaw), f = c * ux + n * uz
