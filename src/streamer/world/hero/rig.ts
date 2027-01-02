@@ -1,4 +1,4 @@
-import { add, atIn, cross, len, mix3, mul, sub, unit, within, WORLD } from '../../deadwatch/ending/mesh'
+import { add, atIn, cross, dot, len, mix3, mul, sub, unit, within, WORLD } from '../../deadwatch/ending/mesh'
 import { local } from '../../roll/head'
 import { clamp, ease, mix, wrap } from '../../roll/math'
 import type { Pose } from '../../roll/pose'
@@ -204,7 +204,9 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   }
   // The cord. A ring each fingertip's width, and a last one for the knot.
   let q = relative(foot, atIn(body, [-0.11, -0.2, 0]))
-  let a = slowly(m, s, 'tail up', -0.2 + p.lift * 0.7 + motion.tail, 0.16)
+  // Seen from before it hung down between his legs, its root bare and pink (a stranger, 2027-01-02): there it goes up behind him, and hangs only for whoever stands behind. `before`: how much of his belly one sees.
+  const before = own && viewer && s.ride.kind === 'wheel' && !s.fall && !s.hang ? clamp(2.5 * dot(unit(sub(viewer, body.o)), unit(body.x)) + 0.35) : 0, low = -0.2 + p.lift * 0.7 + motion.tail
+  let a = slowly(m, s, 'tail up', mix(low, Math.max(low, 0.05), before), 0.16)
   const wheel = !s.foot && !s.fall && s.ride.kind === 'wheel' ? s.ride : null
   const lean = wheel?.lean ?? 0
   const rest = wheel ? 0.83 * clamp(1 - Math.abs(wheel.v) / 3) : 0
