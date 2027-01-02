@@ -137,7 +137,7 @@ void main(){
       o*=p_.x<.05+.3*fades?0.:1.-.22*fades*p_.x;
       o.y+=max(l_-.07,0.)*((p_.y-.5)*.5-.12*step(.9,p_.y));
       worn_=mix(vec3(1.),vec3(.72,.55,.38),fades*(.35+.65*on_leaf.y*p_.y));
-    }else o.xz*=p_.x<.05&&pos.w>1.5?0.:1.+.16*(p_.y-.5)*on_leaf.y;
+    }else o.xz*=p_.x<.03&&pos.w>1.5?0.:1.+.16*(p_.y-.5)*on_leaf.y;
   }
   // The heart of a young one is flat, that of an old one a cone.
   if(part==3.&&whose.w>0.) o.y*=mix(mix(.5,1.,smoothstep(.3,.45,aged(k.x))),1.4,fades);
@@ -320,7 +320,7 @@ void main(){
     lit=mix(lit,bright(lit)*mix(vec3(1.02,1.,.95),glow/max(bright(glow),.001),mix(.85,.3,smoothstep(.56,.74,glow.b/max(glow.r,.001)))),.85*white_);
   }
   // A buttercup seen from below is a lit shade and no scrap of tin: the sky over it comes through.
-  if(gloss_&&!front_) lit+=gone*airAt(vec3(way.x,max(way.y,.25),way.z))*.55*C_a.a;
+  if(gloss_&&!front_) lit+=gone*airAt(vec3(way.x,max(way.y,.25),way.z))*.8*C_a.a;
   // When the sun has gone all the light is blue, and a blue flower threw back every bit of it: a field of them shone as if each had a lamp in it. It is as dark as the grass it stands in, and greyer.
   float dusk_=(1.-smoothstep(.35,1.1,bright(glow)))*smoothstep(.1,.5,1.-l.g/max(l.b,1e-3));
   lit=mix(lit,bright(lit)*vec3(.95,.97,1.2),.35*dusk_)*(1.-.5*dusk_);
@@ -330,6 +330,8 @@ void main(){
     float pale=dot(lit,vec3(.048,.82,.096));
     vec3 blue=pale*vec3(.61,.84,1.23);
     if(petal_) blue+=lit.r*vec3(.064,.004,.007);
+    // White is the lightest thing there is in a meadow, by the moon too: as grey as the grass it had been cut from the same tin.
+    if(petal_) blue*=1.+.75*smoothstep(.5,.75,min(l.r,min(l.g,l.b))/max(max(l.r,max(l.g,l.b)),.001));
     // (A daisy has a yellow heart at night as well, or it is a grating.)
     lit=mix(lit,blue,moonlight*(1.-.7*colours_)*(m==3.?.6:1.));
   }
