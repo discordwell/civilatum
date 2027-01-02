@@ -128,6 +128,8 @@ float footAt(vec2 xz, float y){
   float out_=max(abs(o.x),abs(o.y)), over_=y-textureLod(above,o*.5+.5,1.).a;
   return mix(max(over_,0.),9.,max(smoothstep(.6,.94,out_),1.-smoothstep(-1.2,-.4,over_)));
 }
+/** How high the point that is being painted stands over what lies beside it, for the light on it (kin.ts). */
+float footUp_=9.;
 /** A direction that is one thing for the whole of a piece which runs along \`g\`, whichever of its two ends one stands at. */
 vec3 heartOf(vec3 g, vec3 id, bool thin_){
   g=normalize(g+1e-5);
@@ -289,6 +291,7 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     vec2 to_=N0.xz/max(length(N0.xz),.35);
     foot_=mix(max(footAt(p.xz+to_*.7,p.y),footAt(p.xz+to_*1.3,p.y)),9.,smoothstep(.45,.8,N0.y));
   }
+  footUp_=foot_;
   // A stone as large as his head is dry a thumb's breadth over the earth.
   if(loose_) foot_=foot_*5.+.25;
   // What the rain has thrown up from the ground sits a hand high on everything that stands there.
