@@ -130,7 +130,7 @@ export function cabbage(s: Sink, near: 0 | 1 | 2, seed: number): void {
   // A drop as large as his head has run together in the hollow of two of them.
   if (near < 2) for (const i of [1, 3]) {
     const turn = ((i + 0.34 * (dice(seed * 53 + i + 0.17) - 0.5)) / 5) * Math.PI * 2 + seed * 1.7, [r0, h] = ribOf({ ...outer, bow: 1.25 })(0.45), o: V3 = [Math.cos(turn) * (outer.from + r0), outer.high + h - 0.08, Math.sin(turn) * (outer.from + r0)], r = 0.27 + 0.12 * dice(seed + i)
-    sheet(s, (u, v) => { const b = u * Math.PI, q = Math.PI * v; return [o[0] + Math.sin(q) * Math.cos(b) * r, o[1] + r * 0.2 + Math.cos(q) * r * 0.5, o[2] + Math.sin(q) * Math.sin(b) * r * 0.9] }, { kind: 'drop', net: near ? [10, 6] : [22, 14], round: true, c: [0.5, 0.6, 0.5] })
+    sheet(s, (u, v) => { const b = u * Math.PI, q = Math.PI * v; return [o[0] + Math.sin(q) * Math.cos(b) * r, o[1] + r * 0.2 + Math.cos(q) * r * 0.5, o[2] + Math.sin(q) * Math.sin(b) * r * 0.9] }, { kind: 'drop', net: near ? [10, 6] : [22, 14], round: true, c: [0.36, 0.5, 0.4] })
   }
   // The head: leaves laid round it, each over the edge of the one before, its rim a soft step.
   const R = 1.75, M = [6, 4, 1][near]!

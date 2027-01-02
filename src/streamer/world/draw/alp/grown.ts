@@ -307,7 +307,8 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
   vec3 lit;
   if(drop_){
     // A drop as large as his head: the world stands in it on its head, and the sun comes to a point on its far side.
-    vec3 thru=mix(vec3(.1,.16,.06)*(glow*sun+shade),within*.8,smoothstep(-.2,.5,in_.y));
+    // (Through it one sees the leaf it lies on: of nothing but sky it was a blue pill by day and a black hole by night.)
+    vec3 thru=mix(mix(vec3(.1,.16,.06),l,.75)*(glow*sun+shade),within*.8,.42*smoothstep(-.2,.5,in_.y));
     float hot=pow(max(dot(-n,key),0.),6.);
     lit=thru*mix(1.,.62,pow(max(face,0.),2.))+glow*sun*hot*vec3(1.2,1.1,.8);
     lit=mix(lit,mirrors(up_.y,sky_,r,.05),.04+.9*pow(e,5.));
