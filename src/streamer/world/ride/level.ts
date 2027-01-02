@@ -176,13 +176,15 @@ export function rounds(s: State, see: Sight, eye: V3, by: V3): number {
 const LINE = { looks: 14, r: 1.25, from: 0.9, deep: 13, nearer: 0.7, most: 0.6 } as const
 /** How far it is to what is there, from the one point to the other; the ground and the floor he is on are as far as nothing. */
 export type Meets = (a: V3, b: V3) => number
-export function lined(s: State, meets: Meets, eye: V3): boolean {
+export const lined = (s: State, meets: Meets, eye: V3): boolean => touched(s, meets, eye) === 1
+/** The same as a number: 1 is such a line; less than that, something like it only comes up to his head from one side, and is at so much of it. */
+export function touched(s: State, meets: Meets, eye: V3): number {
   const o: V3 = [s.ride.at[0], s.ride.at[1] + CIRCLE.at, s.ride.at[2]], d = sub(o, eye), l = Math.hypot(...d) || 1, flat = Math.hypot(d[0], d[2]) || 1, right: V3 = [-d[2] / flat, 0, d[0] / flat], up: V3 = [(-d[0] * d[1]) / flat / l, flat / l, (-d[2] * d[1]) / flat / l]
   const all = Array.from({ length: LINE.looks }, (_, i) => {
     const a = (i / LINE.looks) * Math.PI * 2, x = Math.cos(a) * LINE.r, y = Math.sin(a) * LINE.r, p = sub([o[0] + right[0] * x + up[0] * y, o[1] + up[1] * y, o[2] + right[2] * x + up[2] * y], eye), k = 1 + LINE.from / l, q = k + LINE.deep / l
     return LINE.from + meets([eye[0] + p[0] * k, eye[1] + p[1] * k, eye[2] + p[2] * k], [eye[0] + p[0] * q, eye[1] + p[1] * q, eye[2] + p[2] * q])
   }), mid = [...all].sort((a, b) => a - b)[LINE.looks >> 1]!, near = all.map((k) => k < LINE.nearer * mid), n = near.filter(Boolean).length
-  return n > 1 && n < LINE.most * LINE.looks && near.filter((is, i) => is && !near.at(i - 1)).length > 1
+  return n >= LINE.most * LINE.looks ? 0 : n > 1 && near.filter((is, i) => is && !near.at(i - 1)).length > 1 ? 1 : (0.9 * n) / LINE.looks
 }
 
 /** Across the picture beside him, in parts of the way to him, and over its middle: looks that should get farther than three quarters of the way. Of eighteen one may be stopped; what stops more of them is a post over a sixth of the picture, and nobody looks at him any more. */

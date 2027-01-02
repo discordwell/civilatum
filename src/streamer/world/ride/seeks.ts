@@ -3,7 +3,7 @@ import { heightAt } from '../solid'
 import { meetsFor, sightOf, type Sight } from './sight'
 import { cheeseOf } from './skid'
 import { clamp } from './tuning'
-import { lined } from './level'
+import { touched } from './level'
 
 // Where the lens stands level (level.ts) it waits for him who falls where it was. As a rule one sees him from there. But he had hung by his paws and the lens below him, and then he lay on the stone over it: two seconds of the underside of a cheese, and a post before it (two art directors, 2027-01-01: "a post hangs in the air, he in
 // the corner, from behind"). So it asks whether one does see him, and if not, from where round him: a few places in every look, and the best of them is a cut. Nobody flies through a stone to get there.
@@ -23,7 +23,7 @@ export const calm = (): Seeking => ({ bad: 0, next: 0, best: null, since: -1e6 }
 /** The same for a place that offers several (Eye.or): which of them, by its number; it stays with the one it has unless another is much better, and not at once again. `was`: null, it has none yet. */
 export function picks(w: World, s: State, all: readonly V3[], was: { i: number; since: number } | null): { i: number; since: number } {
   if (was && (s.tick - was.since < SOONEST || s.tick % 6)) return was
-  const see = sightOf(w, s), meets = meetsFor(w, s), f = s.fall, rides = s.ride.kind === 'wheel' && !f && s.tick - (s.ride.fell ?? -1e6) > FELL, him: V3 = f ? f.him.at : [s.ride.at[0], s.ride.at[1] + 2.2, s.ride.at[2]], it: V3 = f ? cheeseOf(s, f).at : [him[0], him[1] - 50, him[2]], bad = (i: number): number => badly(w, see, all[i]!, him, it) + i * 0.02 + (!rides ? 0 : (lined(s, meets, all[i]!) ? LINED : 0) + BEFORE * faces(s, all[i]!))
+  const see = sightOf(w, s), meets = meetsFor(w, s), f = s.fall, rides = s.ride.kind === 'wheel' && !f && s.tick - (s.ride.fell ?? -1e6) > FELL, him: V3 = f ? f.him.at : [s.ride.at[0], s.ride.at[1] + 2.2, s.ride.at[2]], it: V3 = f ? cheeseOf(s, f).at : [him[0], him[1] - 50, him[2]], bad = (i: number): number => badly(w, see, all[i]!, him, it) + i * 0.02 + (!rides ? 0 : LINED * touched(s, meets, all[i]!) + BEFORE * faces(s, all[i]!))
   const now = was && all[was.i] ? bad(was.i) : Infinity
   // Hidden there he is looked for at once.
   if (now < BAD || (now < HIDDEN && s.tick - was!.since < STAYS)) return was!

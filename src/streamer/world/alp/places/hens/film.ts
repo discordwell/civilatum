@@ -47,13 +47,17 @@ const EYES: Readonly<Record<Shot, (him: V3, them: V3) => readonly [at: V3, aim: 
 }
 /** In the house whoever goes along behind him has the thrown spruce and the perch behind his head all the time, and the nests before the lens: in all six pictures of a ride (two art directors, 2027-01-02). Both lie from west to east, and whoever looks along them has them beside him. So the lens stands at one end of the room or the
  * other, goes along with him and turns with nobody; which of these it is, ride/seeks.ts says. How far off from him, to the east and to the south, and how high. */
-const ENDS: readonly V3[] = [[-8.5, 4.6, 0], [7.6, 3.6, 7.6], [-6.5, 3.4, 0], [3.3, 3.6, 5.7], [-5.6, 4.6, -5.2], [5.2, 4.6, -5.2]]
+const ENDS: readonly V3[] = [[-8.5, 4.6, 0], [7.6, 3.6, 7.6], [-6.5, 3.4, 0], [3.3, 3.6, 5.7], [-5.6, 4.6, -5.2], [5.2, 4.6, -5.2], [-6.9, 4.8, 4.8]]
 /** So near to the walls it may stand, and to the one with the nests, whose lid had filled a quarter of the picture; and nearer to him it is higher, and looks over what stands beside him. */
-const WALL = 1.5, NESTS = 7, LEAST = 7
+const WALL = 1.5, NESTS = 7, LEAST = 7, /** So far from him it is at least. */ ROOM = 4.6
 function home(s: State, shape: number, own: Eye): Eye | null {
   const { at } = s.ride, [x, y, z] = at
   if (s.fall || s.rail || s.hang || s.held || s.ride.kind !== 'wheel' || x < WEST || x > EAST || z < NORTH || z > SOUTH - 1.2 || y < HOUSE.floor - 0.6 || y > HOUSE.floor + 1) return null
-  const [first, ...or] = ENDS.map(([dx, up, dz]) => { const ox = clamp(x + dx, WEST + WALL, EAST - WALL), oz = clamp(z + dz, NORTH + NESTS, SOUTH - WALL); return asAlways(own, s, [ox, y + up + 0.35 * Math.max(0, LEAST - Math.hypot(ox - x, oz - z)), oz], shape) })
+  const [first, ...or] = ENDS.map(([dx, up, dz]) => {
+    const on = (k: number): { o: V3; far: number } => { const ox = clamp(x + dx * k, WEST + WALL, EAST - WALL), oz = clamp(z + dz * k, NORTH + NESTS, SOUTH - WALL), far = Math.hypot(ox - x, oz - z); return { o: [ox, y + up + 0.35 * Math.max(0, LEAST - far), oz], far } }, here = on(1)
+    // Where the wall is right behind him it stands across from there, or it looked down on him from straight above.
+    return asAlways(own, s, here.far < ROOM ? on(-1).o : here.o, shape)
+  })
   return { ...first!, or }
 }
 export function film(site: Site): void {
