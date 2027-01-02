@@ -78,8 +78,9 @@ export const weave = (a: number, h: number, off = 0): V3 => [Math.cos(a) * (BOX.
 export function basket(s: Sink, near: 0 | 1 | 2): void {
   // (An even number, or a rod that has gone round once comes back on the wrong side of each.)
   const STAKES = 22, rod = (way: (v: number) => V3, r: (v: number) => number, c: RGB, along: number, round: number): void => stalk(s, Array.from({ length: along + 1 }, (_, i) => way(i / along)), r, c, { round, bits: 1, kind: 'husk', blunt: near === 0 })
-  if (near) sheet(s, (u, v) => weave(u * Math.PI, v, -0.05), { kind: 'sacking', net: [near === 2 ? 14 : 21, 2], round: true, c: [0.2, 0.14, 0.08] })
-  else for (let i = 0; i < STAKES; i++) { const a = ((i + 0.16 * (dice(i) - 0.5)) / STAKES) * Math.PI * 2; rod((v) => weave(a + 0.02 * Math.sin(v * 3 + i), v * 1.03), (v) => 0.088 - 0.02 * v, mix3(BROWN, WICKER, 0.5 * dice(i + 9)), 5, 6) }
+  // (Dark behind the rods: it is full, and one does not look through it at the fence.)
+  sheet(s, (u, v) => weave(u * Math.PI, v * 0.97, near ? -0.05 : -0.2), { kind: 'sacking', net: [near === 2 ? 14 : 21, 2], round: true, c: [0.2, 0.14, 0.08] })
+  if (near === 0) for (let i = 0; i < STAKES; i++) { const a = ((i + 0.16 * (dice(i) - 0.5)) / STAKES) * Math.PI * 2; rod((v) => weave(a + 0.02 * Math.sin(v * 3 + i), v * 1.03), (v) => 0.088 - 0.02 * v, mix3(BROWN, WICKER, 0.5 * dice(i + 9)), 5, 6) }
   const rows = near === 2 ? 7 : 15
   for (let j = 0; j < rows; j++) {
     // It begins and ends behind a stake, inside.
