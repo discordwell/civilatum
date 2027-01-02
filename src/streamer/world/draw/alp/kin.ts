@@ -13,11 +13,11 @@ import { IS } from '../said'
 import { FLOOR, THINS } from '../strip'
 import { EARTH_SHADE } from './floor'
 
-/** Stones stand on earth, and when the sun has gone they are lit as that is: beside a brown way they had been lumps of tar (two art directors, 2027-01-02). By day, and by the moon, they are as they were. */
+/** Stones stand on earth and roots lie in it, and when the sun has gone they are lit as that is: beside a brown way they had been lumps of tar and cables of rubber (three art directors, 2027-01-02). By day, and by the moon, they are as they were. */
 const EVENING = `
 ${EARTH_SHADE}
 vec4 evening_(int k, vec3 even, vec3 n, vec4 r){
-  float much=MAY_STONE&&(k==${ALP.rock}||k==${ALP.cobble}||k==${ALP.wall}||k==${ALP.flag})?smoothstep(.02,.1,discNight.w)*(1.-moonlight):0.;
+  float much=(MAY_STONE&&(k==${ALP.rock}||k==${ALP.cobble}||k==${ALP.wall}||k==${ALP.flag}))||(MAY_TIMBER&&k==${ALP.bark})?smoothstep(.02,.1,discNight.w)*(1.-moonlight):0.;
   return much<=0.?r:vec4(mix(dome(n)*r.a+r.rgb,earthLight(even,n,r,.7,.8),much),0.);
 }
 `

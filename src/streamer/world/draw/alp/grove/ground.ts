@@ -80,7 +80,7 @@ void main(){
   vec4 r=about(P,n);
   float hole=mix(1.,.72+.28*whole_,fine);
   flamesAt(P);
-  vec3 lit=softlit(lin(c),m,way,sun,vec4(earthLight(n,m,r,1.,2.)*hole,0.),.25)+lin(c)*lastLight(P.xz,sun)*(.5+.5*hole);
+  vec3 lit=softlit(lin(c),m,way,sun,vec4(earthLight(n,m,r,1.,3.3)*hole,0.),.25)+lin(c)*lastLight(P.xz,sun)*(.5+.5*hole);
   if(green>0.) lit=mix(lit,softlit(lin(mossy(g.a,g.b,big))*mix(.72,1.,green)*mix(1.,mix(.35,1.05,smoothstep(.1,.55,g.b)),fine),m,way,sun,r,1.),green);
   // Between the cushions it is dark.
   lit*=besideHisFeet(P,sun)*underHim(P);
