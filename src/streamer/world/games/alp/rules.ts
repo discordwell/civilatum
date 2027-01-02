@@ -142,5 +142,5 @@ function stands(r: Rules, s: State, w: World): void {
   r.wind = s.tick
   strikes(s, next.b, 0.5, 'bell-wind')
 }
-/** Ticks the strap is to be seen. */
-export const STRAP = 220
+/** Ticks the strap is to be seen: up, two seconds, and away again. */
+export const STRAP = 150

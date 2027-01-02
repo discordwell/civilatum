@@ -16,8 +16,9 @@ export function inside([x, y, z]: V3): number {
 export function dim(s: State): Partial<Weather> | null {
   const u = inside(s.ride.at)
   if (u < 0.01) return null
+  // (A third more than it was: along the nests one had seen nothing but his helmet.)
   const { shade, glow } = lightAt(hourOf(s)).light
-  return { shade: mix3(shade!, [shade![0] * 1.05, shade![1] * 0.84, shade![2] * 0.64], u), glow: mix3(glow!, [glow![0] * 1.5, glow![1] * 1.4, glow![2] * 1.25], u) }
+  return { shade: mix3(shade!, [shade![0] * 1.42, shade![1] * 1.14, shade![2] * 0.86], u), glow: mix3(glow!, [glow![0] * 1.5, glow![1] * 1.4, glow![2] * 1.25], u) }
 }
 interface Gap { at: V3; n: V3; r: number; high: number }
 const GAPS: readonly Gap[] = [
@@ -31,6 +32,11 @@ export const shafts: Actor<{ on: true }> = {
   id: 'hens.shafts', at: [HOUSE.x, HOUSE.floor, HOUSE.z], wakes: 60, seen: 60,
   begin: () => ({ on: true }),
   step() {},
+  // The day comes down through the hole in the roof, whether the sun does or not: it lies on the straw before the nests, and what looks out of those has it on its face.
+  lights(_me, s) {
+    const u = inside(s.ride.at) * (1 - lightAt(hourOf(s)).night)
+    return u < 0.02 ? [] : [{ at: [(HOLE.x0 + HOLE.x1) / 2 - 3, HOUSE.floor + 0.2, (HOLE.z0 + HOLE.z1) / 2 - 7], r: 12, high: 14, hue: [0.98 * u, 0.9 * u, 0.74 * u], air: 0.06 * u }]
+  },
   draw(_me, _sink, s) {
     const u = inside(s.ride.at), sun = lightAt(hourOf(s)).light.sun!, night = lightAt(hourOf(s)).night, t = s.tick / 60
     if (u < 0.02 || night > 0.4) return

@@ -425,6 +425,9 @@ vec3 peaked(vec3 c, vec3 d, float px){
   // And no slope is darker or bluer than what stands nearer in the same air (misty, mist.ts): a pine at the edge of the pasture had been paler than the wood behind it.
   float near_air=900./shadeTo.w;
   seen=mix(seen,alpSky(normalize(vec3(d.x,max(d.y,0.)*.35+.02,d.z))),1.-exp(-near_air*near_air*mix(.3,1.,smoothstep(.8,3.4,r))*exp(-max(high,0.)*.9)));
+  // In the evening snow that the sun no longer gets to is as bright as the sky behind it, and of the same colour: of a whole mountain only its edge was left (an art director, 2027-01-01). There it is a fifth darker than the sky, and blue.
+  float late_=smoothstep(.1,.5,-discNight.x)*(1.-smoothstep(.16,.3,discNight.y))*(1.-discNight.w)*(1.-smoothstep(.04,.3,sun_*falls));
+  if(late_>0.) seen*=mix(vec3(1.),vec3(.92,.96,1.06)*min(1.,.78*bright(c)/max(bright(seen),1e-3)),late_);
   // For all that is fog, how far off the slope is, is asked of a picture sixteen times as coarse: along a slope one tree is twice as far off as the one beside it, and with each tree's own the fog had their tops for an edge and was combed from top to bottom.
   float round_r=(textureLod(around,q-vec3(.006,0.,0.),4.).a+textureLod(around,q,4.).a*2.+textureLod(around,q+vec3(.006,0.,0.),4.).a)*.25;
   round_r=${NEAR}*exp(max(round_r*2.-1.,0.)*${Math.log(FAR / NEAR).toFixed(6)});

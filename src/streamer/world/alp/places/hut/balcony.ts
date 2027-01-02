@@ -5,7 +5,9 @@ import { mouths } from '../../../isle/mouth'
 import { say } from '../../../ride/moments'
 import { DT } from '../../../ride/tuning'
 import type { Prop, Rail, Site } from '../../../types'
+import { hung as lantern } from '../../hung'
 import { ALP } from '../../stuff'
+import { cord, flowing } from '../yard/form'
 import { rope } from './hoist'
 import { BALCONY, LEANS, lineAt, LANES, roofAt, WALL } from './plan'
 import { bead, between, cap, DRY, each, GREY, hewn, HONEY, once, paler, place, pole, SILVER, skin, stone, twelve } from './timber'
@@ -363,4 +365,16 @@ export function* balcony(site: Site): Generator<void, void, void> {
   wash(site)
   yield
   yield* left(site)
+  lamps(site)
+}
+/** Two lanterns on irons in the wall, one by the window and one by the door: from dusk on it is a passage without any light, and one saw a brown tunnel (an art director, twice). */
+function lamps(site: Site): void {
+  const iron = [0.13, 0.12, 0.115] as const, y = Y + 11.4, z = BACK + 2.5
+  for (const [i, x] of [-21, 10.5].entries()) {
+    site.draw((s) => {
+      cord(s, flowing([[x, y + 0.6, BACK - 0.3], [x, y + 0.72, z - 0.9], [x, y + 0.5, z - 0.05], [x, y + 0.1, z + 0.14], [x, y - 0.05, z]], 4), 0.1, iron, ALP.iron, 6)
+      cord(s, flowing([[x, y - 1.3, BACK - 0.3], [x, y - 0.3, BACK + 0.9], [x, y + 0.66, z - 0.9]], 4), 0.08, iron, ALP.iron, 6)
+    }, { seen: 160 })
+    lantern(site, { id: `hut.balcony.lamp${i}`, at: [x, y, z], pool: [x - 2, Y, z + 1.6], r: 15, strong: 1.5, seen: 260 })
+  }
 }

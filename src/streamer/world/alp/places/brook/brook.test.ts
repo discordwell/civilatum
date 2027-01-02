@@ -8,7 +8,7 @@ import { heightAt } from '../../../solid'
 import { BELLS, type BellMe } from '../../bells'
 import { floraOf } from '../../flora/grows'
 import { along, brook, middle } from '../../stream'
-import { onLedge } from './rocks'
+import { onLedge, parted } from './rocks'
 import { offChannel } from './works'
 
 // What somebody who changes the land, the round or the ride could take away here without seeing it. All else says brook.check.ts.
@@ -64,4 +64,18 @@ test('nothing grows in the water, whoever sows what round about it', () => {
   }
   expect(water).toBeGreaterThan(800)
   expect(grown / water).toBeLessThan(0.03)
+})
+
+test('where moss ends on a stone the triangle is cut: each piece is all on one side, and together they are as large as it was', () => {
+  const at = (x: number, y: number, m: number) => ({ p: [x, y, 0] as const, n: [0, 0, 1] as const, c: [m, m, m] as const, m }), size = ([a, b, c]: readonly { p: readonly number[] }[]): number => ((b!.p[0]! - a!.p[0]!) * (c!.p[1]! - a!.p[1]!) - (b!.p[1]! - a!.p[1]!) * (c!.p[0]! - a!.p[0]!)) / 2
+  for (const [a, b, c] of [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 1, 1]] as const) {
+    let all = 0
+    parted([at(0, 0, a), at(4, 0, b), at(0, 3, c)], 0.3, (piece, green) => {
+      for (const { m } of piece) expect(green ? m >= 0.3 - 1e-9 : m <= 0.3 + 1e-9, `${a}${b}${c}`).toBe(true)
+      // None is turned over: that one would be black.
+      expect(size(piece)).toBeGreaterThan(0)
+      all += size(piece)
+    })
+    expect(all).toBeCloseTo(6)
+  }
 })

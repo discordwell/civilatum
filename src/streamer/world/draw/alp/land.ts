@@ -112,7 +112,7 @@ void main(){
     // Earth lies in tongues on it, and is painted as what it is: in the colour of earth but with the face of rock they were scraps of paper.
     else if(blots(P.xz/1.7).g*.62+blots(P.zx/.43).b*.2*(1.-smoothstep(.006,.03,px))+.46*exp(-max(h.y,0.)*4.6)>.66+.3*fray){ id=${EARTH}; other=${ROCK}; c=loose; below_=1.; lit_=0.; side=0.; }
   }
-  // Where it is too steep for turf the rock comes through it, in outcrops, and not in crumbs.
+  // Where it is too steep for turf the rock comes through it, in outcrops, and not in crumbs. (The blades ask the same, in blades.ts where up_ is: change both.)
   if(id<4.5&&id>.5&&n.y<.86){
     float bare=.775-n.y+.22*(mid.r-.5)+.12*(big.b-.5)+.05*(blots(vec2(P.x-P.z,P.y*2.3)/5.).g-.5);
     // (So far it is from there to the turf, about: moss grows over its hem, or it was a hole cut into the green.)

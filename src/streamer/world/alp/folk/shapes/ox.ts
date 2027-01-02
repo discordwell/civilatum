@@ -312,9 +312,18 @@ const STRAP: V3 = [8.6, 14.6, 0], ALONG = unit([0.62, 0.78, 0] as V3), DOWN = un
 // The hair here needs the moving plane of the strap, even where he is still (draw/toys.ts).
 const neck = 16 + Object.keys(REST).indexOf('neck1')
 const round = (t: number, out = 0): V3 => { const a = t * Math.PI * 2, w = add(mul(DOWN, Math.cos(a)), [0, 0, 1], Math.sin(a)); return add(outTo(STRAP, w), w, out) }
-/** How far out the strap lies, all the way round: it goes over hollows and folds, as leather does, and not into them. */
-const GIRTH = (() => { const far = Array.from({ length: 48 }, (_, i) => Math.hypot(...sub(round(i / 48), STRAP))), near = (n: number, by: (v: number[]) => number) => (_: number, i: number, all: number[]) => by(Array.from({ length: 2 * n + 1 }, (_, k) => all[(i + k - n + 48) % 48]!)); return far.map(near(2, (v) => Math.max(...v))).map(near(3, (v) => v.reduce((a, b) => a + b) / v.length)) })()
-const loop = (() => { const all = Array.from({ length: 49 }, (_, i) => { const p = sub(round(i / 48), STRAP); return add(STRAP, unit(p), GIRTH[i % 48]!) }); return through([...all, all[1]!]) })()
+/** How far out something lies all the way round, `out` from the middle of his neck or so far along it: it goes over hollows and folds, as leather does, and not into them. */
+const girth = (along: number): number[] => {
+  const o = add(STRAP, ALONG, along), far = Array.from({ length: 48 }, (_, i) => { const a = (i / 48) * Math.PI * 2; return Math.hypot(...sub(outTo(o, add(mul(DOWN, Math.cos(a)), [0, 0, 1], Math.sin(a))), o)) })
+  const near = (n: number, by: (v: number[]) => number) => (_: number, i: number, all: number[]) => by(Array.from({ length: 2 * n + 1 }, (_, k) => all[(i + k - n + 48) % 48]!))
+  return far.map(near(1, (v) => Math.max(...v))).map(near(2, (v) => v.reduce((a, b) => a + b) / v.length))
+}
+/** Both of its edges lie on him, and the strap leans from the one to the other: where his neck comes out of his shoulders it widens, and a band that stood straight up had been a hoop round nothing there (an art director, 2027-01-01). */
+const [LOW, MID, HIGH] = [-WIDE, 0, WIDE].map(girth) as [number[], number[], number[]]
+const outAt = (i: number): V3 => { const a = ((i % 48) / 48) * Math.PI * 2; return add(mul(DOWN, Math.cos(a)), [0, 0, 1], Math.sin(a)) }
+const loop = (() => { const all = Array.from({ length: 49 }, (_, i) => add(STRAP, outAt(i), Math.max(MID[i % 48]!, (LOW[i % 48]! + HIGH[i % 48]!) / 2))); return through([...all, all[1]!]) })()
+/** Which way its width goes there, half of it as long as that. */
+const across = (t: number): V3 => { const q = (((t % 1) + 1) % 1) * 48, i = Math.floor(q), u = q - i, lean = (k: number): number => HIGH[k % 48]! - LOW[k % 48]!, w = unit(mix3(outAt(i), outAt(i + 1), u)); return mul(unit(add(mul(ALONG, 2 * WIDE), w, lean(i) * (1 - u) + lean(i + 1) * u)), WIDE) }
 /** Where the bell hangs from, as he was made: below his throat. */
 export const HOOK: V3 = add(round(0), DOWN, 0.5)
 const strap: S[] = [
@@ -324,14 +333,14 @@ const strap: S[] = [
     line: {
       path: (t) => {
         const p = loop(t * 48 / 49)
-        return add(add(p, unit(sub(p, STRAP)), 0.24), ALONG, side * (WIDE - 0.052))
+        return add(add(p, unit(sub(p, STRAP)), 0.24), across(t), side * (1 - 0.052 / WIDE))
       },
       r: 0.064, steps: 60, closed: true, sides: 6,
     },
   })),
   // Brass nails along it.
-  ...Array.from({ length: 17 }, (_, i): S => { const t = 0.02 + i / 17, p = round(t, 0.36), out = unit(sub(p, STRAP)); return { stuff: 'wire', paint: 'brass', bone: 'neck1', near: 1, lathe: { at: p, axis: out, rows: [[0.02, 0.26], [0.1, 0.24], [0.2, 0.13], [0.23, 0.001]], sides: 12 } } }),
-  { stuff: 'leather', paint: 'leather', bone: 'neck1', worn: 0.55, line: { path: (t) => { const p = loop((t * 48) / 49); return add(p, unit(sub(p, STRAP)), 0.2) }, r: 0.17, flat: () => mul(ALONG, WIDE), steps: 60, closed: true, sides: 14 }, seam: (p) => WIDE - 0.26 - Math.abs(dot(sub(p, STRAP), ALONG)) },
+  ...Array.from({ length: 17 }, (_, i): S => { const t = 0.02 + i / 17, q = loop((t * 48) / 49), out = unit(sub(q, STRAP)), p = add(q, out, 0.36); return { stuff: 'wire', paint: 'brass', bone: 'neck1', near: 1, lathe: { at: p, axis: out, rows: [[0.02, 0.26], [0.1, 0.24], [0.2, 0.13], [0.23, 0.001]], sides: 12 } } }),
+  { stuff: 'leather', paint: 'leather', bone: 'neck1', worn: 0.55, line: { path: (t) => { const p = loop((t * 48) / 49); return add(p, unit(sub(p, STRAP)), 0.2) }, r: 0.17, flat: across, steps: 60, closed: true, sides: 14 }, seam: (p) => WIDE - 0.26 - Math.abs(dot(sub(p, STRAP), ALONG)) },
   { stuff: 'wire', paint: 'brass', bone: 'neck1', line: { path: (t) => { const a = t * Math.PI * 2, o = round(0.12, 0.42), w = unit(sub(o, STRAP)), s = cross(ALONG, w), q = (v: number) => Math.sign(v) * Math.abs(v) ** 0.55; return add(add(o, ALONG, q(Math.cos(a)) * 1.35), s, q(Math.sin(a)) * 0.95) }, r: 0.15, steps: 36, closed: true, sides: 8 } },
   { stuff: 'wire', paint: 'brass', bone: 'neck1', line: { path: (t) => { const a = t * Math.PI * 2; return add(add(HOOK, DOWN, 0.1 - 0.5 * Math.cos(a)), [0, 0, 1], 0.5 * Math.sin(a)) }, r: 0.13, steps: 22, closed: true, sides: 8 } },
 ]
