@@ -29,6 +29,7 @@ vec3 mossy(float own, float high, vec3 big){
 /** Soft things in the light: it goes into them, and against it their tips burn. */
 vec3 softlit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float soft){
   float l=dot(n,key), into=max(dot(way,key),0.), e=1.-max(dot(n,-way),0.);
+  c=moonseen(c,MOON_TAKES);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.75,.72,.95))*vec3(1.,1.1,.5);
   vec3 lit=glow*sun*(c*mix(max(l,0.),.5+.5*l,.45*soft)+gone*soft*(.10+.9*into*into*into)*(.35+.65*e));
   return lit+c*(dome(n)*r.a+r.rgb)+gone*soft*e*e*(shade*.22*r.a+r.rgb*.5);
@@ -324,6 +325,8 @@ vec3 wooden(inout vec3 c, inout vec3 n_, vec3 way, float far, out float back){
     if(dot(n,way)>0.) n=-n;
     lit=softlit(lin(C),n,way,sunHere,roundHere,.9);
   }
+  // (Bark, a fungus and rot bring their own light along: by the moon nobody sees what is brown in it, either.)
+  lit=mix(lit,bright(lit)*vec3(.82,.97,1.2),.85*moonlight);
   c=vec3(.12,.1,.07);
   n_=N;
   return lit;

@@ -320,3 +320,18 @@ it('whoever steers a little at a bank he does not get up is not left standing th
   }
   expect(longest / 60).toBeLessThan(9)
 })
+
+// What stands between the lens and him is taken out of the picture, and so was a lantern there; but its flame, which is drawn by somebody else, hung in the air by itself (2027-01-01).
+it('a flame is in the picture as long as its lantern is, and no longer', () => {
+  const { s, goes } = begins({ bells: [...TWELVE], hour: 0.76, eve: 'back', at: [62, 23, 78, 3.1] }), lanterns = w.actors.find((a) => a.id === 'alp.lanterns')!, sink = new Sink()
+  goes({}, () => false, 30)
+  const [x, z] = [13, -142], y = heightAt(w.land, x, z), corners = (him: V3, at: V3): number => {
+    sink.clear()
+    lanterns.draw(s.cast['alp.lanterns'], sink, s, lens({ at, aim: him, up: [0, 1, 0], wide: 0.9, on: him }, 1280, 720), w)
+    let n = 0
+    for (let i = 0; i < sink.n * FLOATS; i += FLOATS) if (Math.hypot(sink.data[i]! - x, sink.data[i + 2]! - z) < 0.6) n++
+    return n
+  }
+  expect(corners([x + 3, y + 2, z], [x - 4, y + 2.6, z]), 'he stands behind it').toBe(0)
+  expect(corners([x, y + 2, z + 4], [x - 9, y + 3, z + 4]), 'he stands beside it').toBeGreaterThan(50)
+})

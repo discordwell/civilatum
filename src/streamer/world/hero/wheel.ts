@@ -7,6 +7,7 @@ import { bodyOf } from '../../roll/mouse'
 import { between, pair, standing, toward, type Pose } from '../../roll/pose'
 import { lathe } from '../../roll/props/kit'
 import { T } from '../../roll/tuning'
+import { told } from '../alp/now'
 import { drawStuck, roundAt } from '../isle/pocket/draw'
 import { bodyOf as poise, leanOf } from '../ride/body'
 import { cocked, glint } from './glint'
@@ -44,6 +45,15 @@ import { buoy } from './water'
 const blank = part(m => lathe(m, { o: [0, 0, 0], x: [1, 0, 0], y: [0, 0, 1], z: [0, -1, 0] },
   [[-0.49, 0.98], [-0.47, 1], [0.47, 1], [0.49, 0.98]], hex(0xffcf33), 44))
 
+// The free end leads the joint by a sixth of a radian. It folds against the tread and rebounds on the way out.
+export function tabLift(turn: number, speed: number): number {
+  const phase = wrap(turn + 0.17), after = phase * (Math.sign(speed) || 1)
+  const fast = ease(Math.abs(speed) / 7)
+  const out = (after - 0.61) / 0.22, back = (after - 1) / 0.2
+  const spring = 0.54 * Math.exp(-out * out) - 0.16 * Math.exp(-back * back)
+  return ease((Math.abs(phase) - 0.2) / 0.54) * (1 + fast * (spring + 0.12))
+}
+
 /** `on`: the ground it stands on, and how much it gives there (rolls.ts). */
 export function drawWheel(m: Sink, s: State, hub: Frame, radius: number, on?: { at: V3; up: V3; give: number }) {
   // (What sticks to it is no cheese: that is painted round it, draw/alp/packed.ts.)
@@ -54,8 +64,17 @@ export function drawWheel(m: Sink, s: State, hub: Frame, radius: number, on?: { 
   const whole = s.ride.kind === 'wheel' && s.ride.whole
   const f = scale(hub, radius)
   if (grey) return whole ? stamp(m, blank, hub, radius) : cheese(m, f, true)
-  if (on) bone(m, f, whole ? 'whole' : 'wheel', ...groundIn(f, on.at, on.up), Array.from({ length: MIEN }, (_, i) => (i ? 0 : on.give)))
-  else bone(m, f, whole ? 'whole' : 'wheel')
+  const tab = s.ride.kind === 'wheel' && whole && s.ride.tab ? s.ride : null
+  if (on || tab) {
+    const ground = on ? groundIn(f, on.at, on.up) : [0, 0, 0, 0] as const
+    const wax = new Array<number>(MIEN).fill(0)
+    wax[0] = on?.give ?? 0
+    if (tab) {
+      wax[1] = on ? tabLift(tab.turn, tab.v) : 1
+      wax[4] = told(s).hour ?? 0
+    }
+    bone(m, f, whole ? 'whole' : 'wheel', ...ground, wax)
+  } else bone(m, f, whole ? 'whole' : 'wheel')
   bounds(m, f, 1, 1, 0.51)
 }
 

@@ -195,6 +195,7 @@ void main(){
   vec3 way=P-eye, m=M/max(length(M),1e-6), flat_=N/max(length(N),1e-6);
   float far=length(way);
   way/=max(far,.001);
+  flamesAt(P);
   if(what_==${WHAT.under}){
     float k=1.-H.x;
     color=vec4(vec3(1.-.62*k*k*smoothstep(0.,.07,H.y)),1.);
