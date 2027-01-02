@@ -3,8 +3,8 @@ import { bigCheese } from '../games/bigCheese'
 import { buildNow } from '../land/build'
 import { along } from '../places/ring/road'
 import { create, step } from '../ride'
-import type { Wheel } from '../types'
-import { landing } from './mark'
+import type { Wheel, World } from '../types'
+import { landing, offTheEnd } from './mark'
 
 const w = buildNow(bigCheese.map)
 
@@ -31,4 +31,16 @@ it('his shadow lies where he comes down', () => {
     for (const [a, b] of said) expect(Math.hypot(a - at[0], b - at[2]), `${far} m along the ring at ${v}`).toBeLessThan(1)
   }
   expect(jumps).toBeGreaterThan(2)
+})
+
+// In a picture of him as he rolled off the ramp of the yard his cheese stood over a step of air, and no shadow lay under it (two art directors, 2027-01-01).
+it('his shadow lies there as soon as the board ends under him, and comes little by little', () => {
+  // A board three metres up that ends at x = 0.
+  const world = { solid: { under: (x: number, from: number) => ({ y: x < 0 && from > 3 ? 3 : 0 }) } } as unknown as World
+  const at = (x: number, more = {}) => offTheEnd(world, { at: [x, 3, 0], yaw: 0, v: 5, air: 0, radius: 1, ...more }, x < 0 ? 3 : 0)
+  const seen = [-0.1, 0.05, 0.2, 0.35, 0.5, 0.65].map((x) => at(x))
+  expect(seen[0]).toBe(0)
+  for (const [i, u] of seen.entries()) if (i) expect(u).toBeGreaterThan(seen[i - 1]!)
+  expect(at(1.2, { air: 4 })).toBe(1)
+  expect(at(1.2, { air: 4, leapt: true })).toBe(0)
 })

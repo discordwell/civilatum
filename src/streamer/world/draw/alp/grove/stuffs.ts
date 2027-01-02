@@ -29,6 +29,7 @@ vec3 mossy(float own, float high, vec3 big){
 /** Soft things in the light: it goes into them, and against it their tips burn. */
 vec3 softlit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float soft){
   float l=dot(n,key), into=max(dot(way,key),0.), e=1.-max(dot(n,-way),0.);
+  c=moonseen(c,MOON_TAKES);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.75,.72,.95))*vec3(1.,1.1,.5);
   vec3 lit=glow*sun*(c*mix(max(l,0.),.5+.5*l,.45*soft)+gone*soft*(.10+.9*into*into*into)*(.35+.65*e));
   return lit+c*(dome(n)*r.a+r.rgb)+gone*soft*e*e*(shade*.22*r.a+r.rgb*.5);
@@ -268,7 +269,8 @@ vec3 woodfar(vec3 c, float far, vec3 way, float y){
  * dark between two tufts and under the bough above; and whether it is a cone that hangs there. A tuft is two and a half metres, and whatever is finer goes before it is as fine as a pixel. \`needles\`: how far those stand out here, about 0, for whoever is near enough to see them.
  */
 vec3 frayed(float u, float v, float along, float px, float own, float needles){
-  float s=along/2.5-u*1.5+own*7., f=fract(s), h=fract(sin(floor(s)*12.9898+own*78.2)*43758.5453), calm=smoothstep(.45,1.2,px), fine=1.-smoothstep(.09,.24,px);
+  // (At no even spaces: that had been a comb.)
+  float s=(along+.8*sin(along*.71+own*33.)+.2*sin(along*1.9+own*17.))/2.5-u*1.5+own*7., f=fract(s), h=fract(sin(floor(s)*12.9898+own*78.2)*43758.5453), calm=smoothstep(.45,1.2,px), fine=1.-smoothstep(.09,.24,px);
   float tuft=mix(1.-pow(abs(2.*f-1.),1.7),.6,calm), twig=abs(2.*fract(s*3.4+u*1.3+.35*sin(s*5.1+own*40.))-1.)*(.45+.55*h);
   // No two boughs have the same outline, and none an even one: here it is broad, and there something has broken off.
   float ends=(.56+.44*tuft*mix(.45,1.,h))*(.8+.2*sin(along*.83+own*51.)*sin(along*.31+own*29.))-.13*twig*fine+.42*needles, out_=u/max(ends,.05);
@@ -324,6 +326,8 @@ vec3 wooden(inout vec3 c, inout vec3 n_, vec3 way, float far, out float back){
     if(dot(n,way)>0.) n=-n;
     lit=softlit(lin(C),n,way,sunHere,roundHere,.9);
   }
+  // (Bark, a fungus and rot bring their own light along: by the moon nobody sees what is brown in it, either.)
+  lit=mix(lit,bright(lit)*vec3(.82,.97,1.2),.85*moonlight);
   c=vec3(.12,.1,.07);
   n_=N;
   return lit;

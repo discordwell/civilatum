@@ -72,13 +72,14 @@ const SHINY: Readonly<Record<number, number>> = { [K.Hat]: 1, [K.Glass]: 0.5, [K
 /** His mouth is a hole in his face, and that the shader cuts: whoever takes the picture lays it onto it. */
 const LAID = new Set([K.Mouth, K.Thread, K.Tongue, K.Tooth, K.Badge])
 
-let sewn: Sculpt | null = null
-/** The plainest of his three skins. */
-function skin(): Sculpt {
-  if (sewn) return sewn
-  sewn = new Sculpt(0)
-  for (const _ of pattern(sewn));
-  return sewn
+const sewn: (Sculpt | undefined)[] = []
+/** The plainest of his three skins; the one in the middle for whoever looks closely. */
+export function skinOf(level: 0 | 1): Sculpt {
+  const had = sewn[level]
+  if (had) return had
+  const m = (sewn[level] = new Sculpt(level))
+  for (const _ of pattern(m));
+  return m
 }
 
 /** His whiskers, as they lie when nothing blows (`whisker` in draw/fit.ts): so thin that it takes a few flat strips. */
@@ -94,9 +95,9 @@ function whiskers(head: Bone): Plain[] {
   return out
 }
 
-/** Three corners after another. The far side of everything is left out by whoever takes the picture. */
-export function plain({ kind, all }: Bones): Plain[] {
-  const m = skin(), part = m.parts[kind], p = m.p, done = new Map<number, Plain>(), out: Plain[] = [], face = all[0]!.act, extra = all[2]?.act ?? [0, 0, 0, 0], third = all[3]?.act ?? [0, 0, 0, 0]
+/** Three corners after another. The far side of everything is left out by whoever takes the picture. `close`: his limbs and his soles just as the card bends them now (draw/fit.ts), for whoever looks at his outline (hero/outline.ts); on the photograph they stay as they were. */
+export function plain({ kind, all }: Bones, close = false): Plain[] {
+  const m = skinOf(close ? 1 : 0), part = m.parts[kind], p = m.p, done = new Map<number, Plain>(), out: Plain[] = [], face = all[0]!.act, extra = all[2]?.act ?? [0, 0, 0, 0], third = all[3]?.act ?? [0, 0, 0, 0]
   const corner = (i: number): Plain => {
     const a = i * 12, b = p[a + 6]!, k = p[a + 7]!, u = p[a + 8]!, v = p[a + 9]!
     let q: V3 = [p[a]!, p[a + 1]!, p[a + 2]!], n: V3 = [p[a + 3]!, p[a + 4]!, p[a + 5]!], f = all[b] ?? all[0]!
@@ -111,11 +112,16 @@ export function plain({ kind, all }: Bones): Plain[] {
       q = [0.046 + (d * reach) / bend + y * d, 0.021 + ((c - 1) * reach) / bend + y * c, q[2] + u * (0.08 + v * 0.02 - v * 0.19 * Math.min(grip, 0))]
       n = [c * n[0] + d * n[1], c * n[1] - d * n[0], n[2]]
     }
+    if (close && kind === 'mouse' && (b === 7 || b === 8)) q = [q[0], q[1] - 0.5 * all[b]!.act[0] * q[0] * q[0] - Math.max(0, q[0] - 0.1) * all[b]!.act[1], q[2] * (1 + all[b]!.act[2] * Math.max(0, q[0] - 0.1) * 5)]
     if (b >= 9 && kind === 'mouse') {
       const j = Math.min(Math.floor(u), b === 21 ? 17 : 1), t = u - j, g0 = all[b + j]!, g1 = all[b + j + 1]!, by = sub(g1.o, g0.o), span = len(by), a0 = mul(unit(g0.x), span), a1 = mul(unit(g1.x), span)
       f = blend(g0, g1, t)
       let o = f.o.map((x, c) => x + t * (1 - t) * ((1 - t) * (a0[c]! - by[c]!) - t * (a1[c]! - by[c]!))) as unknown as V3
-      if (b < 21) { const mid = 0.5 - Math.abs(u - 1) * 0.5; o = mixed(o, mixed(all[b]!.o, all[b + 2]!.o, 0.5), mid * mid * 0.77) }
+      if (b < 21) { const mid = 0.5 - Math.abs(u - 1) * 0.5; o = mixed(o, mixed(all[b]!.o, all[b + 2]!.o, 0.5), mid * mid * (close ? 0.36 : 0.77)) }
+      if (close && b < 21) {
+        const long = (0.5 * (len(sub(all[b]!.o, all[b + 1]!.o)) + len(sub(all[b + 1]!.o, all[b + 2]!.o)))) / len(all[4]!.x), thin = clamp(Math.sqrt((b < 15 ? 0.46 : 0.3) / Math.max(long, 0.05)), 0.78, 1.12) * (all[b]!.act[0] > 0 ? (1 + all[b]!.act[0] * Math.exp(-sq((u - 0.45) * 2))) * Math.sqrt(clamp(u * 3 + 0.02)) : 1)
+        q = [q[0], q[1] * thin, q[2] * thin]
+      }
       f = { ...f, o }
     }
     if (b === 0) {

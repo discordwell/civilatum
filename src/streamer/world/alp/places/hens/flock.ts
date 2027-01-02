@@ -8,7 +8,9 @@ import { DT, wrap } from '../../../ride/tuning'
 import type { Actor, Body, Rail, State, Wheel, World } from '../../../types'
 import { DRESSES, hen, type HenPose } from './hen'
 import { BEND, BOWL, CLIMB, EAST, FLIGHT, GROUND, HATCH, HOUSE, LADDER, LID, lidAt, PERCH, ROOF, ROOST, SOUTH, TROUGH, WAY_IN, WINDOW } from './plan'
-import { COATS, feather, stalk, strawAt } from './straw'
+import { before } from '../../before'
+import { sailing, STAYS, type Sight } from './feather'
+import { stalk, strawAt } from './straw'
 import { grain, spilt, within } from './yard'
 
 // Three hens, what is left of the dinosaurs, and the fright of his life. They walk about, look at him with one eye and then with the other. Whoever has grain on his wheel, or comes too near, has them after him: along the way he takes, one behind the
@@ -18,7 +20,7 @@ type Does = 'walks' | 'stands' | 'pecks' | 'scratches' | 'looks' | 'stalks' | 's
 /** The numbers of a pose that go over softly into the next. */
 interface Now { ahead: number; up: number; turn: number; nod: number; cock: number; low: number; rear: number; wings: number; open: number; tail: number }
 const REST: Now = { ahead: 0, up: 0, turn: 0, nod: 0, cock: 0, low: 0, rear: 0, wings: 0, open: 0, tail: 0 }
-interface Hen {
+export interface Hen {
   x: number; y: number; z: number; yaw: number; pitch: number; v: number
   step: number
   does: Does; since: number; till: number
@@ -52,6 +54,8 @@ export interface Flock {
   jam: number
   /** Feathers and straw in the air, dust: from where, how fast, since when, which kind. */
   flies: { at: V3; v: V3; tick: number; kind: 'feather' | 'straw' | 'dust'; seed: number }[]
+  /** The tick it is, and for the feathers where the lens and the faces were in the last picture. */
+  tick: number; sight: Sight | null
   near: number
   /** When he was last in the air over straw, and when the bowl rang last. */
   falls: number; rang: number
@@ -83,7 +87,7 @@ const floorAt = (w: World, x: number, z: number, level: number): number => {
   return w.solid.under(x, GROUND + 2.4, z)?.y ?? GROUND
 }
 const her = (n: number, x: number, z: number, yaw: number): Hen => ({ x, y: GROUND, z, yaw, pitch: 0, v: 0, step: dice(n), does: 'walks', since: 0, till: 420 + 90 * n, to: [x + Math.cos(yaw) * 20, z - Math.sin(yaw) * 20], now: { ...REST }, at: 0, off: [0, 0], back: -1, level: 0, saw: -999, side: 0, rank: n, n: n * 37 })
-export const begins = (): Flock => ({ hens: [her(0, -122.5, 117.5, 2.95), her(1, -130.5, 123, 3.05), her(2, -139, 126.5, 2.9)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, jam: 0, flies: [], near: 0, falls: 0, rang: -99, n: 1 })
+export const begins = (): Flock => ({ hens: [her(0, -122.5, 117.5, 2.95), her(1, -130.5, 123, 3.05), her(2, -139, 126.5, 2.9)], trail: [], from: 0, long: 0, alarm: 0, ended: null, grain: [], shed: 0, jam: 0, flies: [], tick: 0, sight: null, near: 0, falls: 0, rang: -99, n: 1 })
 
 /** Along the perch, from the straw to the sill of the window and out onto the little roof: whoever has come that far with three beaks behind him is not to fall between them. */
 export const perch: Rail = { id: 'hens.perch', kind: 'slide', points: [add(PERCH[0], [0, 0.05, 0]), add(PERCH[1], [0, 0.05, 0]), [EAST + 4, lidAt(EAST + 4) + 0.5, WINDOW.z]], reach: 2.6, wide: 0.3, floor: 'wood' }
@@ -338,7 +342,8 @@ export const flock: Actor<Flock> = {
       while (me.trail.length > KEPT * 3) { me.trail.splice(0, 3); me.from += GAP }
       me.long = me.from + (me.trail.length / 3 - 1) * GAP
     }
-    while (me.flies.length && s.tick - me.flies[0]!.tick > 420) me.flies.shift()
+    me.tick = s.tick
+    if (s.tick % 30 === 0) me.flies = me.flies.filter((f) => s.tick - f.tick < (f.kind === 'feather' ? STAYS * 60 : 420))
     if (me.alarm && !me.ended) { runs(s, r); after(me, s, w, r); if (!me.ended) leads(s, r, FLIGHT, 7, 1.9) } else {
       idle(me, s, w, him)
       // Whoever has come in through the hole goes to where the grain is; and up to the ridge only once he is on the first plank.
@@ -367,16 +372,17 @@ export const flock: Actor<Flock> = {
     if (me.alarm && !me.ended && me.grain.length && s.tick > me.shed) { me.shed = s.tick + 95; me.grain.pop(); const h = first(me); h.v *= 0.72; h.now.up = -4; h.now.nod = 0.9 }
     if (!me.alarm && me.grain.length && within(r.at[0], r.at[2]) < -12) me.grain = []
   },
-  draw(me, sink, s) {
-    const now = s.tick * DT
-    for (const [i, h] of me.hens.entries()) hen(sink, DRESSES[i]!, poseOf(h, i), i, now)
-    const r = s.ride
+  draw(me, sink, s, shot) {
+    const now = s.tick * DT, faces = me.hens.map((h, i) => hen(sink, DRESSES[i]!, poseOf(h, i), i, now).o), r = s.ride
+    me.sight = { lens: shot.at, faces: [...faces, s.fall ? add(s.fall.him.at, [0, 0.9, 0]) : add(r.at, [0, 3.5, 0])] }
     if (r.kind === 'wheel' && !s.fall) for (const [round, beside] of me.grain) {
       const a = round - turnSeen(r) - Math.PI / 2, f = turned(add(r.at, r.up, highSeen(r) * r.radius), r.yaw, 0, 0), up = add(mul(f.y, Math.cos(r.lean)), f.z, Math.sin(r.lean)), side = add(mul(f.z, Math.cos(r.lean)), f.y, -Math.sin(r.lean)), out = add(mul(f.x, Math.cos(a)), up, Math.sin(a)), way = add(mul(f.x, -Math.sin(a)), up, Math.cos(a))
       grain(sink, { o: add(add(f.o, out, r.radius + 0.04), side, beside), x: way, y: out, z: side }, 6, 3)
     }
-    for (const f of me.flies) flying(sink, f, now - f.tick * DT)
+    const there = before(shot, s)
+    for (const f of me.flies) if (f.kind !== 'feather') flying(sink, f, now - f.tick * DT, there)
   },
+  copies: (me) => sailing(me.flies.filter((f) => f.kind === 'feather').map((f) => ({ ...f, seconds: (me.tick - f.tick) * DT })), me.sight),
   body: (me) => me.hens.filter((h) => h.does !== 'runs' && h.does !== 'starts' && h.level === 0).map((h): Body => ({ shape: 'post', f: turned([h.x, h.y + 3.2, h.z], h.yaw), half: [1.25, 3.2, 1.25], floor: 'cloth', v: [Math.cos(h.yaw) * h.v, 0, -Math.sin(h.yaw) * h.v] })),
 }
 /** Her head stands still in the air while she goes on under it, and then it comes after her: twice for two steps. */
@@ -385,24 +391,18 @@ export function poseOf(h: Hen, i: number): HenPose {
   return { at: [h.x, h.y, h.z], yaw: h.yaw, pitch: h.pitch, step: h.step, stride: d * 0.58 * walks, head: [n.ahead + bob, n.up], turn: n.turn, nod: n.nod, cock: n.cock, open: n.open, wings: n.wings * 0.8 + (n.wings > 0.3 ? 0.12 * Math.sin(h.step * 12) : 0), wide: runs, shut: h.does === 'sits' && n.low > 1 ? 1 : 0, low: n.low, rear: n.rear, tail: n.tail, thinks: h.does === 'looks' && h.v < 0.3 ? 0.9 : 0, size: [1.04, 0.97, 1][i] }
 }
 const GOLDEN: RGB = [0.95, 0.76, 0.48]
-/** Where something light is, so many seconds after it was thrown up: feathers take their time. */
-function flying(sink: Sink, { at, v, kind, seed }: Flock['flies'][number], t: number): void {
+/** Dust and straw, so many seconds after they were thrown up. What a feather does is feather.ts. */
+function flying(sink: Sink, { at, v, kind, seed }: Flock['flies'][number], t: number, there: (p: V3) => number): void {
   if (kind === 'dust') {
     const life = 2.6 + 1.6 * dice(seed)
     if (t > life) return
     const k = 1 - Math.exp(-t * 2.2), u = t / life
     return soft({ at: [at[0] + v[0] * k * 0.6 + 0.4 * t, at[1] + v[1] * k * 0.5 + 0.25 * t, at[2] + v[2] * k * 0.6], size: 0.5 + 1.9 * Math.sqrt(u), tint: GOLDEN, thick: 0.3 * Math.min(1, t * 9) * (1 - u) ** 1.4, odd: dice(seed * 3) })
   }
-  if (kind === 'straw') {
-    const y = at[1] + v[1] * t - 5.5 * t * t, floor = Math.max(GROUND + strawAt(at[0], at[2]), at[1] - 1.4)
-    if (t > 2.4 || (y < floor && t > 0.3)) return
-    const o: V3 = [at[0] + v[0] * t, Math.max(y, floor), at[2] + v[2] * t], a = seed * 2.1 + t * 5, go: V3 = [Math.cos(a), 0.5 * Math.sin(a * 0.7), Math.sin(a)], long = 0.7 + 1.1 * dice(seed)
-    return stalk(sink, add(o, go, -long), o, add(add(o, go, long), [0, 0.15, 0]), 0.06, mix3([0.72, 0.54, 0.25], [0.8, 0.68, 0.42], dice(seed + 4)))
-  }
-  const life = 5 + 2 * dice(seed), k = 1 - Math.exp(-t * 2.6), sway = 0.9 * Math.sin(t * 2.1 + seed), y = at[1] + v[1] * k * 0.55 - 0.85 * Math.max(0, t - 0.3)
-  if (t > life || y < GROUND - 0.2) return
-  const f: Frame = turned([at[0] + v[0] * k * 0.7 + sway * 0.8, y + 0.18 * Math.abs(sway), at[2] + v[2] * k * 0.7 + 0.5 * Math.cos(t * 1.7 + seed)], seed + t * 0.7, 0.75 * Math.cos(t * 2.1 + seed), 0.35 * Math.sin(t * 1.3 + seed)), c = COATS[seed % 3]!
-  feather(sink, f, 1.3 + 0.9 * dice(seed * 3), 0.62, c[0], c[1], 0.16, seed % 7, 6)
+  const y = at[1] + v[1] * t - 5.5 * t * t, floor = Math.max(GROUND + strawAt(at[0], at[2]), at[1] - 1.4)
+  if (t > 2.4 || (y < floor && t > 0.3)) return
+  const o: V3 = [at[0] + v[0] * t, Math.max(y, floor), at[2] + v[2] * t], a = seed * 2.1 + t * 5, go: V3 = [Math.cos(a), 0.5 * Math.sin(a * 0.7), Math.sin(a)], k = there(o), long = (0.7 + 1.1 * dice(seed)) * k
+  if (k > 0.05) stalk(sink, add(o, go, -long), o, add(add(o, go, long), [0, 0.15, 0]), 0.06 * k, mix3([0.72, 0.54, 0.25], [0.8, 0.68, 0.42], dice(seed + 4)))
 }
 void hills
 void sub

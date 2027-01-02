@@ -5,7 +5,7 @@ import { groundAt } from '../ride/ground'
 import { DRIVE, DT, jumpWeighs } from '../ride/tuning'
 import { skinAt } from '../ride/water'
 import { gravity } from '../ride/wheel'
-import type { State, V3, World } from '../types'
+import type { State, V3, Wheel, World } from '../types'
 
 /**
  * Where he will come down: his own shadow. As he takes off it runs out from under him to that point and waits for him there, smaller and darker the nearer he is. Round it the lamp somebody holds for him lights the ground, so one sees it on dark tarmac and at night
@@ -57,13 +57,31 @@ function ends(s: State, w: World, near: readonly Near[]): { at: V3; n: V3; left:
   return null
 }
 
+/** On the alp it does not wait until he is in the air: as his cheese rolls over the end of a board there is nothing below its middle any more, and in a picture of that it stood over a step of air without a shadow (the ramp of the yard: two
+ * art directors, 2027-01-01). So far back the board may end, in radii; and over so many metres of nothing all of it is there. */
+const ENDS = { back: 0.7, looks: 7, deep: 1.2 } as const
+/** How much of it there is because of that, 0 to 1; from his jumps it stays away, for they have their own time. */
+export function offTheEnd({ solid }: Pick<World, 'solid'>, r: Pick<Wheel, 'at' | 'yaw' | 'v' | 'air' | 'leapt' | 'radius'>, level: number | null): number {
+  const [x, y, z] = r.at, deep = level === null ? 0 : clamp((y - level - DOWN) / ENDS.deep)
+  if (!deep || r.leapt) return 0
+  if (r.air) return deep
+  const way = Math.sign(r.v) || 1
+  for (let i = 1; i <= ENDS.looks; i++) {
+    const back = (i / ENDS.looks) * ENDS.back * r.radius * way
+    if ((solid.under(x - Math.cos(r.yaw) * back, y + 0.5, z + Math.sin(r.yaw) * back)?.y ?? -Infinity) > y - 0.3) return deep * (i / ENDS.looks)
+  }
+  return 0
+}
+
 /** Also on a wave, on somebody who moves, on a bridge, on the far side of a gap; null while he is down, or over nothing at all. */
 export function landing(s: State, w: World): Below | null {
   const r = s.ride, f = s.fall, air = timeAloft(s)
-  if (air <= FROM || s.hang || s.rail) return null
+  const rolls = !!w.map.level && r.kind === 'wheel' && !f && !s.foot && !r.wet
+  if ((air <= FROM && !rolls) || s.hang || s.rail) return null
   const near = bodiesNear(w, s), [x, y, z] = s.foot?.o ?? f?.him.at ?? r.at, floor = groundAt(w, near, x, y, z), water = skinAt(w, s, x, z)
   const sea = water !== null && water < y && (!floor || water > floor.y), level = sea ? water : floor?.y ?? null
-  const form = r.kind === 'car' && !f ? 'car' : f || s.foot ? 'alone' : 'rides', yaw = r.yaw, much = clamp((air - FROM) / COMES)
+  const form = r.kind === 'car' && !f ? 'car' : f || s.foot ? 'alone' : 'rides', yaw = r.yaw, much = Math.max(clamp((air - FROM) / COMES), rolls ? offTheEnd(w, r, level) : 0)
+  if (!much) return null
   const end = ends(s, w, near), ahead = end ? smooth((air - FROM) / RUNS) * clamp((SOON - end.left) / 0.5) : 0
   if (end && ahead > 0) {
     // On its way there it lies on whatever is between; over a gap it is on the far side at once.

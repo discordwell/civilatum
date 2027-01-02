@@ -4,7 +4,7 @@ import { tallAt } from '../../alp/flora/grows'
 import { HALT } from '../../isle/halt'
 import { justThere } from '../../isle/lift'
 import { bodyOf } from '../../ride/body'
-import { composes, himOf } from '../../ride/compose'
+import { composes, himOf, holdsAll, portrait } from '../../ride/compose'
 import { fit } from '../../ride/lent'
 import { skyline } from '../../ride/level'
 import { sightOf, type Sight } from '../../ride/sight'
@@ -53,7 +53,8 @@ const VIEWS: Readonly<Record<Exclude<Kind, 'stands'>, readonly Stand[]>> = {
     { ahead: 2.5, aside: 9.5, up: 1.7, wide: 1.1, left: 0.24, low: 0.66, long: 220, along: 0.78, takes: 0, soft: 0.4 },
     { ahead: 2.5, aside: 12.5, up: 4.4, wide: 1.02, left: 0.24, low: 0.68, long: 225, along: 0.72, takes: 0, soft: 0.4 },
   ],
-  face: [{ ahead: 2.9, aside: 2.1, up: 2.75, wide: 0.72, left: -0.1, long: 165, along: 1, takes: 0, soft: 2.2 }],
+  // So far off that whoever sits on him is in it too; `up` is over the ground he is on and not over that before him: uphill one had looked down on his helmet, and its badge was what one saw (two art directors, 2027-01-02).
+  face: [{ ahead: 3.5, aside: 2.6, up: 2.6, wide: 0.72, left: -0.1, long: 165, along: 1, takes: 0, soft: 2.2 }],
   above: [
     { ahead: -7.4, aside: 3, up: 9.6, wide: 0.86, left: 0.18, low: 0.66, long: 225, along: 0.95, takes: 0, soft: 0.4 },
     { ahead: -6.6, aside: 3.6, up: 8, wide: 0.9, left: 0.18, low: 0.66, long: 220, along: 0.95, takes: 0, soft: 0.4 },
@@ -122,11 +123,15 @@ const standOf = (k: Shot): Stand => (k.kind === 'stands' ? { ahead: 0, aside: 0,
 function place(k: Shot, u: number): V3 {
   if (k.kind === 'stands') return STANDS[k.side]!.at
   const v = standOf(k), at = u * v.along + v.ahead, half = k.side % 2 ? 1 : -1, f = goes(k.way, at), o = on(k.way, at)
-  return [o[0] - f[2] * v.aside * half, o[1] + v.up, o[2] + f[0] * v.aside * half]
+  return [o[0] - f[2] * v.aside * half, (k.kind === 'face' ? on(k.way, u)[1] : o[1]) + v.up, o[2] + f[0] * v.aside * half]
 }
 
 /** And where it is now. */
-const where = (k: Shot, s: State): V3 => (k.kind === 'stands' && (STANDS[k.side]!.rail || STANDS[k.side]!.goes) ? add(s.ride.at, STANDS[k.side]!.at) : place(k, k.u))
+function where(k: Shot, s: State): V3 {
+  if (k.kind === 'stands') return STANDS[k.side]!.rail || STANDS[k.side]!.goes ? add(s.ride.at, STANDS[k.side]!.at) : place(k, k.u)
+  // In a coat of snow he is higher up, and the lens with him: from the ground one had seen the snow and not him.
+  return add(place(k, k.u), [0, 1.6 * Math.max(0, (s.ride as Wheel).radius - 1), 0])
+}
 
 /** Whether one sees him from there: his face, his heart and both sides of his head, over every blade and past everything that stands. */
 function sees(w: World, see: Sight, o: V3, him: V3): boolean {
@@ -244,9 +249,11 @@ export function eye(r: Rules, s: State, own: Eye, shape: number): Eye | null {
   const k = r.shot
   if (!k || !watched(s)) return null
   const v = standOf(k), at = where(k, s), wide = fit(v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, take: k.tick, soft: v.soft }
-  // His face is all of it: between his eyes and the crown of his helmet, and the rest of him is out of it.
-  if (k.kind === 'face') { const d = sub(add(him.eyes, [0, -0.25, 0]), at), l = Math.hypot(d[0], d[2]), a = Math.atan2(d[2], d[0]) + Math.atan(v.left * Math.tan(wide / 2) * shape); return { ...base, aim: [at[0] + Math.cos(a) * l, at[1] + d[1], at[2] + Math.sin(a) * l] } }
-  const { yaw, tilt } = composes(at, him, wide, shape, v.left), m = mix3(him.eyes, him.sole, 0.5)
-  const looks = v.low === undefined ? tilt : Math.atan2(m[1] - at[1], flat(m, at)) + Math.atan((v.low - 0.5) * 2 * Math.tan(wide / 2))
-  return { ...base, aim: [at[0] + Math.cos(yaw) * 10, at[1] + Math.tan(looks) * 10, at[2] + Math.sin(yaw) * 10] }
+  const looks = ({ yaw, tilt, wide }: { yaw: number; tilt: number; wide: number }): Eye => ({ ...base, wide, aim: [at[0] + Math.cos(yaw) * 10, at[1] + Math.tan(tilt) * 10, at[2] + Math.sin(yaw) * 10] })
+  // His face is most of it, with both his hands, what he stands on and all of whoever sits on him. The rest of him is out of it.
+  if (k.kind === 'face') return { ...looks(portrait(at, him, shape, v.left, STANDS_ON)), part: true }
+  // Falling he is not where his cheese would have him.
+  return looks(s.fall ? { wide, ...composes(at, him, wide, shape, v.left) } : holdsAll(at, him, wide, shape, v.left, v.low))
 }
+/** A portrait begins so high over the ground: a third of his cheese is in it. */
+const STANDS_ON = 1.25

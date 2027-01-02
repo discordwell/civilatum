@@ -154,22 +154,6 @@ function* inside(site: Site): Generator<void, void, void> {
   site.put(NEST, CHICKS[0], CHICKS[2], { y: CHICKS[1], abs: true, yaw: 0.7, size: 0.95 })
 }
 
-/** A feather that has been lost: a quill, and a vane that is split once or twice. It lies along x. */
-export function feather(s: Sink, f: Frame, long: number, wide: number, c: RGB, tip: RGB, curl: number, seed: number, fine = 7): void {
-  const mid = (u: number): V3 => [long * (u - 0.35), curl * (4 * u * u - 2.4 * u), 0.08 * long * u * u]
-  for (const k of [1, -1]) {
-    const rows = Array.from({ length: fine + 1 }, (_, i) => {
-      const u = 0.16 + (0.84 * i) / fine, w = wide * (k > 0 ? 0.42 : 0.58) * Math.sin(Math.min(1, u * 1.35 - 0.1) * Math.PI * 0.86) ** 0.7, split = dice(seed + i * 3 + k) > 0.8 ? 0.45 : 1, m = mid(u)
-      return [m, add(m, [w * 0.35, 0.1 * w, w * 0.5 * k]), add(m, [w * 0.72 * split, 0.04 * w - 0.02, w * k * split])]
-    }).map((r) => r.map((p) => place(f, p)))
-    skin(s, k > 0 ? rows.map((r) => [...r].reverse()) : rows, (i) => mix3(c, tip, rise(0.35, 0.9, i / fine)), ALP.feather, false)
-  }
-  const quill = [0, 0.35, 0.7, 1].map((u) => { const m = mid(u), r = 0.045 * long * 0.3 * (1 - 0.8 * u); return [0, 1, 2].map((k): V3 => place(f, [m[0], m[1] + 0.02 + Math.cos(k * 2.09) * r, m[2] + Math.sin(k * 2.09) * r])) })
-  skin(s, quill, [0.74, 0.68, 0.56], ALP.horn)
-}
-export const COATS: readonly (readonly [RGB, RGB])[] = [[[0.8, 0.77, 0.7], [0.78, 0.74, 0.66]], [[0.46, 0.24, 0.11], [0.26, 0.12, 0.06]], [[0.7, 0.67, 0.6], [0.13, 0.12, 0.12]], [[0.05, 0.13, 0.1], [0.04, 0.17, 0.14]]]
-const LOST: readonly Prop[] = [0, 1, 2, 0, 1].map((k, i) => ({ id: `hens.feather${i}`, plain: 30, seen: 110, draw: (s) => feather(s, turned([0, 0.05, 0], 0, 0.16 * (i - 2)), 2.1 + 0.5 * i * 0.6, 0.95, COATS[k]![0], COATS[k]![1], 0.07 + 0.05 * i, i * 9, 10), far: (s) => feather(s, turned([0, 0.05, 0], 0), 2.4, 0.9, COATS[k]![0], COATS[k]![1], 0.12, i, 3) }))
-
 export function* straw(site: Site, strewn: (i: number) => readonly [x: number, z: number] | null): Generator<void, void, void> {
   yield* heap(site, HEAP, 120, 3)
   yield* heap(site, STREWN, 64, 8)
@@ -180,7 +164,4 @@ export function* straw(site: Site, strewn: (i: number) => readonly [x: number, z
   yield
   // What has been carried all over the yard, by feet and by the wind.
   for (let i = 0; i < 150; i++) { const p = strewn(i); if (p) site.put(FLAT[i % 3]!, p[0], p[1], { yaw: i * 1.9, size: 0.7 + 0.4 * dice(i), y: strawAt(p[0], p[1]) - 0.04 }) }
-  yield
-  for (let i = 0; i < 44; i++) { const p = strewn(i + 500); if (p) site.put(LOST[i % 5]!, p[0], p[1], { yaw: i * 2.3, size: 0.75 + 0.5 * dice(i + 3), y: strawAt(p[0], p[1]) + 0.05 }) }
-  for (let i = 0; i < 12; i++) site.put(LOST[i % 5]!, HOUSE.x + (dice(i + 5) * 2 - 1) * 14, HOUSE.z + (dice(i + 15) * 2 - 0.8) * 8, { yaw: i * 2.3, y: HOUSE.floor + 0.14, abs: true, size: 0.9 })
 }

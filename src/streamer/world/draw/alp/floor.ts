@@ -61,11 +61,18 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     rough_tile=T_ROCK; rough_at=t; large_=1.3; deep_=.7; shadowy=1.-k_; seen_=34.;
   }else if(gravel_){
     // Pebbles the brook has brought: grey, white, rust, green. What lies in the water's reach is dark and shines.
-    vec4 t=alps(T_PEBBLES,q,qx,qy,1.);
-    vec3 who=whoIs(vec2(floor(t.b*97.+.5),floor(q.x/3.)+5.*floor(q.y/3.)));
+    // On a bank it comes from the side: laid on from above each was drawn out down the slope, and all of them were scales (an art director, 2027-01-01).
+    vec2 w=q, wx=qx, wy=qy;
+    if(N0.y<.84+.12*(small_.r-.5)){
+      bool along=abs(N0.x)>abs(N0.z);
+      w=along?vec2(q.y,-p.y*1.25):vec2(q.x+31.7,-p.y*1.25); wx=along?vec2(qx.y,-px.y*1.25):vec2(qx.x,-px.y*1.25); wy=along?vec2(qy.y,-py.y*1.25):vec2(qy.x,-py.y*1.25);
+    }
+    vec4 t=alps(T_PEBBLES,w,wx,wy,1.);
+    vec3 who=whoIs(vec2(floor(t.b*97.+.5),floor(w.x/3.)+5.*floor(w.y/3.)));
     vec3 kind_=who.x<.45?vec3(.56,.56,.55):who.x<.7?vec3(.7,.66,.6):who.x<.86?vec3(.5,.41,.34):who.x<.95?vec3(.8,.79,.76):vec3(.4,.45,.42);
     float sand_=smoothstep(.55,.8,small_.g*.5+mid.r*.5);
-    n=tilted(n,leans(t,T_PEBBLES)*(1.-.75*sand_)+leans(f,T_GRIT)*.5*near_,qx,qy,px,py);
+    n=tilted(n,leans(t,T_PEBBLES)*(1.-.75*sand_)*mix(.6,1.,near_),wx,wy,px,py);
+    n=tilted(n,leans(f,T_GRIT)*.5*near_,qx,qy,px,py);
     float in_=smoothstep(.12,.5,t.a);
     kind_*=(.75+.5*who.y)*(1.+.8*fine);
     // What lies between them is sand and grit, and only the deepest of it is dark.
@@ -120,7 +127,8 @@ ${FLAGS ? `  }else if(id==5.){
     float level_=smoothstep(.95,.992,N0.y);
     float low_=clamp(.5*hollow_+.5*(big.r-.5)+.42*(mid.g-.5)+.3*(mid.b-.5)-.3*(min(t.b,.7)-.4)+.05*furrow-.17+(id==4.?.6:0.)-.3*(1.-level_),-.6,1.);
     float damp_=smoothstep(.04,.34,low_);
-    water_=smoothstep(.34,.56,low_+.05*(small_.g-.5))*(1.-step(.8,t.b))*level_;
+    // (It runs out over a hand's breadth: with less it was a blue scrap that ended along a crack.)
+    water_=smoothstep(.27,.64,low_+.05*(small_.g-.5))*(1.-step(.8,t.b))*level_;
     // The crust, and the same again a finger nearer to the sun: what stands between the two is its edge, in the light or in the shade.
     vec3 sunward_=blots((q+normalize(sunq+1e-4)*max(.05,2.*length(qx)))/2.7);
     float same_=.3*(mid.b-.5)+.6*(mid.r-.5)+.3*(big.b-.5)-.34*(min(t.b,.8)-.42)+.1*side-.2*ridge+.1*furrow;

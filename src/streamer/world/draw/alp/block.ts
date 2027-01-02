@@ -1,13 +1,14 @@
 // The numbers of the alp's own air, for every shader of the style `alp`: its sky as a table of fifteen colours, the light on its peaks and on the sea of clouds, and where that has drifted to.
 import { standsOn, widthOf } from '../../hero/rolls'
-import type { RGB, State, V3 } from '../../types'
+import type { Lamp, RGB, State, V3 } from '../../types'
 import { edge } from '../../alp/height'
-import { airAt, SUNS, sunsAt, type AlpAir } from '../../alp/hours'
+import { airAt, nightAt, SUNS, sunsAt, type AlpAir } from '../../alp/hours'
 import { EDGE, fair, gone, nearSun, passing, planeOf } from '../../alp/passes'
 import { eagleAt } from '../../alp/places/rocks/eagle'
 import { floats, type GL } from '../gpu'
 import { clamp } from '../../land/noise'
-import type { Wick } from '../cones'
+import type { Skinned } from '../skin'
+import { LAMP_BLOCK, LAMP_FLOATS, LAMPS, lampsInto } from './lamps'
 import { skyAt } from './scatter'
 
 /** Where the block is bound: `Air` is 0, `Cuts` 1 (gpu.ts). */
@@ -38,12 +39,13 @@ layout(std140) uniform Alp {
   vec4 alpHeap;      // the sun on the clouds that stand over the peaks; how much of the glow round the sun turns to rose
   vec4 alpWander;    // the shades of all the other clouds, far off: how far they have gone, in kilometres, x and z; how much of them there is; how near the cloud is to the sun, 1: before it
   vec4 alpBack;      // how much there is of the light that comes back from everything (bounce/), 0 to 1: until then it is guessed; and how strong it is (bounce/index.ts, STRONG)
-  vec4 alpCandles[3]; // wicks, nearest first, and their strength
   vec4 alpStands[2]; // the two spots on which his cheese stands: where, x and z; how long each is along his way; how near it is to the ground, 1: it touches (hero/rolls.ts)
   vec4 alpEagle;     // where the shadow of the eagle is, x and z; which way it flies, as long as its wings are open; 0: nowhere (alp/places/rocks/eagle.ts)
+  ${LAMP_BLOCK}
 };
-#define moonlight alpSize.w
-const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
+/** How much of a night it is by the moon: 0 until the red has gone (nightAt in alp/hours.ts). Whatever a program does for the night hangs on it. */
+#define moonlight alpNight.x
+${LAMPS}const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
 /** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */
 float alpEdge(vec2 p, out float along){
   float a=atan(p.y,p.x)*${(48 / (2 * Math.PI)).toFixed(5)}+48.;
@@ -105,7 +107,9 @@ vec3 alpFoot(vec3 d){
 }
 `
 const RIMS = 48, NOWHERE = [0, 0, 1, 0, 0, 0, 1, 0] as const
-export const FLOATS = (HEIGHTS * 3 + 21 + RIMS / 4) * 4
+/** Where the lamps begin: behind everything else. */
+const LIT = (HEIGHTS * 3 + 18 + RIMS / 4) * 4
+export const FLOATS = LIT + LAMP_FLOATS
 
 /** So much brighter than one scattering makes it, from the horizon up: between the gold and the blue it has to be pale, or the two of them make a brown. */
 const LIFT = [1, 1.25, 1.8, 2.4, 2.6] as const
@@ -142,23 +146,20 @@ export function alpAir(gl: GL) {
   return {
     /** The light that comes back: how much of it there is, and how strong it is (bounce/index.ts). */
     back(much: number, strong: V3): void { d.set([much, ...strong], (o + 14 + RIMS / 4) * 4) },
-    /** Where his cheese stands, and how wide; the wicks beside him; and where the shadow of the eagle is. */
-    stands(s: State, lights: readonly Wick[]): void {
-      const first = (o + 15 + RIMS / 4) * 4
-      d.fill(0, first, first + 12)
-      for (let i = 0; i < lights.length; i++) d.set(lights[i]!, first + i * 4)
-      const r = s.ride, on = r.kind === 'wheel' && !r.air && !s.fall
-      d.set(on ? standsOn(s, r).flatMap(({ at: [x, , z], long, much }) => [x, z, long, much]) : NOWHERE, first + 12)
+    /** Where his cheese stands, and how wide; and where the shadow of the eagle is. */
+    stands(s: State): void {
+      const first = (o + 15 + RIMS / 4) * 4, r = s.ride, on = r.kind === 'wheel' && !r.air && !s.fall
+      d.set(on ? standsOn(s, r).flatMap(({ at: [x, , z], long, much }) => [x, z, long, much]) : NOWHERE, first)
       d[(o + 8 + RIMS / 4) * 4 + 2] = on ? widthOf(r) : 1
-      d.set(eagleAt(s) ?? [0, 0, 0, 0], first + 20)
+      d.set(eagleAt(s) ?? [0, 0, 0, 0], first + 8)
     },
+    /** The flames that are near him, and who stands before them (lamps.ts). */
+    lamps(at: number, lamps: readonly Lamp[], skins: readonly Skinned[], others: readonly (readonly [V3, number])[]): void { lampsInto(d, LIT, lamps, skins, others, nightAt(at)); },
     /** `at`: the hour. `seconds`: how long the clouds have drifted. `eye`: where from. `seen`: 1 if the sea has been drawn for the eye that looks now; `size`: one over the width and the height of its picture. */
     set(at: number, seconds: number, eye: V3, seen: number, size: readonly [number, number] = [0, 0]): void {
       const put = (i: number, v: RGB | readonly number[], last: number): void => { d.set(v, i * 4); d[i * 4 + 3] = last }
       if (at !== was) {
         const a = airAt(at)
-        const u = clamp((at - 0.7) / 0.117)
-        d[(o + 8 + RIMS / 4) * 4 + 3] = u * u * (3 - 2 * u)
         table(a).forEach((c, i) => put(i, c, 0))
         put(o, a.flare, a.glare)
         put(o + 1, a.peak, a.dusk)

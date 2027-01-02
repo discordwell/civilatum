@@ -3,6 +3,7 @@
 import { AIR, RAYS } from './light'
 import { DARKENS, TOUCHES } from './alp/contact'
 import { ALP_FILM } from './alp/film'
+import { HALOS } from './alp/lamps'
 import { SHAFT, SHAFT_SEEN } from './alp/shaft'
 import { HEAVEN, LIGHT } from './shade'
 import { FLITTED, NOWHERE, WENT } from './went'
@@ -174,22 +175,28 @@ void main(){
     float far=metres(q), k=softly(far);
     k=smoothstep(.4,2.,k)*max(k,.01);
     // Light that is far above white would make balls of single dots.
-    vec3 c=min(unpacked(texture(layer,q).rgb),vec3(6.));
+    vec3 c=unpacked(texture(layer,q).rgb);
 #ifdef TOUCH
-    c=darkened(c,texture(corners,q).r);
+    // But the sun is no dot: cut down to six it was a flat disc, and had no glow.
+    c=darkened(min(c,vec3(far>8e3?40.:6.)),texture(corners,q).r);
+#else
+    c=min(c,vec3(6.));
 #endif
     sum+=vec4(c*k,k);
   }
   color=sum*.25;
 }`
 
-/** Spreads it over a disc. */
+/** Spreads it over a disc. With TURNS the disc lies another way round in every picture (`turn`), for whoever lays pictures over each other: fourteen points that always lay the same way had made a ring of fourteen dots of every small dark flower before a cloud (an art director, 2027-01-01). */
 export const BLUR = `
 in vec2 uv;
 out vec4 color;
 uniform sampler2D layer;
 uniform vec2 size;
 uniform float most;
+#ifdef TURNS
+uniform vec2 turn;
+#endif
 const vec2 DISC[14]=vec2[14](vec2(.27,.05),vec2(-.18,.26),vec2(-.1,-.3),vec2(.42,.46),vec2(-.5,.36),vec2(-.55,-.35),vec2(.3,-.6),vec2(.72,-.12),vec2(.06,.78),vec2(-.84,.02),vec2(-.24,-.86),vec2(.78,-.6),vec2(.86,.46),vec2(-.5,.86));
 void main(){
   vec4 me=texture(layer,uv);
@@ -197,6 +204,9 @@ void main(){
   vec4 sum=me;
   for(int i=0;i<14;i++){
     vec2 o=DISC[i]*max(r,most*.16);
+#ifdef TURNS
+    o=vec2(turn.x*o.x-turn.y*o.y,turn.y*o.x+turn.x*o.y);
+#endif
     vec4 q=texture(layer,uv+o/size);
     // It reaches as far as it is soft itself: what is sharp does not run over its edge.
     float k=smoothstep(length(o)-1.,length(o)+1.,q.a*.5+.5);
@@ -286,6 +296,7 @@ uniform float touches;   // 1: the shade of corners is the alp's own (alp/contac
 #ifndef PRINTS
 ${SHAFT}
 ${SHAFT_SEEN}
+${HALOS}
 #endif
 #endif
 /** The lowest quality has one sample a pixel: its steps are blurred along the edge they are on (after FXAA). */
@@ -438,6 +449,7 @@ void main(){
   }
 #if AS_ALP
   if(gap.z>0.) c+=shaft_(way,far,fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715)))+again.x));
+  if(alpNight.w>0.&&alpLamps[0].w>0.){ float l=length(way); c+=halos_(way/l,far*l); }
 #endif
   if(has.y>.5){
     vec4 s=texture(soft,uv);

@@ -193,18 +193,19 @@ function wheel(site: Site): void {
 
 /** A nettle, as high as a man's hip: four edges to its stem, leaves in crossed pairs, each with teeth, and small green tassels. */
 const nettle = (seed: number): Prop => {
-  const draw = (s: Sink, full: boolean): void => {
-    const high = 12, bend = 1.4 * (dice(seed) - 0.5), at = (u: number): V3 => [bend * u * u, high * u, 0.7 * (dice(seed + 1) - 0.5) * u * u]
+  const draw = (s: Sink, near: 0 | 1 | 2): void => {
+    const full = near === 0, high = 12, bend = 1.4 * (dice(seed) - 0.5), at = (u: number): V3 => [bend * u * u, high * u, 0.7 * (dice(seed + 1) - 0.5) * u * u]
     skin(s, (full ? [0, 0.3, 0.6, 1] : [0, 1]).map((u) => { const p = at(u), r = 0.17 * (1 - 0.7 * u); return (full ? [0, 1, 2, 3] : [0, 1, 2]).map((k): V3 => [p[0] + Math.cos((k * Math.PI * 2) / (full ? 4 : 3)) * r, p[1], p[2] + Math.sin((k * Math.PI * 2) / (full ? 4 : 3)) * r]) }).map((r) => r.reverse()), [0.3, 0.38, 0.16], ALP.stalk)
-    const pairs = full ? 9 : 6
+    const pairs = [9, 8, 6][near]!
     for (let i = 0; i < pairs; i++) for (const k of [0, 1]) {
-      const u = 0.2 + (0.78 * i) / (pairs - 1), a = i * 1.571 + k * Math.PI + 0.3 * (dice(seed + i) - 0.5), long = (3.3 - 2.3 * u ** 2) * (0.85 + 0.3 * dice(seed + i * 3 + k)), wide = long * 0.3, o = at(u), g: V3 = [Math.cos(a), 0, Math.sin(a)], w: V3 = [-g[2], 0, g[0]], n = full ? 6 : 2
+      const u = 0.2 + (0.78 * i) / (pairs - 1), a = i * 1.571 + k * Math.PI + 0.3 * (dice(seed + i) - 0.5), long = (3.3 - 2.3 * u ** 2) * (0.85 + 0.3 * dice(seed + i * 3 + k)), wide = long * 0.3, o = at(u), g: V3 = [Math.cos(a), 0, Math.sin(a)], w: V3 = [-g[2], 0, g[0]], n = [12, 5, 3][near]!
       const mid = (t: number): V3 => add(add(o, g, long * t), [0, 0.42 * long * t - 0.95 * long * t * t, 0]), c = each(mix3([0.17, 0.33, 0.1], [0.3, 0.46, 0.14], u), seed + i * 5 + k, 0.2)
-      for (const q of [1, -1]) skin(s, Array.from({ length: n + 1 }, (_, j) => { const t = j / n, e = wide * Math.sin(Math.min(1, t * 0.86 + 0.12) * Math.PI) ** 0.8 * (full && j % 2 ? 1.14 : 0.9) * (j === n ? 0.02 : 1), m = mid(t); return q > 0 ? [add(add(m, w, e), [0, 0.18 * e, 0]), m] : [m, add(add(m, w, -e), [0, 0.18 * e, 0])] }), c, ALP.leaf, false)
+      for (const q of [1, -1]) skin(s, Array.from({ length: n + 1 }, (_, j) => { const t = near ? (j / n) ** 1.1 : j / n, e = wide * 1.05 * Math.sin(Math.min(1, t ** 0.82 * 0.94 + 0.06) * Math.PI) ** 0.85 * (full && j % 2 ? 1.07 : 0.95) * (j === n ? 0.02 : 1), m = mid(t); return q > 0 ? [add(add(m, w, e), [0, 0.18 * e, 0]), m] : [m, add(add(m, w, -e), [0, 0.18 * e, 0])] }), c, ALP.leaf, false)
       if (full && u > 0.45 && dice(seed + i * 9 + k) > 0.35) for (const q of [-0.3, 0.3]) cord(s, [o, add(add(o, g, 0.5), w, q), add(add(add(o, g, 0.75), w, q * 1.8), [0, -0.9, 0])], (v) => 0.03 + 0.06 * v, [0.42, 0.5, 0.24], ALP.leaf, 3)
     }
   }
-  return { id: `hens.nettle${seed}`, plain: 38, seen: 300, draw: (s) => draw(s, true), far: (s) => draw(s, false) }
+  // (Of two pieces each its leaves had been a wall of flat triangles behind the hens: a stranger, 2027-01-02.)
+  return { id: `hens.nettle${seed}`, plain: 18, seen: 300, between: { upto: 75, draw: (s) => draw(s, 1) }, draw: (s) => draw(s, 0), far: (s) => draw(s, 2) }
 }
 function nettles(site: Site): void {
   const kinds = [1, 2, 3].map(nettle)

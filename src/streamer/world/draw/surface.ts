@@ -39,7 +39,7 @@ layout(location=2) in vec4 tint;
 layout(location=4) in uint which;
 uniform highp sampler2D frames;
 #if !OF
-uniform vec2 goes[${GOING}]; // those that are out of his way (way.ts): the number of the copy and one more, and how much of it is gone, 0 to 1; below 0, how much thinner it is
+uniform vec2 goes[${GOING}]; // those that are out of his way (way.ts): the number of the copy and one more, and how much of it is gone, 0 to 1; below 0, how much thinner it is, and from -1 to -2 how much of that is gone
 #endif
 #endif
 #ifdef LIVE
@@ -151,8 +151,8 @@ void main(){
   O=o;
 #if !OF
   for(int k=0;k<${GOING};k++) if(int(goes[k].x)==i+1) gone_=goes[k].y;
-  // Wire only gets thinner (Prop.thins).
-  if(gone_<0.){ p+=n*.03*gone_; gone_=0.; }
+  // Wire only gets thinner (Prop.thins), and goes only where it stands right before the lens (way.ts, thin).
+  if(gone_<0.){ p-=n*.03*min(-gone_,1.); gone_=max(-gone_-1.,0.); }
 #endif
   p.y+=swell(o.xz)*1.5;
 #ifdef BOTH
@@ -268,7 +268,7 @@ float paned(float cover){
 #endif
 #if AS_ALP
 // The alp's own way through, for each of its programs with what that one needs and no more (alp/kin.ts).
-#if OF<5 && !defined(HERO)
+#if (OF<5 || ANY_OTHER) && !defined(HERO)
 ${MATTER}
 #ifdef LIVE
 ${ALPINE_LIVE}
@@ -276,7 +276,7 @@ ${ALPINE_LIVE}
 ${ALPINE}
 #endif
 #endif
-#if !OF
+#if ANY_OTHER
 ${HIGH}
 #endif
 #if !defined(HERO) && !defined(LIVE) && (!OF || OF==5)
@@ -288,7 +288,7 @@ ${WOODSTUFF}
 #endif
 #ifdef HERO
 ${HIS}
-#elif !OF
+#elif ANY_OTHER
 ${SHAFT}
 ${KITH}
 #elif OF<5
@@ -710,6 +710,9 @@ void main(){
   // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
   lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.7;
   if(K!=FLAT&&K!=GLOW&&!screen_) lit=turnedAway(lit,n,to,r,.8)+(ghost>0.?vec3(0.):edgeOfLight(lies,to,sun,7.));
+#if AS_ALP
+  if(K!=FLAT&&K!=GLOW&&!screen_&&ghost<=0.) lit+=skyOver(e,lies,to,sun);
+#endif
 #endif
 #endif
 #if defined(LIVE) && !defined(HERO) && !AS_OLD

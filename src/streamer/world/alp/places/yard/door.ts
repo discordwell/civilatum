@@ -79,18 +79,7 @@ export const door: Actor<DoorMe> = {
     }
   },
   // As a copy and not as what moves: only so the painter gives its boards their grain. They stand upright, so the copy's x is up.
-  draw(me, sink, s) {
-    const k = rise(0.12, 0.41, s.night ?? 0) * (1 - rise(0.45, 1.18, me.a))
-    if (!k) return
-    const f = frame(me.a)
-    const edge = (x: number, y: number): V3 => add(add(add(f.o, f.x, x), f.z, -0.12), f.y, FLOOR + y)
-    for (let i = 0; i < 12; i++) {
-      const a = i / 12, b = (i + 1) / 12, x = a * WIDE, y = b * WIDE
-      const lit = k * (0.74 + 0.32 * Math.sin(Math.PI * a) + dice(i) * 0.06)
-      sink.quad(edge(x, -0.1), edge(y, -0.1), edge(y, 0.22), edge(x, 0.22), f.z,
-        [1.15 * lit, 0.67 * lit, 0.25 * lit], ALP.glow)
-    }
-  },
+  draw() {},
   copies(me) {
     const { o, x, z } = frame(me.a)
     LIES.set([...o, 0, 1, 0, -x[0], -x[1], -x[2], ...z])
@@ -101,6 +90,11 @@ export const door: Actor<DoorMe> = {
     return [{ shape: 'box', f: { ...f, o: add([f.o[0], FLOOR + 8.4, f.o[2]], f.x, WIDE / 2) }, half: [WIDE / 2, 8.2, 0.3], floor: 'wood', turn: -me.v }]
   },
 }
+/** Where its leaf stands now: its hinge, its free edge, and the way out of the house that it looks. */
+export function leafOf(me: DoorMe | undefined): { hinge: V3; tip: V3; out: V3 } {
+  const f = frame(me?.a ?? AJAR)
+  return { hinge: f.o, tip: add(f.o, f.x, WIDE), out: f.z }
+}
 function midway(): number { return (DOOR.from + DOOR.to) / 2 }
 export const doorOf = (s: State): DoorMe | undefined => s.cast[DOOR_ID] as DoorMe | undefined
 
@@ -108,6 +102,6 @@ export const doorOf = (s: State): DoorMe | undefined => s.cast[DOOR_ID] as DoorM
 export function gapOf(s: State): V3 | undefined {
   const [x, y, z] = s.ride.at
   if (x < ROOM.x0 || x > ROOM.x1 || y > ROOM.crown || z < ROOM.z0 || z > DOOR.out + 14) return
-  const f = frame(doorOf(s)?.a ?? AJAR), tip = add(f.o, f.x, WIDE)
+  const { tip } = leafOf(doorOf(s))
   return [tip[0], tip[2], 1]
 }

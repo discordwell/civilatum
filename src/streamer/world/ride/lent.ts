@@ -161,6 +161,7 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   }
   // Of several places the one from which one sees him.
   let pick: Lent['pick'] = null
+  const several = !!now?.eye.or && !!w.map.level
   if (now?.eye.or && w.map.level) {
     const { or, ...first } = now.eye, all_ = [first, ...or]
     pick = { lens: now.lens, ...picks(w, s, all_.map((e) => e.at), was?.pick?.lens === now.lens && gone >= 0 && gone < 9 ? was.pick : null) }
@@ -168,7 +169,8 @@ export function lent(w: World, s: State, own: Eye, shape: number, calm: boolean,
   }
   const heart = add(where(s), [0, 1, 0], s.fall ? 0 : 1.9), see = sightOf(w, s)
   if (now && now.lens !== 'game' && !s.held && !s.rail && (!shows(now.eye, heart, shape) || (past(see, heart, now.eye.at) < 1 && past(see, heart, own.at) === 1))) {
-    if ((out += Math.min(9, gone)) > LOSES / DT) [lost, now, out] = [now.lens, null, 0]
+    // Of a place that offers several it is the others one asks, and it is not lost for that.
+    if ((out += Math.min(9, gone)) > LOSES / DT) [lost, now, out] = several ? [lost, now, out] : [now.lens, null, 0]
   } else out = 0
   const to = framed(w, now?.eye ?? own, s, shape)
   const fresh = !was || gone < 0 || gone > 90

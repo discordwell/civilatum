@@ -1,10 +1,11 @@
-import { add, box, dice, mix3, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, box, cross, dice, mix3, mul, turned, unit, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { soft } from '../../../fx/memory'
 import { blots, hills, rise } from '../../../land/noise'
 import type { Site } from '../../../types'
+import { cushion } from '../../moss'
 import { ALP } from '../../stuff'
 import { CHIMNEY, COTE, DECK, PITCH, PLANK, ROOF, roofAt, ROUND, SLOPE, TRUNK } from './plan'
-import { between, cap, CUT, DARK, DRY, each, flatOn, FRESH, GREY, hewn, HONEY, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from './timber'
+import { between, cap, CUT, DARK, DRY, each, flatOn, FRESH, GREY, hewn, HONEY, laid, MOSS, moss, once, paler, place, pole, ROCK, SILVER, skin, stone, WARM } from './timber'
 
 // The roof: split larch shingles, three layers of them, and what holds them down. Twelve hundred of them, and no two are alike. On its ridge a hewn trunk, the boards of whoever mends it, the chimney, and at the end over the yard a bell.
 
@@ -43,14 +44,16 @@ function shingle(s: Sink, { u, z, wide, long, seed, c, curl, skew, split }: Shin
     const rows = [0, 0.62, 1].map((v, r): V3[] => {
       const x = (v - 1) * long + slip, base = 0.05 + 0.42 * v
       const top = Array.from({ length: cols + 1 }, (_, j): V3 => {
-        const w = (b + ((a - b) * j) / cols) * wide, across = w / wide
+        const w = (a + ((b - a) * j) / cols) * wide, across = w / wide
         const y = base + thick * (r === 2 ? 0.72 : 1) + curl * (4 * across * across + v * v * 0.8) + 0.045 * hills(across * 5 + seed, v * 2 + seed * 0.3, 41)
         return [x * cs - w * sn + (r === 2 ? 0.16 * (dice(seed + j * 3 + i) - 0.6) : 0), y, w * cs + x * sn]
       })
       const low = base + curl * (r === 2 ? 1.4 : 0.4)
-      return [...top, [x, low - 0.02, a * wide + x * sn], [x, low - 0.02, b * wide + x * sn]]
+      // (Round from its one side over its back to the other, as `skin` wants it. The other way round every shingle looked into the house: the roof was lit from below, black in the sun, until one was so far off that the plain ones came.)
+      return [...top, [x, low - 0.02, b * wide + x * sn], [x, low - 0.02, a * wide + x * sn]]
     }).map((r) => r.map(([x, y, w]): V3 => [x + u, y, w + z]))
-    skin(s, rows, (r, j) => (j < cols && r === 1 ? c : paler(c, 0.8)), ALP.shingle)
+    // (One colour from its head to its foot: of two there was a straight edge across every row of them, like a pane laid over the roof.)
+    skin(s, rows, (_, j) => (j < cols ? c : paler(c, 0.8)), ALP.shingle)
     // Its foot, where the rain has made it dark.
     cap(s, rows[2]!, [1, 0, 0], paler(c, 0.5), ALP.shingle)
   }
@@ -116,7 +119,7 @@ const POLES: readonly (readonly [x: number, from: number, to: number])[] = [
 export function weights(site: Site): void {
   for (const [i, [x, from, to]] of POLES.entries()) {
     const y = roofAt(x) + 1.25, half = (to - from) / 2, thick = 0.62 + 0.16 * dice(i), o: V3 = [x, y, (from + to) / 2], turnedBy = (dice(i + 4) - 0.5) * 0.03
-    once(site, 'pole', o, -Math.PI / 2 + turnedBy, 0, (s) => pole(s, turned(o, -Math.PI / 2 + turnedBy, 0, 0), { half, r: [thick, thick * 0.72], c: each(GREY, i), seed: i * 3 + 1, sides: 9, crook: 0.35, knots: 6 }),
+    once(site, 'pole', o, -Math.PI / 2 + turnedBy, 0, (s) => pole(s, turned(o, -Math.PI / 2 + turnedBy, 0, 0), { half, r: [thick, thick * 0.72], c: each(GREY, i), seed: i * 3 + 1, sides: 15, crook: 0.35, knots: 6 }),
       { seen: 700, floor: 'wood', solid: (s) => pole(s, turned(o, -Math.PI / 2 + turnedBy, 0, 0), { half, r: [thick, thick * 0.72], c: GREY, seed: i * 3 + 1, sides: 6, crook: 0.35, knots: 0, every: 8 }) })
     // Stones lie on it, and lean on it from above: what somebody could carry up, a slab here, a lump there, two together and then none for a while. All of one size and one step apart they had been a string of beads (an art director, 2027-01-01).
     for (let n = 0, z = from + 2.5 + 2 * dice(i * 7); z < to - 1.5; n++, z += dice(i * 11 + n) < 0.3 ? 3.4 : 7 + 8.5 * dice(i * 13 + n)) {
@@ -129,7 +132,8 @@ export function weights(site: Site): void {
 function lies(site: Site, at: V3, n: V3, r: V3, turn: number, seed: number): void {
   const f = flatOn(at, n, turn), c = each(mix3(ROCK, WARM, dice(seed + 9)), seed, 0.16)
   site.draw((s) => {
-    stone(s, f, r, c, seed)
+    // (As near as one rolls past it, eleven corners round it had been nine straight edges: an art director, 2027-01-01.)
+    stone(s, f, r, c, seed, { fine: Math.round(15 + 6.5 * Math.max(r[0], r[2])), worn: 0.15 })
     if (dice(seed * 3) > 0.45) for (let i = 0; i < 2; i++) moss(s, flatOn(add(place(f, [0, -r[1] * 0.75, 0]), [Math.cos(turn + i * 2) * r[0] * 0.95, 0, Math.sin(turn + i * 2) * r[2] * 0.95]), n), 0.7 + 0.5 * dice(seed + i), 0.35, seed + i, each(MOSS, seed + i))
   }, { seen: 480 })
   site.draw((s) => stone(s, f, r, c, seed, { fine: 6, flat: 4 }), { solid: 'only', floor: 'stone' })
@@ -147,7 +151,9 @@ function* ridge(site: Site): Generator<void, void, void> {
     for (let i = 0; i < 26; i++) {
       const z = north + 2 + i * 3.9 + dice(i) * 2, side = dice(i * 3) > 0.35 ? -1 : 1
       if (z > gap - 1 && z < on + 1) continue
-      moss(s, turned([side * (1.05 + 0.5 * dice(i + 7)), roofAt(1.4) + 0.55, z], i), 0.8 + 1 * dice(i + 2), 0.34, i, each(MOSS, i, 0.2))
+      // In the joint between the trunk and the shingles, along it and on their slope.
+      const x = side * (half + 0.06 + 0.14 * dice(i + 7)), r = 0.34 + 0.4 * dice(i + 2) ** 1.5
+      moss(s, flatOn([x, roofAt(x) + ROOF.lies + 0.1, z], unit([side * ROOF.fall, 1, 0]), Math.PI / 2 + 0.16 * (dice(i + 4) - 0.5)), r, 0.12 + 0.1 * r, i, each(MOSS, i, 0.2), 2.4 + 2.6 * dice(i + 6) ** 2)
     }
   }, { seen: 200 })
   yield
@@ -176,25 +182,39 @@ function* ridge(site: Site): Generator<void, void, void> {
   site.draw((s) => { for (const z of [-9, 1]) { hewn(s, turned([-3, DECK.y - 0.75, z], 0), { half: [2.6, 0.35, 0.4], c: GREY, seed: z }); const { f, half: h } = between([-5.2, DECK.y - 0.9, z], [-4.6, roofAt(4.6) + 0.3, z]); hewn(s, f, { half: [h, 0.35, 0.35], c: GREY, seed: z + 1 }) } }, { seen: 400 })
 }
 function chimney(site: Site): void {
-  const { x, z, half, top } = CHIMNEY
+  const { x, z, half, top } = CHIMNEY, foot = roofAt(x + half) - 0.6, lines = [foot]
+  for (let row = 0; lines.at(-1)! < top - 4.1; row++) lines.push(lines.at(-1)! + 0.95 + 0.6 * dice(row * 3))
+  lines.push(top - 3.4)
+  /** The frame of one of its sides: x along it, z out of it; and how its courses run there, for no stone is as high at one end as at the other. */
+  const faceOf = (side: number): Frame => turned([x + Math.cos((side * Math.PI) / 2) * half, 0, z + Math.sin((side * Math.PI) / 2) * half], Math.PI / 2 - (side * Math.PI) / 2), line = (side: number, row: number, u: number): number => lines[row]! + (row && row < lines.length - 1 ? 0.13 * hills(u * 0.42 + side * 7, row * 2.3, 5) : 0)
+  /** Each course of a side begins at one corner behind the one before it and covers the next: where its stones meet, and how those joints lean. */
+  const courses = [0, 1, 2, 3].flatMap((side) => lines.slice(1).map((_, row) => {
+    const joints = [-half + (row % 2 ? 0 : 0.72)], to = half - (row % 2 ? 0.72 : 0)
+    for (let i = 0; joints.at(-1)! < to; i++) { const at = joints.at(-1)! + 1.45 + 1.7 * dice(row * 17 + side * 5 + i); joints.push(at > to - 1 ? to : at) }
+    return { side, row, joints, leans: joints.map((_, i) => (i && i < joints.length - 1 ? 0.5 * (dice(row * 11 + side * 3 + i) - 0.5) : 0)) }
+  }))
   for (const part of [0, 1]) site.draw((s) => {
-    // Laid of flat stones up to where the smoke comes out.
-    for (let row = 0, y = roofAt(x + half) - 0.6; y < top - 3.4; row++) {
-      const high = 0.95 + 0.6 * dice(row * 3)
-      if (row % 2 === part) for (const [side, long] of [[0, half], [1, half], [2, half], [3, half]] as const) for (let u = -long + (row % 2 ? 0 : 0.7), i = 0; u < long - 0.4; i++) {
-        const seed = row * 17 + side * 5 + i, w = Math.min(1.5 + 1.7 * dice(seed), long - u), a = (side * Math.PI) / 2, m = u + w / 2
-        const o: V3 = [x + Math.cos(a) * (half - 0.75) - Math.sin(a) * m, y + high / 2, z + Math.sin(a) * (half - 0.75) + Math.cos(a) * m]
-        stone(s, turned(o, -a - Math.PI / 2, 0, 0.03 * (dice(seed + 2) - 0.5)), [w / 2 - 0.02, high / 2 - 0.02, 0.8 + 0.14 * dice(seed + 1)], each(mix3(mix3(ROCK, WARM, dice(seed + 4)), [0.24, 0.22, 0.2], rise(top - 10, top - 4, y) * 0.55), seed, 0.17), seed, { stuff: ALP.rock, fine: 8, flat: 3, square: 0.14 })
-        u += w
+    // Laid of field stones up to where the smoke comes out. Each rests on the one below it and carries the next; where four of them meet there is a hole, and into that somebody has driven a small flat one, a finger further back.
+    for (const { side, row, joints, leans } of courses) if (side % 2 === part) {
+      const f = faceOf(side), mid = (lines[row]! + lines[row + 1]!) / 2
+      for (let i = 1; i < joints.length; i++) {
+        const seed = row * 17 + side * 5 + i, [a, b] = [joints[i - 1]!, joints[i]!]
+        laid(s, f, { low: (u) => line(side, row, u) + 0.008, high: (u) => line(side, row + 1, u) - 0.008, left: (y) => a + leans[i - 1]! * (y - mid) + 0.02, right: (y) => b + leans[i]! * (y - mid) - 0.02, deep: 0.8, out: -0.74 + 0.2 * (dice(seed + 1) - 0.5), seed, whole: Math.abs(a) > half - 0.1 || b > half - 0.1,
+          c: each(mix3(mix3(paler(ROCK, 1.28), paler(WARM, 1.15), dice(seed + 4)), [0.24, 0.22, 0.2], rise(top - 7.5, top - 3.6, mid) * 0.5), seed, 0.17) })
+        if (i === joints.length - 1 || dice(seed * 1.7) > 0.85) continue
+        const w = 0.2 + 0.18 * dice(seed + 7), up = row && dice(seed + 8) > 0.5 ? 0 : 1, y = line(side, row + up, b), at = b + leans[i]! * (lines[row + up]! - mid)
+        stone(s, { ...f, o: place(f, [at + 0.06 * (dice(seed + 6) - 0.5), y, -0.2]) }, [w, 0.1 + 0.07 * dice(seed + 9), 0.2], each(mix3(WARM, ROCK, dice(seed + 3)), seed + 5, 0.2), seed + 300, { fine: 7, flat: 3, square: 0.1 })
       }
-      y += high
     }
   }, { seen: 900 })
   site.draw((s) => {
-    // What is behind the joints: soot and mortar, and not the day on its other side (an art director, 2027-01-01). And in some of them moss.
-    const deep = half - 1.02, low = roofAt(x + half) - 1
-    box(s, turned([x, (low + top - 3.62) / 2, z], 0), [deep, (top - 3.62 - low) / 2, deep], [0.05, 0.045, 0.04], ALP.soil)
-    for (let i = 0; i < 16; i++) { const a = (Math.floor(dice(i + 21) * 4) * Math.PI) / 2, m = (dice(i + 31) - 0.5) * (half * 2 - 1.4), y = low + 1.6 + (top - 5 - low) * dice(i + 41); moss(s, flatOn([x + Math.cos(a) * (half - 0.5) - Math.sin(a) * m, y, z + Math.sin(a) * (half - 0.5) + Math.cos(a) * m], unit([Math.cos(a), 0.5, Math.sin(a)])), 0.3 + 0.28 * dice(i + 51), 0.22, i + 90, each(MOSS, i + 3, 0.25)) }
+    // What is behind the joints: clay and a little soot, and not the day on its other side (an art director, 2027-01-01). And moss in those that stay wet, flat in them and along them.
+    const deep = half - 0.5, low = foot - 0.4
+    box(s, turned([x, (low + top - 3.62) / 2, z], 0), [deep, (top - 3.62 - low) / 2, deep], [0.66, 0.56, 0.54], ALP.soil)
+    for (let i = 0; i < 18; i++) {
+      const { side, row, joints } = courses[Math.floor(dice(i + 21) * courses.length)]!, f = faceOf(side), u = joints[0]! + (joints.at(-1)! - joints[0]!) * (0.1 + 0.8 * dice(i + 31)), n = unit([0, 0.62, 0.78]), long = 0.34 + 0.5 * dice(i + 51)
+      if (row && row < lines.length - 3) cushion(s, { o: place(f, [u, line(side, row, u) + 0.05, -0.16]), x: f.x, y: add(mul(f.y, n[1]), f.z, n[2]), z: cross(f.x, add(mul(f.y, n[1]), f.z, n[2])) }, { along: long, across: 0.15 + 0.1 * dice(i + 61), high: 0.16, seed: i + 90, c: each(MOSS, i + 3, 0.25) })
+    }
     s.quad([x - half + 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z - half + 0.8], [x + half - 0.8, top - 3.6, z + half - 0.8], [x - half + 0.8, top - 3.6, z + half - 0.8], [0, 1, 0], [0.03, 0.03, 0.03], ALP.rock)
     // Four stones at its corners, and a slab over them that somebody has weighted with another.
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]] as const) stone(s, turned([x + a * (half - 0.9), top - 2.4, z + b * (half - 0.9)], a + b), [0.85, 1.15, 0.8], each([0.3, 0.28, 0.26], a * 2 + b), a * 3 + b, { stuff: ALP.rock, fine: 8, square: 0.2 })
@@ -202,7 +222,7 @@ function chimney(site: Site): void {
     stone(s, turned([x + 0.7, top - 0.1, z - 0.3], 1), [1.5, 0.75, 1.2], each(WARM, 5), 78)
     for (let i = 0; i < 5; i++) moss(s, turned([x + (dice(i) - 0.5) * 6, top - 0.62, z + (dice(i + 5) - 0.5) * 6], i), 0.8, 0.3, i + 50)
     // Where it comes through the roof the rain has washed, and moss has come.
-    for (let i = 0; i < 12; i++) { const a = i * 2.4, q: V3 = [x + Math.cos(a) * (half + 0.9), 0, z + Math.sin(a) * (half + 0.9)]; moss(s, flatOn([q[0], roofAt(q[0]) + 0.62, q[2]], unit([Math.sign(q[0]) * ROOF.fall, 1, 0])), 0.7 + 0.5 * dice(i), 0.4, i + 80, each(MOSS, i + 9, 0.2)) }
+    for (let i = 0; i < 13; i++) { const side = i % 4, f = faceOf(side), q = place(f, [(dice(i + 11) * 2 - 1) * (half - 0.5), 0, 0.12 + 0.12 * dice(i + 4)]), n = unit([Math.sign(q[0]) * ROOF.fall, 1, 0]), long = unit(add(f.x, n, -(f.x[0] * n[0] + f.x[1] * n[1]))); cushion(s, { o: [q[0], roofAt(q[0]) + ROOF.lies + 0.06, q[2]], x: long, y: n, z: cross(long, n) }, { along: 0.6 + 0.9 * dice(i), across: 0.22 + 0.2 * dice(i + 2), high: 0.15 + 0.06 * dice(i + 3), seed: i + 80, c: each(MOSS, i + 9, 0.2), bend: 0.1 * (dice(i + 5) - 0.5) }) }
   }, { seen: 900 })
   site.draw((s) => { box(s, turned([x, (top + roofAt(x + half)) / 2, z], 0), [half, (top - roofAt(x + half)) / 2 + 1, half], ROCK, ALP.rock); box(s, turned([x, top - 1, z], 0), [half + 0.8, 0.5, half + 0.6], ROCK, ALP.rock) }, { solid: 'only', floor: 'stone' })
 }
