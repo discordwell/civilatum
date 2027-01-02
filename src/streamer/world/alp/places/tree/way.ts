@@ -29,7 +29,7 @@ export const wayDown = (land: Land): V3[] => [...steps(FROM, ON + 6, 2).map((d) 
 /** Where it is worn bare. */
 export function bare(net: Net, land: Land): void {
   const tone = (i: number): RGB => { const k = 0.86 + 0.2 * hills(i * 0.45, 2, 9); return [BARE[0] * k, BARE[1] * k, BARE[2] * k] }, edge = (at: V3, n: V3): RGB => paint(at[0], at[1], at[2], n, 1, land(at[0], at[2]))
-  const vine = vineLine(land).slice(4)
+  const vine = vineLine(land).slice(8)
   net.strip(vine.map(({ at, r }) => [at[0], at[1] + r, at[2]]), { r: (i) => vine[i]!.r, half: (i) => 0.42 + 0.1 * hills(i * 0.5, 7, 3), bare: tone, edge })
   const low = steps(6.4, 10, 0.6), top = steps(3, END, 0.7)
   net.strip(low.map((d) => topAt(LOW, d)), { r: (i) => bitAt(LOW, low[i]!).r, half: (i) => 0.45 + 0.12 * hills(i * 0.5, 9, 3), bare: tone, edge })

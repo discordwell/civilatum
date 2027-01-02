@@ -69,7 +69,7 @@ function eye(s: Sink, f: Frame, k: number, open: number): void {
 const mul3 = (p: V3, k: number): V3 => [p[0] * k, p[1] * k, p[2] * k]
 
 /** Where that lantern hangs: how high over the floor of the hollow, which way from its middle, and how far. */
-const LAMP = [6.3, 186, 1.2] as const
+const LAMP = [6.6, 190, 1.1] as const
 export function lives(site: Site): void {
   site.actor(owl)
   // Where the dormouse wants to be: in the hollow, on the moss.

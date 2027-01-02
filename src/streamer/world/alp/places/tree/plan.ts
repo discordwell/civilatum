@@ -137,6 +137,10 @@ export const roadAt = (u: number): V3 => { const { at, r } = vineAt(u); return [
 /** The hollow at the foot of the trunk, and the hole over it where the owl sleeps: which way they look, how high, and half as wide and as high as they are. */
 export const HOLLOW = { round: 176, h: 2.3, wide: 1.5, high: 3.1 } as const
 export const HOLE = { round: 192, h: 11.2, wide: 1.5, high: 2.1 } as const
+/** And a small one beside the hollow, where a branch has been, as high as his ears: through it one sees who is at home in there, and at night their lantern. */
+export const PEEP = { round: 234, h: 5.05, wide: 1.02, high: 0.98 } as const
+/** The room in the hollow: half as high and half as wide as it is, and how high its middle lies. It leans as the trunk does. (Upright in there it had come out through the wall, beside the door: a black hole with a torn edge, a hand's breadth from his face. Two art directors, 2027-01-02.) */
+export const ROOM = { h: 2.3, high: 5, wide: 2.3 } as const
 
 // ---- what people have left
 

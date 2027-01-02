@@ -5,7 +5,7 @@ import { WOOD, type Crown } from '../../flora/leaves'
 import { STIFF, type Grown } from './grow'
 import { add, clamp, dot, sub, unit, type V3 } from './plan'
 import type { Skin } from './skin'
-import { paint } from './trunk'
+import { mixed, paint } from './trunk'
 
 // All the wood of the tree as one net of corners for its painter (draw/alp/crown.ts): the trunk (trunk.ts), the limbs, the honeysuckle, and at last the twigs, which move with their leaves. The same numbers are what he bumps into and rolls on (`shell`).
 
@@ -76,25 +76,25 @@ export class Net {
       }
     })
   }
-  /** A way along the top of something `r` thick, worn bare by feet: `half` how wide it is to each side at each point. It runs out into the bark at its edges. */
+  /** A way along the top of something `r` thick, worn bare by feet: `half` how wide it is to each side at each point. Most worn in its middle, and by and by it is bark again: with one colour from edge to edge it had been a strip with its bark off, laid on a root (two art directors, 2027-01-02). */
   strip(points: readonly V3[], { r, half, bare, edge, gives = () => 0 }: { r(i: number): number; half(i: number): number; bare(i: number): RGB; edge(at: V3, n: V3): RGB; gives?(i: number): number }): void {
     points.forEach((p, i) => {
       const t = unit(sub(points[Math.min(i + 1, points.length - 1)]!, points[Math.max(i - 1, 0)]!)), side = unit(cross(t, [0, 1, 0])), up = cross(side, t), base = this.many, thick = r(i)
       for (const k of [-1, -0.5, 0, 0.5, 1]) {
         // To each side it is as wide as it likes there.
         const ends = Math.min(1, (Math.min(i, points.length - 1 - i) + 0.15) / 3.5), w = half(i) * ends * (Math.abs(k) === 1 ? 1 + 0.45 * hills(i * 0.9, k * 7 + points.length, 3) : 1) * k, down = thick - Math.sqrt(Math.max(0, thick * thick - w * w)), out = unit(add(up, side, w / thick)), at = add(add(p, side, w), up, -down + (Math.abs(k) === 1 ? -0.17 : (k ? 0.03 : -0.01) - 0.1 * (1 - ends)))
-        this.corner(at, out, Math.abs(k) === 1 ? edge(at, out) : bare(i), Math.abs(k) === 1 ? 0.8 : 1.35, 0, gives(i))
+        this.corner(at, out, mixed(bare(i), edge(at, out), k ? (Math.abs(k) === 1 ? 1 : 0.45) : 0.12), k ? (Math.abs(k) === 1 ? 0.8 : 1.12) : 1.24, 0, gives(i))
       }
       if (i) for (let q = 0; q < 4; q++) this.order.put(base - 5 + q, base - 5 + q + 1, base + q + 1, base - 5 + q, base + q + 1, base + q)
     })
   }
-  skin({ at, n, order, look }: Skin & { look: Float32Array }): void {
+  skin({ at, n, order, look, age }: Skin & { look: Float32Array; age: Float32Array }): void {
     const base = this.many, { corners, order: all } = this
     corners.room(n * WOOD)
     for (let i = 0; i < n; i++, corners.n += WOOD) {
       corners.all.set(at.subarray(i * 3, i * 3 + 3), corners.n)
       corners.all.set(look.subarray(i * 6, i * 6 + 6), corners.n + 3)
-      corners.all[corners.n + 9] = 1
+      corners.all[corners.n + 9] = age[i]!
     }
     all.room(order.length)
     for (const k of order) all.all[all.n++] = base + k

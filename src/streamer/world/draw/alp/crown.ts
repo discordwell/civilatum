@@ -1,6 +1,6 @@
 // The crowns of the alp: leaves one by one, on twigs that bend. A place hands over where its handfuls of leaves grow (`Place.crown`, alp/flora/leaves.ts); here each becomes six leaves with a stalk, a fold and a tip that hangs, which turn their faces to the
 // light, tremble, and let it through. Squares of the crown go into the picture finer or plainer by how far off they are.
-import { SPRAY, WOOD, type Crown, type Now } from '../../alp/flora/leaves'
+import { INSIDE, SPRAY, WOOD, type Crown, type Now } from '../../alp/flora/leaves'
 import type { State, V3, World } from '../../types'
 import { sees, type Planes } from '../eye'
 import { COVER_DEEP } from '../cover'
@@ -259,7 +259,7 @@ ${PARTLY}
 ${BARKED}
 void main(){
   vec3 P=P_a.xyz, way=P-eye, n=N_v/max(length(N_v),1e-3), m=n, c=C_v;
-  float far=length(way), age=min(P_a.w,1.), bare=smoothstep(1.02,1.3,P_a.w), px=sizes.z*far;
+  float far=length(way), age=min(P_a.w,1.), bare=smoothstep(1.02,1.3,P_a.w), inside=smoothstep(1.3,1.6,P_a.w), lies_in=inside*clamp((P_a.w-${INSIDE[0].toFixed(1)})*${(1 / (INSIDE[1] - INSIDE[0])).toFixed(2)},0.,1.), px=sizes.z*far;
   way/=max(far,.001);
   // Once for both, bark and honey: written out in each of them it is twice as long to compile.
   float sun=sunbeam(P,m);
@@ -298,7 +298,7 @@ void main(){
   float moss=smoothstep(.02,.12,c.g-max(c.r,c.b)*1.02)*(1.-bare), rough=mix(.2,1.,age)*(1.-bare)*(1.-.75*moss);
   // The thinner the wood the smaller its scales.
   vec2 h=barked(Q_v,n,age>.55?1.:1.9,rough*mix(.75,.35,moss));
-  vec3 a=blots(vec2(Q_v.x+Q_v.z*.7,Q_v.y-Q_v.z*.4)*.23), b=blots(vec2(Q_v.x-Q_v.z*.6,Q_v.y+Q_v.x*.3)*1.3), f=blots(vec2(Q_v.x*.8-Q_v.z,Q_v.y*.35)*5.1);
+  vec3 a=blots(vec2(Q_v.x+Q_v.z*.7,Q_v.y-Q_v.z*.4)*.23), b=blots(vec2(Q_v.x-Q_v.z*.6,Q_v.y+Q_v.x*.3)*1.3), f=blots(mix(vec2(Q_v.x*.8-Q_v.z,Q_v.y*.35)*5.1,Q_v.xz*2.3,step(.6,abs(N_v.y))));
   float deep=smoothstep(.1,.42,h.x), up=N_v.y;
   // Every scale has a grey of its own; in the cracks it is red brown and dark.
   vec3 wood=c*(.84+.36*h.y*rough+.1*(1.-rough))*mix(vec3(1.),vec3(1.06,1.,.93),a.r);
@@ -308,23 +308,27 @@ void main(){
   vec3 d=blots(vec2(Q_v.x*.9+Q_v.z*.5,Q_v.y*.8+Q_v.z*.6)*.93), g=blots(vec2(Q_v.x*.7-Q_v.z*.8,Q_v.y+Q_v.z*.2)*2.9);
   float lies=smoothstep(.5,.72,d.g*.55+g.r*.3+a.g*.25)*(.45+.55*deep)*(1.-moss)*(1.-bare)*smoothstep(.12,.4,age);
   wood=mix(wood,mix(vec3(.49,.5,.42),vec3(.55,.47,.27),smoothstep(.6,.78,a.b))*(.82+.36*g.b),lies*.5);
-  // Deep in a hollow nothing grows, and nobody sees what is there.
-  float shut=smoothstep(.02,.11,bright(C_v));
-  wood=mix(c,wood,shut);
   // Moss fills the cracks first, and then covers the scales.
-  float fur=smoothstep(.25,.75,moss*1.25-.35*h.x+.25*(b.g-.5))*shut;
+  float fur=smoothstep(.25,.75,moss*1.25-.35*h.x+.25*(b.g-.5));
   vec3 green_=mix(vec3(.17,.25,.07),vec3(.4,.46,.13),clamp(b.g*.9+.3*(f.g-.5)+.15*up,0.,1.));
   // Bare wood is silver, with lines of honey along its grain.
   c=mix(wood,green_,fur);
-  c=mix(c,C_v*(.84+.34*f.r+.12*(a.g-.5)),bare);
+  // (Its grain twice, neither of them so small that one sees the same piece again: inside the trunk that had been knitted.)
+  if(bare>0.){
+    vec2 q_=mix(vec2(Q_v.x*.8-Q_v.z,Q_v.y*.3),Q_v.xz*.8,step(.6,abs(N_v.y)));
+    float grain=blots(q_*.41+.1).g*.55+blots(q_*1.27).r*.45;
+    c=mix(c,C_v*mix(.8+.42*grain+.12*(a.g-.5),.45+1.1*smoothstep(.2,.8,grain),inside),bare);
+  }
   n=normalize(mix(n,m+vec3(b.r-.5,.25,b.b-.5)*.9+vec3(f.g-.5,0.,f.r-.5)*.8,fur*.8));
   float dark=mix(.5+.5*deep,1.,max(fur,1.-rough));
   c=lin(c);
-  r.a*=dark*mix(.12,1.,shut);
-  sun*=mix(.4,1.,shut);
+  // (In the hollow there is less of the day the deeper in one looks, and never none: what has come in goes on from wall to wall, and is warm by then.)
+  r.a*=dark*(1.-.86*lies_in);
+  sun*=1.-.7*lies_in;
   vec3 lit=painted(c,n,sun*mix(dark,1.,.35),r,fur*.5);
   // What the leaves over it have let through, and what the grass throws up.
   lit+=c*dark*(shade*vec3(.16,.16,.14)*(.75+.25*n.y)+glow*(vec3(.3,.36,.1)*.2*(.6+.4*n.y)+vec3(.34,.33,.15)*.22*(.55-.45*n.y)));
+  lit+=c*inside*mix(1.,.6,lies_in)*(glow*vec3(.25,.16,.075)+shade*vec3(.15,.11,.08));
   // At its edge against the light, where it is rough, and in the moss.
   float e=1.-max(dot(-way,n),0.), into=max(dot(way,key),0.);
   lit+=(c*1.4+.012)*glow*sun*e*e*e*into*(.7+2.2*fur);
