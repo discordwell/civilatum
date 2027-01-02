@@ -584,10 +584,16 @@ void main(){
   if(K==Paw) lit*=mix(vec3(1.),vec3(.3,.19,.2),detail.z);
   if(wheel_) lit=lined_(lit*shaded_under(),safe(N),1.5*length(fwidth(P)));
   // And then the moon draws a line round him, on the side it stands on: over his helmet, round his ears, along the rind.
-  if(moonlight>0.&&!lock_&&K!=Glass&&K!=Mouth) lit+=glow*moonlight*(1.-.5*colours_)*(.25+.75*sun)*pow(1.-nv,2.3)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*2.6*(wheel_?.7:K==Tape||K==Hem||K==Badge?.1:1.);
+  // (The back of an ear is seen so flat that all of it was that line: between it and his helmet there hung a white triangle. It is the edge that shines, and from there inwards it goes dark and rosy; an art director, 2027-01-02.)
+  float edge_=1.;
+  if(moonlight>0.&&!lock_&&K==Ear&&inner<1.){
+    edge_=mix(mix(.06,1.,smoothstep(.8,.985,detail.x)),1.,inner);
+    lit=mix(lit,lit*mix(vec3(.3,.23,.27),vec3(1.),edge_),(1.-inner)*min(moonlight*1.5,1.));
+  }
+  if(moonlight>0.&&!lock_&&K!=Glass&&K!=Mouth) lit+=edge_*glow*moonlight*(1.-.5*colours_)*(.25+.75*sun)*pow(1.-nv,2.3)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*2.6*(wheel_?.7:K==Tape||K==Hem||K==Badge?.1:1.);
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
-    float rim=sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
+    float rim=edge_*sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
     // (Not on his strap and his badge: they had been two strokes of chalk.)
     lit+=glow*rim*moonlight*(1.-.5*colours_)*(hairy?1.25:K==Tape||K==Hem||K==Badge?.06:.6);
     if(K==Ear) lit+=glow*vec3(.38,.26,.21)*rim*moonlight;
