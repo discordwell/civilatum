@@ -43,6 +43,13 @@ const HIGH: Rings = [ring(0.38, 0, 11, 6, 6, 1.08, 0.7), ring(0.58, 9, 26, 6, 4,
 const TURF: Rings = [ring(0.17, 0, 6, 6, 4, 1.18, 0.3), ring(0.25, 4.8, 11, 8, 2, 1.4, 0.42), ring(0.36, 9, 26, 9, 1, 1.9, 0.6), ring(0.7, 21, 78, 8, 1, 4.2, 1, 1, 1.1), ring(1.9, 56, 125, 8, 1, 9, 1.9, 1, 1.3), ring(3.7, 104, TUFTS, 8, 1, 12, 3.7, 1, 1.15)]
 /** In no more pieces than so many a blade bends, for each quality: in the two nearest rings of each. */
 const BENT = { high: [[6, 4], [4, 2], [3, 2], [3, 1]], turf: [[4, 2], [3, 2], [2, 1], [2, 1]] } as const
+/** How high the joints of a blade in so many pieces lie. They lie closer together towards the tip, where it bends most: so it turns by the same from each to the next (blades.ts, \`curls\`). */
+const jointsOf = (bent: number): number[] => Array.from({ length: bent }, (_, i) => (i / bent) ** 0.8)
+/** How much surface a blade in so many pieces has, of one that is a whole breadth all the way up: a straight one has no belly (\`slim\` in blades.ts). Whoever bends in fewer pieces is broader by as much as it would lose, or the same meadow looked mown. */
+const bodyOf = (bent: number): number => {
+  const at = [...jointsOf(bent), 1], wide = at.map((u) => (1 - u * u) * (1 + 0.35 * u) * Math.min(1, 0.7 + 0.3 * u * 3.5))
+  return at.slice(1).reduce((sum, u, i) => sum + ((u - at[i]!) * (wide[i]! + wide[i + 1]!)) / 2, 0)
+}
 /** From how many metres before the lens there are fewer tufts, from where on no fewer than that, how many of them are \`left\` there, and how much broader each blade of those is. */
 export interface Thins { from: number; to: number; left: number; broad: number }
 /** For each quality, the best first. Three wheels round him (\`OWN\`) nothing is ever missing. */
@@ -197,8 +204,7 @@ export function meadow(gl: GL): Meadow {
     const out: number[] = [], order: number[] = []
     for (let b = 0; b < blades; b++) {
       const first = out.length / 4
-      // The joints lie closer together towards the tip, where it bends most: so it turns by the same from each to the next (blades.ts, `curls`).
-      for (let i = 0; i < bent; i++) { const up = (i / bent) ** 0.8; out.push(-1, up, b, 0, 1, up, b, 0) }
+      for (const up of jointsOf(bent)) out.push(-1, up, b, 0, 1, up, b, 0)
       out.push(0, 1, b, 0)
       for (let i = 0; i < bent; i++) { const o = first + i * 2; if (i < bent - 1) order.push(o, o + 1, o + 3, o, o + 3, o + 2); else order.push(o, o + 1, o + 2) }
     }
@@ -660,10 +666,11 @@ export function meadow(gl: GL): Meadow {
     p.int('cover', 9)
     gl.uniform4f(p.at('covered'), ...cover.at)
   }
-  const shaped = (p: Pass, r: Ring, i: number, bent = r.bent): Net => {
+  const shaped = (p: Pass, r: Ring, i: number, most = r.bent): Net => {
+    const bent = Math.min(most, r.bent)
     gl.uniform4f(p.at('ring'), r.apart, r.from, r.to, i)
-    gl.uniform4f(p.at('shape'), r.broad, r.tall, r.many, r.round)
-    return tuft(r.blades, Math.min(bent, r.bent))
+    gl.uniform4f(p.at('shape'), (r.broad * bodyOf(r.bent)) / bodyOf(bent), r.tall, r.many, r.round)
+    return tuft(r.blades, bent)
   }
   const me: Meadow = {
     *load(w) {
