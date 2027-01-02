@@ -10,7 +10,7 @@ vec3 redwax(float e,float least){ return sqrt(e*e+least*least)*vec3(1.,.066,.042
 export const WAXED = `
 ${REDWAX}
 uniform vec2 rimed;   // how much rime there is on it, 0 to 1, and how far that has thawed to drops (worn.ts)
-// How much of this point is wax and how much the label; how much it is where the side goes over into the tread, 0 to 1; how much sun it has; and what the tiles say here, small, middle and large.
+// How much of this point is wax and how much the label; how much it is where the side goes over into the tread, 0 to 1; how much sun it has, and by night none; and what the tiles say here, small, middle and large.
 float wax_, paper_=0., bend_=0., inSun_=1., blot_=.5;
 vec4 mid_, tiny_;
 
@@ -23,8 +23,10 @@ vec3 waxen(vec3 lit,vec3 n,float open_){
   vec3 red=mix(redwax(e,.236*least),mix(lit,e*vec3(1.,.046,.06),.68),sunny);
   vec3 hue=glow/max(glow.r,max(glow.g,glow.b)), dry=paint_*least*1.3*mix(vec3(1.),hue,.55)*(1.-.35*moonlight);
   // (And by day it is ivory, under a blue sky too.)
-  vec3 page=mix(sqrt(lit*lit+dry*dry),lit,.8*inSun_*(1.-moonlight))*mix(vec3(1.05,1.,.87),vec3(1.),moonlight);
-  return mix(mix(lit,page,paper_),red,wax_);
+  vec3 page=mix(sqrt(lit*lit+dry*dry),lit,.8*inSun_)*mix(vec3(1.05,1.,.87),vec3(1.),moonlight);
+  // (And the cheese is butter: pink in the evening, it had been meat.)
+  vec3 curd=mix(lit,bright(lit)*vec3(1.42,.98,.42),.45+.3*(1.-inSun_));
+  return mix(mix(curd,page,paper_),red,wax_);
 }
 /** What of the world stands in it. In the shade that is the sky, and as blue as that it lay over the red as a bloom lies on a plum. */
 vec3 dulled(vec3 world_){

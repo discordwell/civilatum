@@ -564,7 +564,7 @@ void main(){
       snow_=rime_.x*.92;
       lit=dropped(lit*mix(vec3(1.),vec3(.62,.66,.86),rime_.y),flat_?Q.xy:vec2(turn_,Q.z),flat_?key_.xy:vec2(dot(key_.xy,vec2(cos(turn_),sin(turn_))),key_.z),sun,px);
     }
-    chips_=upon.z*took*(smoothstep(.6,.72,all3(Q*24.,d).b+.4*(mid_.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px))*.7;
+    if(upon.z>0.) chips_=upon.z*took*(smoothstep(.6,.72,all3(Q*24.,d).b+.4*(mid_.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px))*.7;
     white_=vec3(.78,.8,.83); snows=lamp_*.8; crumbs=vec3(0.); soft_=.3;
   }
   // Snow and sawdust stick to what is damp and has been on the ground.

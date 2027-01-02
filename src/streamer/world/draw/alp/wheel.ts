@@ -60,7 +60,7 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   float mirror=.023, glint=.032;
   took=mix(.75*smoothstep(.62,.88,r),1.,tread);
 
-  inSun_=sun*smoothstep(-.1,.45,dot(n,key));
+  inSun_=sun*smoothstep(-.1,.45,dot(n,key))*(1.-moonlight);
   bend_=exp(-sq((atan(abs(m.z),length(m.xy))-.82)/.11));
   float edge=r-.62;
   float label_=(1.-smoothstep(-aa,aa,edge))*step(.3,side);
@@ -146,11 +146,12 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   also_=glow*vec3(.29,.006,.009)*edgeLight*wax_*sun;
   vec3 source=mix(lantern.xyz,wick_.xyz,smoothstep(0.,.1,wick_.w));
   float shine=pow(sat(dot(w,safe(V+source))),52.);
-  also_+=lamp_*vec3(1.,.82,.68)*shine*mix(.025,.23,wax_)*(1.-.75*thumb.x);
+  // (Not by the moon: there it was two lilac patches, and the one line is all the sheen there is.)
+  also_+=lamp_*vec3(1.,.82,.68)*shine*mix(.025,.23,wax_)*(1.-.75*thumb.x)*(1.-.85*moonlight*(1.-colours_));
   // A lantern stands in the wax as a small gold light.
   if(lamps_>0.) also_+=lampshine(w,-V,46.)*.12*wax_*(1.-.6*thumb.x);
   // In the shade it is the light that has gone through the cheese that one sees: under a blue sky it had been putty.
-  also_+=dye*(1.-wax_)*(1.-paper_)*(bright(glow)*.11+bright(shade)*.1)*vec3(1.08,.97,.8)*(1.-sun*sat(dot(w,key)));
+  also_+=dye*(1.-wax_)*(1.-paper_)*(bright(glow)*.11+bright(shade)*.1)*vec3(1.12,.94,.6)*(1.-sun*sat(dot(w,key)));
   if(moonlight>0.){
     float line=.8*moonline(w,V)*(.35+.65*sun);
     paint_*=1.-line;
