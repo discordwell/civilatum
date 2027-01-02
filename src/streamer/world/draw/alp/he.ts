@@ -533,7 +533,7 @@ void main(){
       float lip=pow(1.-nv,2.)*smoothstep(-.5,.65,dot(n,wick_.xyz));
       lit+=CANDLE_*wick_.w*lip*.5;
     }
-    if(wheel_) lit=waxen(lit);
+    if(wheel_) lit=waxen(lit,looks,r.a);
     lit+=also_;
   }
 
@@ -556,8 +556,15 @@ void main(){
     }
   }
   if(wheel_){
-    snow_=took*upon.w*smoothstep(.45,.75,mid_.b+.25*tiny_.b)*.9;
-    chips_=upon.z*took*(smoothstep(.6,.72,all3(Q*24.,d).b+.4*(mid_.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px))*.7;
+    if(rimed.x+rimed.y>0.){
+      vec2 rime_=rimeAt(length(Q.xy),abs(Q.z),blot_);
+      bool flat_=bend_<.01&&abs(d.z)>.7;
+      vec3 key_=safe(key*mat3(pose[0]));
+      float turn_=atan(Q.x,-Q.y);
+      snow_=rime_.x*.92;
+      lit=dropped(lit*mix(vec3(1.),vec3(.62,.66,.86),rime_.y),flat_?Q.xy:vec2(turn_,Q.z),flat_?key_.xy:vec2(dot(key_.xy,vec2(cos(turn_),sin(turn_))),key_.z),sun,px);
+    }
+    if(upon.z>0.) chips_=upon.z*took*(smoothstep(.6,.72,all3(Q*24.,d).b+.4*(mid_.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px))*.7;
     white_=vec3(.78,.8,.83); snows=lamp_*.8; crumbs=vec3(0.); soft_=.3;
   }
   // Snow and sawdust stick to what is damp and has been on the ground.
@@ -567,7 +574,7 @@ void main(){
   if(K==Paw) lit*=mix(vec3(1.),vec3(.3,.19,.2),detail.z);
   if(wheel_) lit=lined_(lit*shaded_under(),safe(N),1.5*length(fwidth(P)));
   // And then the moon draws a line round him, on the side it stands on: over his helmet, round his ears, along the rind.
-  if(moonlight>0.&&!lock_&&K!=Glass&&K!=Mouth) lit+=glow*moonlight*(1.-.5*colours_)*(.25+.75*sun)*pow(1.-nv,2.3)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*2.6*(wheel_?.7:K==Tape||K==Hem||K==Badge?.1:1.);
+  if(moonlight>0.&&!lock_&&!wheel_&&K!=Glass&&K!=Mouth) lit+=glow*moonlight*(1.-.5*colours_)*(.25+.75*sun)*pow(1.-nv,2.3)*smoothstep(-.25,.5,dot(n,key))*sat(.35-dot(V,key))*2.6*(K==Tape||K==Hem||K==Badge?.1:1.);
   if(moonlight>0.&&!wheel_){
     float side=dot(n,key);
     float rim=sq(1.-nv)*smoothstep(-.52,.56,side+n.y*.6)*(.75+.41*sun);
