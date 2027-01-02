@@ -248,7 +248,8 @@ export const COAT_STUFFS = `
     soft=1.; shine=mix(.22,1.5,worn); tight=mix(14.,90.,worn); mirror_=mix(.15,1.1,worn);
     float k=max(marks_.z<8.?marks_.z:.13,.004), cell=cracked(Q/k), bump=smoothstep(0.,.34,cell), seen=1.-smoothstep(.12,.5,px/k);
     relief=k*.09*bump*seen;
-    c*=mix(1.,.86+.16*bump,seen)*(.8+.38*tuft.r);
+    // (The grain of a nose says so itself how wide it is; it has to be seen from as far off as his eye.)
+    c*=mix(1.,mix(.86,.66,step(marks_.z,1.))+mix(.16,.42,step(marks_.z,1.))*bump,seen)*(.8+.38*tuft.r);
     c=mix(c,c*vec3(1.2,.72,.66),(1.-smoothstep(.2,.8,open))*.5);
     glint=.35+.65*nap.r; rough_=.08*(1.-worn); wavy=.08;
   }else if(K==Hoof){

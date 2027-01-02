@@ -234,7 +234,7 @@ function flyOf(me: Me, s: State, f: Frame, sink: Parameters<Actor['draw']>[1]): 
 
 /** Where one looks at his eye from: so far from it, in metres, so far round from where it looks, in radians, towards his ear if whoever rides stands before his nose, and towards his nose if he has come as far as his cheek; and so much higher; so much of the picture is his who rides. He is no farther from that eye than `near`, and as one sees it
  * at least so far beside it, in radians: or there is no such picture. */
-const CHEEK = { far: 12, round: [0.55, -0.8], up: 0.4, his: 0.52, wide: 0.86, near: 9.5, beside: 0.23 } as const
+const CHEEK = { far: 12, round: [-0.8, 0.55], up: 0.4, his: 0.52, wide: 0.86, near: 9.5, beside: 0.23 } as const
 /** In two seconds (`u`, 0 to 1) it comes nearer by a hand. */
 function cheek(s: State, g: Lies, to: 1 | -1, round: number, u = 0): { at: V3; aim: V3 } {
   const k = to < 0 ? 1 : -1, { at, out } = eyeNow(s, g, k), [x, y, z] = s.ride.at, l = Math.hypot(out[0], out[2]) || 1, c = Math.cos(round * k), n = Math.sin(round * k), far = CHEEK.far - 0.5 * u
