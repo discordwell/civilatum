@@ -158,8 +158,8 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   }
   // It turns after him a little late, and sooner the nearer it is.
   const begins = clamp((s.tick - f.tick) / T.turns)
-  // Where the lens stands level his eyes have their place in the picture, and it looks a little to where his cheese has gone.
-  const off_ = Math.hypot(at[0] - him[0], at[2] - him[2]), by = Math.min(FALLS.past, FALLS.aside / (Math.hypot(ix, iz) || 1)), looks: V3 = level && !c.off ? [him[0] + ix * by, him[1] + FALLS.high + (FALLS.eyes - 0.5) * 2 * Math.tan(c.eye.wide / 2) * off_, him[2] + iz * by] : [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]]
+  // Where the lens stands level his eyes have their place in the picture, and it looks a little to where his cheese has gone; held upright there is no room for that, and he had been cut off at its side.
+  const off_ = Math.hypot(at[0] - him[0], at[2] - him[2]), by = Math.min(FALLS.past, FALLS.aside / (Math.hypot(ix, iz) || 1)) * clamp((shape - 0.8) / 0.7), looks: V3 = level && !c.off ? [him[0] + ix * by, him[1] + FALLS.high + (FALLS.eyes - 0.5) * 2 * Math.tan(c.eye.wide / 2) * off_, him[2] + iz * by] : [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]]
   const goes = mix3(c.eye.aim, looks, 1 - Math.exp(-dt * (c.off ? 22 : 15) * begins))
   const aim = level && !c.off ? add(at, turned(sub(c.eye.aim, c.eye.at), sub(goes, at), FALLS.turns * (s.tick - (c.dove ?? -1e6) < FALLS.rights ? 2.6 : 1) * dt)) : goes
   const far = Math.hypot(...sub(him, at))
