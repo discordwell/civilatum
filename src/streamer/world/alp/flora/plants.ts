@@ -314,7 +314,7 @@ const HEADS: Record<Flower, (p: Plant, near: Near, soon?: boolean) => void> = {
     }
     // From afar one sees its lit lobes: with the dark of its tube in it a slope of them was a flock of birds.
     // (The throat, its specks, the stripes outside and the light on its edge are the painter's: draw/alp/bloom.ts.)
-    p.sheet(f, { part: 'trumpet', net: [[60, 30, 15][near]!, [13, 5, 2][near]!], colour: (_, v) => near === 2 ? blend([0.13, 0.2, 0.47], [0.27, 0.4, 0.76], v) : blend([0.1, 0.15, 0.376], [0.172, 0.286, 0.627], step(0.3, 0.72, v)), thin: 0.42 })
+    p.sheet(f, { part: 'trumpet', net: [[60, 30, 20][near]!, [13, 5, 3][near]!], colour: (_, v) => near === 2 ? blend([0.13, 0.2, 0.47], [0.27, 0.4, 0.76], v) : blend([0.1, 0.15, 0.376], [0.172, 0.286, 0.627], step(0.3, 0.72, v)), thin: 0.42 })
     // The calyx: a green sleeve with five teeth, a third of the way up.
     if (near < 2) for (let i = 0; i < 5; i++) spike(p, [Math.cos(i * 1.257) * 0.03, -0.06, Math.sin(i * 1.257) * 0.03], [Math.cos(i * 1.257) * 0.3, 0.95, Math.sin(i * 1.257) * 0.3], 0.25, 0.034, (_, v) => blend([0.27, 0.37, 0.16], [0.24, 0.26, 0.2], v), { part: 'leaf', along: near ? 2 : 4, thin: 0.25 })
   },
