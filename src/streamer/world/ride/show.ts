@@ -42,6 +42,8 @@ interface Show {
   hung?: { eye: Eye; tick: number; /** How far it and what it looked at were then from what the eye behind him saw: he rolls on, and it may be towards it. */ off?: { up: number; aim: V3; round: Round } }
   /** Whether one sees him in a fall, and from where else one would. */
   seeks?: Seeking
+  /** The tick at which it came out of a dive. */
+  dove?: number
   /** It goes to him round him: from the other side of him. */
   goes?: Round
 }
@@ -113,6 +115,8 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   const left = f.still <= s.tick ? 0 : untilDown(him, f.him.v, floor)
   const down = c.held[1] - him[1]
   if (!c.off && f.still > s.tick && !f.wet && f.from.at[1] - him[1] > T.dives * 0.5 && down > T.dives && him[1] - floor > 2) c.off = sub(c.eye.at, him)
+  // It had gone down after him and was right over him, and there it had stayed: the last picture of every deep fall was a helmet from above, and no face (2027-01-02). As he lies there it goes out beside him and down, as far as it waits for everybody else.
+  if (w.map.level && c.off && f.still <= s.tick) Object.assign(c, { held: c.eye.at, off: null, free: 1, dove: s.tick })
   if (w.map.level && !c.off && !f.wet) {
     const to = seeks(w, s, f, (c.seeks ??= unseeking()), c.held, dt / DT)
     // A cut, and he is in the middle of it.
@@ -157,7 +161,7 @@ function after(c: Show, w: World, s: State, f: Fall, shape: number, own: Eye, dt
   // Where the lens stands level his eyes have their place in the picture, and it looks a little to where his cheese has gone.
   const off_ = Math.hypot(at[0] - him[0], at[2] - him[2]), by = Math.min(FALLS.past, FALLS.aside / (Math.hypot(ix, iz) || 1)), looks: V3 = level && !c.off ? [him[0] + ix * by, him[1] + FALLS.high + (FALLS.eyes - 0.5) * 2 * Math.tan(c.eye.wide / 2) * off_, him[2] + iz * by] : [him[0], him[1] + (c.off ? 0.1 : 0.2), him[2]]
   const goes = mix3(c.eye.aim, looks, 1 - Math.exp(-dt * (c.off ? 22 : 15) * begins))
-  const aim = level && !c.off ? add(at, turned(sub(c.eye.aim, c.eye.at), sub(goes, at), FALLS.turns * dt)) : goes
+  const aim = level && !c.off ? add(at, turned(sub(c.eye.aim, c.eye.at), sub(goes, at), FALLS.turns * (s.tick - (c.dove ?? -1e6) < FALLS.rights ? 2.6 : 1) * dt)) : goes
   const far = Math.hypot(...sub(him, at))
   const wide = fit(c.off ? mix(0.95, 0.8, near) : clamp(2 * Math.atan(T.tall / (level ? FALLS.fills : T.fills) / 2 / Math.max(far, 1)), T.narrow, own.wide), shape)
   const up: V3 = c.off ? mix3([0, 1, 0], along(headway(f)), clamp((at[1] - him[1]) / far) ** 2 * 0.8) : mix3(c.eye.up, [0, 1, 0], 1 - Math.exp(-dt * 7))
@@ -230,7 +234,7 @@ export function shown(w: World, s: State, own: Eye, shape: number, calm: boolean
     c.hung = { eye: c.eye, tick: s.tick }
     return c.eye
   }
-  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined, lost: false, seeks: undefined })
+  if (f && c.fall !== f.from.at[0] + f.from.at[2]) Object.assign(c, { fall: f.from.at[0] + f.from.at[2], held: c.eye.at, off: null, free: 1, hid: 0, k: 1, hung: undefined, lost: false, seeks: undefined, dove: undefined })
   // It stays until he is up and runs, for he has something to say about it (hero/fall.ts); with something in between it gives him back at once.
   const stays = f && (s.tick < f.up || (w.map.level && s.tick < f.still + FALLS.stays)) && !c.lost
   if (stays && c.k > 0) {
