@@ -123,13 +123,17 @@ vec3 grown(inout vec3 c, inout vec3 n, inout float sun){
   }else if(kind==PUMPKIN_||kind==BUR_){
     // Of both the veins run out from where the stalk is, like the fingers of a hand: of butterbur nearly all the way round.
     bool bur_=kind==BUR_;
-    float r; vec4 k=fingered(vec2(uv.x,uv.y*2.-(bur_?1.:.62))+vec2((b.r-.5)*.05,(b.g-.5)*.05),7.,bur_?2.83:2.35,.045,r);
+    float r; vec4 k=fingered(vec2(uv.x,uv.y*2.-(bur_?1.:.62))+vec2(b.r-.5,b.g-.5)*(bur_?.018:.05),7.,bur_?2.83:2.35,bur_?.038:.045,r);
     vein=k.x;
     float net=thread(b.b,.07)*.6+thread(d_.r,.08)*.4*fine_;
     vec3 h1=hilly(q/1.9+own_*5.1,vec3(0.,0.,1.));
-    tilt=(.045*k.zw/large+h1.xy/1.9*.09)*lift;
-    c=mix(c,vec3(.6,.7,.38),vein*.8);
-    c=mix(c,c*1.2,net*.4*near_);
+    tilt=((bur_?.07:.045)*k.zw/large+h1.xy/1.9*(bur_?.05:.09))*lift;
+    // (Of butterbur only the seven great ribs are pale; the others one sees by how the skin stands up between them. All of one strength they had been cracks in paint: an art director, 2027-01-02.)
+    float great_=smoothstep(.6,.95,vein);
+    c=bur_?mix(c,vec3(.56,.63,.35),.23*vein+.45*great_):mix(c,vec3(.6,.7,.38),vein*.8);
+    c=mix(c,c*1.2,net*(bur_?.2:.4)*near_);
+    // And towards its rim it is thin.
+    if(bur_) thin*=mix(.7,1.25,smoothstep(.3,1.,r));
     // White flecks where the veins fork, as they all have.
     if(!bur_) c=mix(c,vec3(.62,.68,.52),smoothstep(.6,.72,a.b)*smoothstep(.45,.6,b.r)*.22*(1.-vein));
     else if(under_){ c=mix(c,vec3(bright(c))*vec3(1.,1.06,.84),.25)*1.06; wax*=.2; }
