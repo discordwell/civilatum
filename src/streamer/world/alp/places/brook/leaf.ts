@@ -6,7 +6,7 @@ import { wrap } from '../../../ride/tuning'
 import type { Prop, Site, State } from '../../../types'
 import { metreAt, middle } from '../../stream'
 import { ALP } from '../../stuff'
-import { butter, sheet } from './plants'
+import { burLeaf } from './plants'
 import { STONES } from './stones'
 
 // The second ride: a leaf of butterbur, as large as a boat, that has come loose and lies at the shore of the mill's pool. Whoever rolls onto it goes with it, down five steps and through the pools between them; A and D lean it to one side, Space hops off.
@@ -88,9 +88,8 @@ export function leaf(site: Site): void {
 const boats = [0, 1].map((k): Prop => ({
   id: `leaf.boat.${k}`, seen: 260,
   draw(s) {
-    const shape = butter(SIZE, 4, 0.2)
-    sheet(s, (u, v) => { const [x, y, z] = shape((u + 1) / 2, v); return [x, y - 0.1 - k * 0.12 * Math.exp(-(x * x + z * z) / 1.6), z] }, 7, 44, (u, v) => mix3(mix3([0.24, 0.42, 0.14], [0.42, 0.55, 0.2], (u + 1) / 2), [0.56, 0.62, 0.32], 0.5 * Math.max(0, Math.cos((v * 2 - 1) * 2.86 * 7.5)) ** 6), ALP.leaf)
-    tube(s, [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => ({ o: [-0.4 - 5.2 * u, -0.05 - 0.25 * u * u, 0.8 * Math.sin(u * 2.7) * u] as V3, x: [0, 1, 0] as V3, z: [0, 0, 1] as V3, rx: 0.2 - 0.08 * u, rz: 0.2 - 0.08 * u })), { c: [0.45, 0.33, 0.22], stuff: ALP.stalk, segs: 7 })
+    burLeaf(s, 0, { o: [0, -0.06 - k * 0.1, 0], out: [1, 0, 0], leans: 0, size: SIZE, hangs: -0.2, domes: 0.03, seed: 4, ribs: false })
+    tube(s, [0, 0.2, 0.4, 0.6, 0.8, 1].map((u) => ({ o: [-0.4 - 5.2 * u, -0.05 - 0.25 * u * u, 0.8 * Math.sin(u * 2.7) * u] as V3, x: [0, 1, 0] as V3, z: [0, 0, 1] as V3, rx: 0.11 - 0.04 * u, rz: 0.11 - 0.04 * u })), { c: [0.42, 0.46, 0.22], stuff: ALP.stalk, segs: 8 })
   },
 }))
 const frame = (me: Boat): Frame => turned(add(lies(me).at, [0, 1, 0], me.bump), me.yaw, me.slip * 0.03 + 0.03 * Math.sin(me.tick / 31), me.tilt)

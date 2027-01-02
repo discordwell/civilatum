@@ -3,6 +3,7 @@
 import { AT, NUMBERS } from '../cast/craft/clay'
 import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { COATS, COAT_STUFFS, COMBED, COMBS } from './coats'
+import { ALP } from './alp/block'
 import { PLUMAGE, PLUMAGE_ASKS } from './alp/plumage'
 import { NEAR } from './eye'
 import { FINERY, FINERY_LIGHT, FINERY_WAYS } from './alp/finery'
@@ -45,6 +46,9 @@ const kinds = STUFFS.map((name, i) => `const int ${name[0]!.toUpperCase()}${name
 
 export const TOY_VERTEX = `
 ${AIR}
+#ifdef ON_ALP
+${ALP}
+#endif
 layout(location=0) in vec3 point;
 layout(location=1) in vec4 normal;
 layout(location=2) in vec3 bones;
@@ -113,6 +117,19 @@ void main(){
     // Keep the whole trunk in [4,5] so its shaded side can borrow skylight without bleaching the face.
     marks_.z=4.+min(gap,1.);
     if(lines.y<8.) P-=normalize(N)*wrap_.y*.078*(1.-smoothstep(.0,.3,gap));
+    // And where his cheese stands (hero/rolls.ts) the hair lies down under it, all of its length, and the skin gives by a fiftieth of a wheel: the rim had gone into it as into water, and nobody saw where the weight goes in (two art directors, 2027-01-01).
+    // (Right under it nobody sees that: it goes a hand farther than the wheel does, and there each hair leans out from it.)
+    float press_=0.;
+    vec2 goes_=vec2(cos(tide.z),-sin(tide.z)), from_=vec2(0.);
+    for(int i=0;i<2;i++){
+      vec2 o_=P.xz-alpStands[i].xy;
+      float along=dot(o_,goes_)/(alpStands[i].z*1.5+.1), aside=abs(dot(o_,vec2(-goes_.y,goes_.x))), much=alpStands[i].w*exp(-along*along)*(1.-smoothstep(alpSize.z+.05,alpSize.z+.5,aside));
+      if(much>press_){ press_=much; from_=o_; }
+    }
+    press_*=1.-smoothstep(.5,1.,abs(P.y-touch.y));
+    P.y-=press_*(lines.y<8.?.05+.12*wrap_.y:.05);
+    if(lines.y<8.) P.xz+=from_/max(length(from_),.05)*press_*wrap_.y*.1;
+    marks_.z=min(marks_.z,5.-press_);
   }
 #else
   vec2 foot_=vec2(texelFetch(rig,ivec2(${EYES},row),0).w,texelFetch(rig,ivec2(${EYES}+1,row),0).w);
@@ -695,7 +712,19 @@ ${COMBED}#if !AS_ALP
   else{
     lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.6;
     // Whoever is his wears the sun as he does (shade.ts); an eye is glass, and stays dark.
-    if(K!=Eye&&K!=Glass&&K!=Water){ vec3 to=sunward(n,toEye); lit=turnedAway(lit,n,to,r,K==Jelly?0.:.6)+(ghost>0.?vec3(0.):edgeOfLight(lies,to,sun,napped>.4?4.+5.*nap.r:7.)*mix(vec3(1.),dis(c)*1.1+.12,.5)); }
+    if(K!=Eye&&K!=Glass&&K!=Water){
+      vec3 to=sunward(n,toEye);
+      lit=turnedAway(lit,n,to,r,K==Jelly?0.:.6);
+#if AS_ALP
+      // By the form he has and not by every fibre on it, or it is a scribble; and a ribbon that is sewn round him, and what is pinned to it, has no edge of its own.
+      if(ghost<=0.&&K!=Wire&&K!=Hatfeather&&!(K==Felted&&worn<-.5)){
+        vec3 form=N/max(length(N),1e-6)*(gl_FrontFacing?1.:-1.), side_=sunward(form,toEye);
+        lit+=skyOver(sat(dot(form,toEye)),lies,side_,sun)*(.85+.3*nap.r)+edgeOfLight(lies,side_,sun,7.);
+      }
+#else
+      if(ghost<=0.) lit+=edgeOfLight(lies,to,sun,napped>.4?4.+5.*nap.r:7.)*mix(vec3(1.),dis(c)*1.1+.12,.5);
+#endif
+    }
   }
 #if AS_OLD
   lit=c*(shade+glow*step(.1,l)*sun);

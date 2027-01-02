@@ -90,8 +90,12 @@ void kith(vec3 by_){
   float far_=0.;
   if(own_) lit=wooden(c,n,way,far,far_)*underHim(P)+lamplight(c,P,n);
 #else
-  bool own_=${is(ALP.grown)};
-  if(own_){ lit=grown(c,n,sun); lit=(lit*besideHisFeet(P,sun)+lamplight(c,P,n))*underHim(P); }
+  bool own_=OF==0&&${is(ALP.grown)};
+  if(own_){
+#if !OF
+    lit=grown(c,n,sun); lit=(lit*besideHisFeet(P,sun)+lamplight(c,P,n))*underHim(P);
+#endif
+  }
 #endif
   else{
     // Of the island's stuffs, and how each of them takes the light; the alp's say it themselves (look.ts).
@@ -156,6 +160,8 @@ void kith(vec3 by_){
     lit+=(c*.7+.05)*edge*how.z*(shade*1.5*r.a+glow*back*back*1.1*(.25+.75*sun));
     // What of the sky lies in it.
     vec3 up_=reflect(way,n), sky_=airAt(vec3(up_.x,max(up_.y,0.),up_.z));
+    // Brass that mirrors a blue sky is green and grey, and a bell by day had been one of glass (a stranger, 2027-01-02): of the sky it keeps how bright it is, and little of the blue.
+    if(${is(ALP.brass)}) sky_=mix(vec3(bright(sky_))*vec3(1.1,1.,.82),sky_,.2);
     // In the cellar the morning stands in it, as narrow as the gap of the door: that is what makes it metal.
     if(metal){ float gap_=out_(P,up_); r=mix(r,vec4(glow*.3+shade*.3,1.),gap_); }
     if(how.x>0.){
@@ -168,12 +174,14 @@ void kith(vec3 by_){
 #ifndef LIVE
     if(snow) lit=firnLit(lit,c,n,P,way,far,sun,r,deep,sky_);
 #endif
+#if !OF
     if(${is(ALP.ice)}){
       // Of a brown path it shows how bright that is, and not how brown; and it hangs before the open sky, however little of that falls on it.
       r=mix(r,vec4(bright(r.rgb)*vec3(.7,.98,1.24),max(r.a,.75)),.85*alpBack.x);
       float body; lit=iceLit(c,n,P,way,sun,r,mirrors(up_.y,sky_,r,.05),body);
       if(film.y>.5) cover=again.z>.5?max(body,.1):max(floor(body*4.+grainy()*.9),1.)*.25;
     }
+#endif
     // All of it, or what is smooth would shine under him too.
     lit=beamed(lit*besideHisFeet(P,sun),c,P,n)*underHim(P);
 #ifdef LIVE
@@ -197,7 +205,7 @@ void kith(vec3 by_){
       lit=mix(lit,flameHue*fire/film.x,moonlight);
     }
   }
-#ifdef COPY
+#if defined(COPY) && !OF
   // What goes from before him does so in four steps, for each pixel has four samples, and never between two of them: that would be dots.
   float gone=own_||${is(STUFF.cloth)}?max(gone_,atLens(P)):gone_;
   if(gone>0.){
@@ -214,7 +222,11 @@ void kith(vec3 by_){
 #ifdef LIVE
   if(far_>0.) air=mix(air,woodfar(lit,far,way,P.y),far_);
 #endif
+#if OF
+  color=vec4(packed(${is(STUFF.glow, ALP.glow)}?mix(lit,air,.25):air),cover);
+#else
   color=vec4(packed(${is(STUFF.glow, ALP.glow)}?mix(lit,air,.25):air),paned(cover));
+#endif
 }
 `
 
@@ -250,7 +262,7 @@ void his(vec3 by_){
   }
   // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
   lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.7;
-  if(!plain&&!glows) lit=turnedAway(lit,n,to,r,.8)+edgeOfLight(lies,to,sun,7.);
+  if(!plain&&!glows) lit=turnedAway(lit,n,to,r,.8)+edgeOfLight(lies,to,sun,7.)+skyOver(e,lies,to,sun);
   if(said) lit=mix(lit,byTheLight(c),.58);
   else if(plain||glows) lit=c/film.x*(glows?1.9:1.);
   // What of him is in the water looks like it, with a white line round him where it begins.
@@ -290,7 +302,7 @@ void main(){
   roundHere=about(P,dot(by_,P-eye)>.05*length(P-eye)?-by_:by_);
 #ifdef HERO
   his(by_);
-#elif !OF
+#elif ANY_OTHER
   kith(by_);
 #elif OF<5
   kin(by_);

@@ -13,6 +13,7 @@ import type { Driver } from './car'
 import { chance, FACES, turnsInto } from './faces'
 import { bearing, relative, scale, size, squash, tumbling } from './frame'
 import type { HeroFrames } from './props'
+import { sideOf, under } from './hang'
 import { mouse } from './mouse'
 import { cap, dives, grown, lies } from './splat'
 import { drawWheel } from './wheel'
@@ -57,11 +58,25 @@ function leant(f: Frame, n: V3, much: number): Frame {
 
 /** What he has to say about it, when he can see again: that was nothing; nobody has seen it, has he; ow; and that was a good one. */
 const WELL = [FACES.proud, FACES.sheepish, FACES.phew, FACES.glad] as const
+/** On the alp each kind of fall ends in its own way, and one knows it by his outline alone. Who has run into something sits up straight and salutes, as ever: that one stays as it is (an art director: the best joke of all 66, 2027-01-01). `near`: one of his paws, now this, now that; `k`: ticks since his helmet landed. */
+const AFTER: Partial<Record<Fall['kind'], (near: 0 | 1, k: number) => Partial<Pose>>> = {
+  // Tipped over: he meant to sit down. Leant back on one paw, one leg over the other, and its toes go up and down.
+  tip: (near, k) => {
+    const d = near ? 1 : -1, back: V3 = [-0.42, -0.2, -d * 0.88], knee: V3 = [0.52, -0.24, d * 0.36], under: V3 = [0.92, 0.12, -d * 0.12], over: V3 = [0.84, 0.46, d * 0.02]
+    return { ...turnsInto(FACES.whistles, FACES.proud, ease((k - 32) / 7)), hands: near ? [back, knee] : [knee, back], feet: near ? [under, over] : [over, under], toes: near ? [1.2, 1 + 0.3 * Math.sin(k * 0.5)] : [1 + 0.3 * Math.sin(k * 0.5), 1.2], roll: 0.44, nod: -0.16, cock: d * 0.2, arms: 1.05, splay: 0, turn: d * 0.5 * (1 - ease((k - 30) / 6)), you: ease((k - 28) / 4) }
+  },
+  // Come down much too hard: and he stands it. Well, sits.
+  squash: (_, k) => ({ ...FACES.joy, shut: 0.3, mouth: 0.8, hands: pair(-0.22, 0.92 + 0.05 * Math.sin(k * 0.9), 1.24), feet: pair(0.72, 0.24, 0.66), toes: [1.2, 1.2], spreads: [1, 1], roll: 0.1, nod: 0.16, arms: 1.2, splay: 1, shell: 0.06 * Math.abs(Math.sin(k * 0.45)) }),
+  // From far up: he has had enough, and lies there like a star.
+  drop: (near, k) => ({ ...FACES.phew, shut: 0.35, hands: pair(-0.05, 0.3 + 0.04 * Math.sin(k * 0.3), 1.3), feet: pair(0.72, 0.1, 0.62), toes: [1.1, 1.1], spreads: [1, 1], roll: 0.95, up: 0.44, nod: -0.62, cock: near ? 0.14 : -0.14, arms: 1.25, splay: 1 }),
+  // Out of the water: both paws on his belly, and out it comes.
+  splash: (_, k) => ({ ...turnsInto(FACES.huffs, FACES.blows, ease((k - 24) / 4)), cheeks: 1.7 * (1 - ease((k - 24) / 10)), hands: pair(0.5, -0.16, 0.24), roll: 0.28, nod: 0.3, arms: 1, splay: 0.2 }),
+}
 /** He sits there, his face to you, and has nothing on his head. Here it comes: dark. He feels for it with both hands, pushes it up, and there you are. For 0.6 s, and then he has a wheel to
  * fetch. Its beats are ticks since the helmet landed (`capOn`). */
 function finds(p: Pose, s: State, f: Fall) {
   const k = s.tick - capOn(f), n = Math.floor(chance(f.tick) * WELL.length), near = chance(f.tick + 0.5) < 0.5 ? 1 : 0
-  if (f.wet) return bobs(p, k)
+  if (f.wet) return bobs(p, k, s.map === 'alp' ? (near ? 1 : -1) : 0)
   if (k < -10) return
   // He hears it before it is there.
   toward(p, between(k, -10, 1, 4), { ...FACES.alarm, nod: 0.42, turn: 0, cock: 0, dizzy: 0, ears: 0.8, gaze: [1, 7, 0] })
@@ -77,17 +92,21 @@ function finds(p: Pose, s: State, f: Fall) {
   // There you are.
   const sees = ease((k - 14) / 5), said = ease((k - 24) / 6)
   toward(p, sees, { ...turnsInto(FACES.alarm, WELL[n]!, said), arch: 0.5, shut: 0.12 * said, mouth: mix(0.1, WELL[n]!.mouth, said), cock: 0.16 * (near ? 1 : -1) * said, nod: 0.06 + 0.05 * Math.sin(k * 0.3), ears: mix(0.9, 0.4, said) })
+  const own = s.map === 'alp' ? AFTER[f.kind] : undefined
+  if (own) toward(p, ease((k - 13) / 7), own(near, k))
   // One hand stays up there; the other has had enough.
-  if (said) p.hands[near] = mix3(p.hands[near], [0.3, -0.3, near ? 0.66 : -0.66], said)
+  else if (said) p.hands[near] = mix3(p.hands[near], [0.3, -0.3, near ? 0.66 : -0.66], said)
   // His eyes are at his wheel before he is.
   toward(p, ease((s.tick - f.up + 9) / 4), { you: 0, gaze: [5, 0.2, 0] })
 }
 
-/** In the water only the helmet looks out. Then two eyes, from under the brim, with his cheeks full: has anybody seen that? And under him comes his wheel. */
-function bobs(p: Pose, k: number) {
+/** In the water only the helmet looks out. Then two eyes, from under the brim, with his cheeks full: has anybody seen that? And under him comes his wheel. `d`, on the alp: with that paw he waves, it is nothing. */
+function bobs(p: Pose, k: number, d: number) {
   if (k < 0) return
   const up = ease((k - 3) / 8), spits = ease((k - 16) / 5)
   toward(p, 1, { ...turnsInto({ ...FACES.alarm, mouth: 0, pucker: 0.8, cheeks: 1.4 }, FACES.sheepish, spits), dizzy: 0, turn: 0, cock: 0.08 * Math.sin(k * 0.3), nod: 0.1, slip: mix(-0.42, 0.1, up), shell: 0, ears: -0.2, droop: 0.5 * (1 - spits), you: 1, hands: pair(0.3, -0.05, 0.95) })
+  const wave: V3 = [0.1, 1.05, d * (1.3 + 0.16 * Math.sin(k * 0.75))]
+  if (d) p.hands[d > 0 ? 1 : 0] = mix3(p.hands[d > 0 ? 1 : 0], wave, ease((k - 12) / 7))
 }
 /** So far he comes up out of the water for that. */
 const bobsUp = (s: State, f: Fall): number => (f.wet ? 0.36 * ease((s.tick - capOn(f) - 3) / 8) * (1 - ease((s.tick - f.up) / 8)) : 0)
@@ -100,6 +119,9 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   // For the rules he was already over to the side when he let go; one has seen him over his cheese, and from there he is thrown, in a quarter of a second.
   const skid = f.kind === 'tip' && skidOf(s)
   if (skid) him.o = add(him.o, [skid.out[0], 0, skid.out[1]], ease((s.tick - f.tick) / 15) - 1)
+  // He has hung there by one paw, and for a moment he goes on hanging so (hero/hang.ts).
+  const hung = f.slipped && s.map === 'alp' ? sideOf(him.z, f.slipped.out) : 0
+  if (hung) Object.assign(him, under(him, hung, f.slipped!.out, 1 - ease((s.tick - f.tick - 8) / 16)))
   const wheel = s.ride.kind === 'wheel'
   if (s.ride.kind === 'wheel') drawWheel(m, s, thing, s.ride.radius)
   // Each tick stays in the far future until the engine knows when it happens.
@@ -129,6 +151,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   toward(p, 1 - ease((tumbles - 20) / 8), {
     yaw: eye * 0.48, turn: eye * 0.52, nod: 0.1, shut: 0, wide: 1, mouth: 0.37, slip: 0.06, shell: 0.1, ears: 1, cheeks: 0,
   })
+  p.spreads = [0, 0]
   // The flop is in the pose, so the tail can still curl up.
   toward(p, down, {
     roll: -1.48, fore: -0.34, up: 0.38, nod: 0.49, yaw: 0, coil: 0.21, turn: 0.1,
@@ -147,6 +170,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
     const [x, , z] = relative(him, thing.o), l = Math.hypot(x, z) || 1, hides = sit * clamp((x * Math.cos(you) - z * Math.sin(you)) / l * 3 - 1.4) * clamp(3.2 - l)
     toward(p, hides, { up: p.up + 0.5, feet: pair(0.06, 0.08, 0.3), toes: [0, 0], roll: -0.12 })
   }
+  toward(p, onFeet, { spreads: [0, 0] })
   // All fours in diagonal pairs.
   const high = Math.cos(t * 28)
   toward(p, onFeet, {
@@ -171,7 +195,7 @@ export function fall(m: Sink, s: State, f: Fall, shot: Shot, frames?: HeroFrames
   toward(p, ease((since(f.on) + 7) / 7), standing())
 
   // A long way down, on his back.
-  if (wheel && f.still > s.tick) dives(p, s, f, ease((him.x[1] - 0.45) / 0.4) || (f.slipped ? 1 : 0))
+  if (wheel && f.still > s.tick) dives(p, s, f, ease((him.x[1] - 0.45) / 0.4) || (f.slipped ? 1 : 0), hung)
   const landed = wheel ? lies(p, s, f, shot) : null
 
   // As he springs up he unfolds again. At touchdown his centre is a standing

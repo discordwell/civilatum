@@ -43,12 +43,13 @@ function shingle(s: Sink, { u, z, wide, long, seed, c, curl, skew, split }: Shin
     const rows = [0, 0.62, 1].map((v, r): V3[] => {
       const x = (v - 1) * long + slip, base = 0.05 + 0.42 * v
       const top = Array.from({ length: cols + 1 }, (_, j): V3 => {
-        const w = (b + ((a - b) * j) / cols) * wide, across = w / wide
+        const w = (a + ((b - a) * j) / cols) * wide, across = w / wide
         const y = base + thick * (r === 2 ? 0.72 : 1) + curl * (4 * across * across + v * v * 0.8) + 0.045 * hills(across * 5 + seed, v * 2 + seed * 0.3, 41)
         return [x * cs - w * sn + (r === 2 ? 0.16 * (dice(seed + j * 3 + i) - 0.6) : 0), y, w * cs + x * sn]
       })
       const low = base + curl * (r === 2 ? 1.4 : 0.4)
-      return [...top, [x, low - 0.02, a * wide + x * sn], [x, low - 0.02, b * wide + x * sn]]
+      // (Round from its one side over its back to the other, as `skin` wants it. The other way round every shingle looked into the house: the roof was lit from below, black in the sun, until one was so far off that the plain ones came.)
+      return [...top, [x, low - 0.02, b * wide + x * sn], [x, low - 0.02, a * wide + x * sn]]
     }).map((r) => r.map(([x, y, w]): V3 => [x + u, y, w + z]))
     skin(s, rows, (r, j) => (j < cols && r === 1 ? c : paler(c, 0.8)), ALP.shingle)
     // Its foot, where the rain has made it dark.
@@ -116,7 +117,7 @@ const POLES: readonly (readonly [x: number, from: number, to: number])[] = [
 export function weights(site: Site): void {
   for (const [i, [x, from, to]] of POLES.entries()) {
     const y = roofAt(x) + 1.25, half = (to - from) / 2, thick = 0.62 + 0.16 * dice(i), o: V3 = [x, y, (from + to) / 2], turnedBy = (dice(i + 4) - 0.5) * 0.03
-    once(site, 'pole', o, -Math.PI / 2 + turnedBy, 0, (s) => pole(s, turned(o, -Math.PI / 2 + turnedBy, 0, 0), { half, r: [thick, thick * 0.72], c: each(GREY, i), seed: i * 3 + 1, sides: 9, crook: 0.35, knots: 6 }),
+    once(site, 'pole', o, -Math.PI / 2 + turnedBy, 0, (s) => pole(s, turned(o, -Math.PI / 2 + turnedBy, 0, 0), { half, r: [thick, thick * 0.72], c: each(GREY, i), seed: i * 3 + 1, sides: 15, crook: 0.35, knots: 6 }),
       { seen: 700, floor: 'wood', solid: (s) => pole(s, turned(o, -Math.PI / 2 + turnedBy, 0, 0), { half, r: [thick, thick * 0.72], c: GREY, seed: i * 3 + 1, sides: 6, crook: 0.35, knots: 0, every: 8 }) })
     // Stones lie on it, and lean on it from above: what somebody could carry up, a slab here, a lump there, two together and then none for a while. All of one size and one step apart they had been a string of beads (an art director, 2027-01-01).
     for (let n = 0, z = from + 2.5 + 2 * dice(i * 7); z < to - 1.5; n++, z += dice(i * 11 + n) < 0.3 ? 3.4 : 7 + 8.5 * dice(i * 13 + n)) {
@@ -129,7 +130,8 @@ export function weights(site: Site): void {
 function lies(site: Site, at: V3, n: V3, r: V3, turn: number, seed: number): void {
   const f = flatOn(at, n, turn), c = each(mix3(ROCK, WARM, dice(seed + 9)), seed, 0.16)
   site.draw((s) => {
-    stone(s, f, r, c, seed)
+    // (As near as one rolls past it, eleven corners round it had been nine straight edges: an art director, 2027-01-01.)
+    stone(s, f, r, c, seed, { fine: Math.round(15 + 6.5 * Math.max(r[0], r[2])), worn: 0.15 })
     if (dice(seed * 3) > 0.45) for (let i = 0; i < 2; i++) moss(s, flatOn(add(place(f, [0, -r[1] * 0.75, 0]), [Math.cos(turn + i * 2) * r[0] * 0.95, 0, Math.sin(turn + i * 2) * r[2] * 0.95]), n), 0.7 + 0.5 * dice(seed + i), 0.35, seed + i, each(MOSS, seed + i))
   }, { seen: 480 })
   site.draw((s) => stone(s, f, r, c, seed, { fine: 6, flat: 4 }), { solid: 'only', floor: 'stone' })
@@ -147,7 +149,9 @@ function* ridge(site: Site): Generator<void, void, void> {
     for (let i = 0; i < 26; i++) {
       const z = north + 2 + i * 3.9 + dice(i) * 2, side = dice(i * 3) > 0.35 ? -1 : 1
       if (z > gap - 1 && z < on + 1) continue
-      moss(s, turned([side * (1.05 + 0.5 * dice(i + 7)), roofAt(1.4) + 0.55, z], i), 0.8 + 1 * dice(i + 2), 0.34, i, each(MOSS, i, 0.2))
+      // In the joint between the trunk and the shingles, along it and on their slope.
+      const x = side * (half + 0.16 + 0.3 * dice(i + 7)), r = 0.42 + 0.75 * dice(i + 2) ** 1.5
+      moss(s, flatOn([x, roofAt(x) + ROOF.lies + 0.1, z], unit([side * ROOF.fall, 1, 0]), Math.PI / 2 + 0.16 * (dice(i + 4) - 0.5)), r, 0.2 + 0.16 * r, i, each(MOSS, i, 0.2), 1.5 + 1.3 * dice(i + 6))
     }
   }, { seen: 200 })
   yield

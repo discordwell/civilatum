@@ -24,6 +24,7 @@ import { cook } from './kitchen'
 import { combo } from './combo'
 import { note } from './players'
 import { radio } from './radio'
+import { beats } from '../ride/leap'
 import { skidOf, wobbles } from '../ride/skid'
 import { rig, type BandId, type Rig } from './rig'
 import { kept } from './shelf'
@@ -352,7 +353,7 @@ export function ears() {
       // A cube has four of them.
       const each = (2 * Math.PI) / (s.bugs.includes('cubeWheel') ? 4 : 1)
       const [a, b] = [Math.floor(lay / each), Math.floor(r.turn / each)]
-      if (a !== b && Math.abs(r.turn - lay) < 3 && !r.whole) {
+      if (a !== b && Math.abs(r.turn - lay) < 3 && beats(r)) {
         const edge = Math.max(a, b) * each
         const when = t - dt * clamp((r.turn - edge) / (r.turn - lay))
         const deep = s.place === 'under'

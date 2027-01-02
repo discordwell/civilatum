@@ -72,6 +72,8 @@ export const BLADE_VERTEX = `
 layout(location=0) in vec4 blade; // from side to side, up, which one of its tuft, 0
 #ifdef HIGH
 layout(location=4) in vec4 plant; // where its tuft stands, and two dice of that (alp/flora/stands.ts)
+#else
+layout(location=4) in vec2 cell;  // the square of its ring it stands in (meadow.ts, \`lawn\`)
 #endif
 uniform vec4 shape;   // how broad, how tall, how many of them there are, how far they stand round their middle
 ${PLACED}
@@ -89,7 +91,6 @@ void main(){
   vec4 r=roll(plant.zw*811.), k=roll(plant.wz*577.+blade.z*13.);
   vec2 mid=plant.xy,
 #else
-  vec2 cell=corner+vec2(gl_InstanceID%across,gl_InstanceID/across);
   vec4 r=roll(cell+ring.w*91.), k=roll(cell*1.7+blade.z*13.+ring.w*37.);
   vec2 mid=(cell+.5+(r.xy-.5)*.96)*ring.x,
 #endif
