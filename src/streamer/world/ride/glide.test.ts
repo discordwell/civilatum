@@ -4,7 +4,7 @@ import { buildNow } from '../land/build'
 import type { Eye, State, V3, Wheel, World } from '../types'
 import { glides, hiddenFrom } from './glide'
 import { eyeOf } from './eye'
-import { create } from './index'
+import { create, step } from './index'
 import { sightOf } from './sight'
 import { learns } from './softs'
 
@@ -61,4 +61,15 @@ test('as he tips over an edge one goes on seeing him from where one did', () => 
   s.hang = { tick: s.tick, phase: 'over', since: s.tick, edge, out, deep: 9, in: 3, yaw, v: 2, seen: [edge[0] + out[0] * 3, edge[1] - 1, edge[2] + out[1] * 3], from: { him: [at[0], at[1] + 2.5, at[2]], thing: [at[0], at[1] + 1, at[2]], q: [0, 0, 0, 1] } }
   s.held = 'hang'
   for (let i = 0; i < 6; i++) expect(apart(look(false).at, was.at)).toBeLessThan(0.5)
+})
+// Regression (2027-01-02): falling past the hives he had been behind their lamp for a second, for it had said to nobody that it hangs there.
+test('a lamp on its hook hides whoever is behind it', () => {
+  const lamps = w.actors.filter(({ id }) => /(^|\.)lamp(\.|$)/.test(id) && ['tree.hives.lamp', 'yard.lamp', 'tree.lamp'].includes(id))
+  expect(lamps).toHaveLength(3)
+  for (const { id, at: [x, y, z] } of lamps) {
+    const s = create(w, { seed: 1, ride: 'wheel', at: { at: [x + 3, y - 4, z], yaw: 0 } })
+    step(w, s, {})
+    s.tick++
+    expect(Math.min(...[0, 0.8, 1.6, 2.4].map((a) => { const [c, n] = [Math.cos(a) * 1.6, Math.sin(a) * 1.6]; return sightOf(w, s)([x + c, y - 2, z + n], [x - c, y - 2, z - n]) })), id).toBeLessThan(1)
+  }
 })
