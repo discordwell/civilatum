@@ -188,7 +188,10 @@ void main(){
   float sun=P_s.w;
 #endif
   flamesAt(P);
-  vec3 own=lin(c), l=moonseen(own,MOON_TAKES), t=sieved(l)*1.12;
+  // When the sun has gone nothing comes through a leaf any more, and its yellow goes: over a dusky meadow the tree had stood as at noon (an art director, 2027-01-02).
+  vec3 own=lin(c), l=moonseen(own,MOON_TAKES);
+  if(afterglow>0.){ l=mix(l,bright(l)*vec3(.8,1.,.95),(.6*afterglow)); sun*=1.-.6*afterglow; }
+  vec3 t=sieved(l)*1.12;
   float open_=C_o.a;
   vec3 lit=leafed(l,t,n,way,sun,.3+.7*open_,thin,wax);
   // In a crown the light goes from leaf to leaf: what has been through one lights the next.
