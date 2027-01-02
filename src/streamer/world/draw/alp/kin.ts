@@ -103,7 +103,7 @@ void kith(vec3 by_){
     // No big face is one colour: whoever painted it mixed anew now and then, and one sees the brush close by.
     if(water||${is(ALP.glass)}){
       vec3 a=blots(q/23.+S*.13), b=blots(q.yx/2.7), brush=texture(marks,vec3((q+q.yx*vec2(.31,-.31))/3.7,${HATCH}.)).rgb;
-      float much=water?1.:.45, close_=1.-smoothstep(12.,46.,far);
+      float much=water?.3:.45, close_=1.-smoothstep(12.,46.,far);
       c*=1.+much*(.16*(a.r-.5)+.09*(a.g-.5)+.05*(b.g-.5)*close_-.018*(brush.r-.35)*close_);
       c*=mix(vec3(1.),mix(vec3(.95,.99,1.05),vec3(1.05,1.01,.93),smoothstep(.25,.75,a.g)),much);
       how.x*=.7+.6*b.b;
@@ -121,8 +121,9 @@ void kith(vec3 by_){
       // A film of it, a trough: it has ripples, and the sky in them.
       vec3 u=blots(P.xz/2.3+time*vec2(.03,.018)), v=blots(P.zx/1.1-time*vec2(.05,.03));
       if(n.y>.7){
-        n=normalize(n+vec3(u.b+v.g-1.,0.,u.g+v.b-1.)*.22);
-        c=mix(c,vec3(.93,.99,.97),max(0.,1.-abs(u.b+v.b-1.)*8.)*.3)*(.9+.16*u.g);
+        // What stands in a pan hardly moves: one looks into the dark of it, and at its far side into the sky. (With the ripples of a brook it was blue noise: an art director, 2027-01-02.)
+        n=normalize(n+vec3(u.b+v.g-1.,0.,u.g+v.b-1.)*.016);
+        c*=.34;
       }else c=mix(c,vec3(.9,1,1),smoothstep(1.3,1.7,sin(P.x*7.+P.z*12.+P.y+time*4.)*.3+sin(P.z*9.-P.x*5.+P.y*2.+time*8.)*.45+sin(P.x*4.+P.z*4.+P.y*1.5+time*6.))*.95);
     }
     c=lin(c);
