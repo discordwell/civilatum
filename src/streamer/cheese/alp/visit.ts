@@ -25,8 +25,9 @@ export interface Picture {
   shown: boolean
   /** What the card did in it for the first time. */
   firsts: readonly First[]
-  /** What the painter had by then of what comes after the first one (kit.ts, `Later`). */
+  /** What the painter had by then of what comes after the first one (kit.ts, `Later`); and for so many ticks he had slept. */
   has: number | 'all'
+  tick: number
   /** All places stood there. */
   whole: boolean
   /** Milliseconds of our own work in it. */
@@ -50,7 +51,7 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
     const at = now()
     open ||= steps(soon, at + LOOKS)
     for (const until = now() + BUILDS; !world && now() < until; ) { const b = building.next(); if (b.done) world = b.value }
-    yield { at, is: 'builds', shown: false, firsts: [], has: 0, whole: false, own: now() - at }
+    yield { at, is: 'builds', shown: false, firsts: [], has: 0, tick: 0, whole: false, own: now() - at }
   }
   const s = begun(world, 0)
   outside.there = !sleeps(s)
@@ -104,7 +105,7 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
       if (steps(warming, now() + HURRY)) warming = null
       drawn = now()
       own()
-      yield { at: time, is: 'warms', shown: false, firsts: on.firsts.slice(seen), has: 0, whole: false, own: now() - time }
+      yield { at: time, is: 'warms', shown: false, firsts: on.firsts.slice(seen), has: 0, tick: 0, whole: false, own: now() - time }
       seen = on.firsts.length
       continue
     }
@@ -130,7 +131,7 @@ export async function* visit(on: ReturnType<typeof card>, clock: { now(): number
     }
     if (!told && painter.opened && !world.map.places.some((p) => p.later)) outside.there = told = true
     painter.busy(looks ? Infinity : now() - drew)
-    const picture: Picture = { at: time, is, shown, firsts: on.firsts.slice(seen), has: painter.parts === 'all' ? 'all' : painter.parts.length, whole: !world.map.places.some((p) => p.later), own: now() - time }
+    const picture: Picture = { at: time, is, shown, firsts: on.firsts.slice(seen), has: painter.parts === 'all' ? 'all' : painter.parts.length, tick: s.tick, whole: !world.map.places.some((p) => p.later), own: now() - time }
     seen = on.firsts.length
     yield picture
   }

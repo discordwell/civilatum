@@ -17,5 +17,6 @@ it('while he sleeps nothing draws for the first time beside something else, and 
   const told = pictures.filter((_, i) => pictures[i - 1]?.shown).map((p) => ({ is: p.is, new: p.firsts.filter((f) => f.kind !== 'layout').map((f) => `${f.who} (${f.what})`) }))
   expect(told.filter((p) => p.new.length > +(p.is === 'sleeps'))).toEqual([])
   expect(on.waiting()).toEqual([])
+  expect(on.refused).toEqual([])
   expect(pictures.at(-1)).toMatchObject({ is: 'rolls', whole: true, has: 'all' })
 }, 300_000)

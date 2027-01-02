@@ -180,9 +180,9 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
   function* rest(k: Kit): Generator<unknown, void> {
     /** The world as it is by then: the other places may have come meanwhile (`grow`), and who still asked for the one before got that built anew, and for three seconds there was no picture at all (2027-01-02). */
     const here = (): World => k.map!.w
-    yield* k.load(turn, true)
     for (const [part, needs] of k.later(k.style('alp'))) {
       for (const p of needs) p.ask()
+      if (part === 'toys') yield* k.troupe.load()
       if (part === 'sky') yield* k.alp().load(turn)
       if (part === 'meadow') k.meadow.tries()
       if (part === 'dust') {
@@ -252,14 +252,17 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
     k.spray().draw(k, s, view, k.small, cost, true)
     k.puffs.draw(k, s, view, k.small, [], true, true)
     k.meadow.shade(w, (p, vp) => { begin(p); gl.uniformMatrix4fv(p.at('vp'), false, vp); k.map!.ground.bind(p, 4) }, view, sky.sun, pace.level(), k.cover, cost, false)
-    // (That was a shadow, and this is another one.)
+    k.dim.begin(64, 64)
+    gl.enable(gl.DEPTH_TEST)
     k.snowed.shadow(view.vp, cost)
-    k.map!.crown.draw('low', begin, planes(view.vp), view.at, much, false, cost)
+    k.map!.crown.draw('low', (p) => { begin(p); gl.uniformMatrix4fv(p.at('vp'), false, view.vp); k.wind.calm(p); k.map!.ground.bind(p, 4) }, planes(view.vp), view.at, much, false, cost)
     gl.bindFramebuffer(gl.FRAMEBUFFER, k.small.frame)
     gl.viewport(0, 0, width, height)
     k.pools.draw('alp', () => false, (p) => { begin(p); gl.uniformMatrix4fv(p.at('vp'), false, view.vp) }, view, width, height, s, cost)
     k.steady.tries(k.faint, k.small, view, (p, begins) => {
       begins(p.copy, [0, 0])
+      // (Its two pictures too: what lies in a slot by chance may be a shadow, and then the browser refuses the drawing, and nothing has been made ready.)
+      for (const [slot, name] of [[3, 'frames'], [4, 'frames0']] as const) { bindTexture(gl, slot, k.map!.copies.frames()); p.copy.int(name, slot) }
       k.map!.blocks.token()
       k.troupe.went(p.toy, begins, cost)
       k.snowed.went(begins, cost)
@@ -1088,8 +1091,8 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       if (gl.isContextLost()) return null
       const asks = look.fine || look.waits
       if (!there.has(ready(w).map!) && (asks || !joined)) makes(w, look.style ?? 'trash')
-      // (On the alp every picture is one of these: whatever turns up that nobody thought of costs one thing at a time.)
-      if (entire && (fresh || look.style === 'alp') && !asks) {
+      // (As long as there is something to come every picture is one of these. Afterwards each is whole, whatever it takes: who changes its quality sees no picture without half of what is in it.)
+      if (entire && (fresh || joined || opening) && !asks) {
         const { shot, missed } = first.joins(() => draw(w, s, eye, live, hero, look))
         // What is drawn for some pictures to come (a shadow, the picture from above) may have been drawn without them.
         if (missed && all) forgets(all)

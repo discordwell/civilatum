@@ -542,7 +542,11 @@ export function crowns(gl: GL, w: World) {
       // (Its finest leaves, and its foot in what the grass asks for, are there only for whoever stands under it.)
       if (forNobody(gl) && what !== 'dark') {
         told(what === 'low' ? p.low : p.fine)
-        token(gl, what === 'low' ? wood : leaves)
+        if (what === 'low') token(gl, wood)
+        else {
+          gl.bindVertexArray(leaves)
+          run(nets[0]!, cells[0]!.from, 1, cost, list)
+        }
       }
       const q = what === 'dark' ? p.darkWood : what === 'low' ? p.low : (holes ? Math.hypot(...([0, 1, 2] as const).map((a) => round[0]!.mid[a] - eye[a])) > round[0]!.r + THIN : seen > 0.5) ? p.wood : (holed ??= pass(gl, WOOD_VERTEX, WOOD_FRAGMENT, [...styled('alp'), 'HOLES']))
       const { mid, r } = round[what === 'look' ? 0 : 1]!

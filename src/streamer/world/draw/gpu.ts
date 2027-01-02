@@ -216,7 +216,8 @@ function readyOf(gl: GL): Ready {
     if (!on || (me.dark && me.missed && !frame)) return !on
     const how = kindNow()
     if (on.had.has(how)) return true
-    if (me.some && me.left < on.weighs && !how.startsWith(KEPT)) {
+    // (Nor is the last step held back, which brings the picture onto the page.)
+    if (me.some && me.left < on.weighs && frame && !how.startsWith(KEPT)) {
       me.missed = true
       return false
     }

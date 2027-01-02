@@ -44,15 +44,16 @@ export function times(bodies: ReadonlyMap<string, string>): Map<string, number> 
   stands('main', 0)
   return all
 }
-/** What a compiler has of it: how many letters, once all is written out, and every word in it. */
-export interface Spelt { long: number; words: ReadonlySet<string> }
+/** What a compiler has of it: how many letters, once all is written out, every word in it, and of what kind each picture is that it reads. */
+export interface Spelt { long: number; words: ReadonlySet<string>; reads: ReadonlyMap<string, string> }
 const spelled = new Map<string, Spelt>()
 /** (Many programs have the same upper half.) */
 export function spelt(src: string): Spelt {
   let it = spelled.get(src)
   if (!it) {
     const text = kept(src), bodies = reached(text), all = [...bodies.values()].join(' ')
-    spelled.set(src, (it = { long: [...times(bodies)].reduce((sum, [name, n]) => sum + n * (bodies.get(name) ?? '').trim().length, 0), words: new Set(all.match(/[A-Za-z_]\w*/g)) }))
+    const words = new Set(all.match(/[A-Za-z_]\w*/g)), reads = [...text.matchAll(/uniform\s+(?:(?:highp|mediump|lowp)\s+)?[iu]?(sampler\w+)\s+([^;]+);/g)].flatMap(([, kind, names]) => names!.split(',').map((n) => [n.trim().replace(/\[.*/, ''), kind!] as const))
+    spelled.set(src, (it = { long: [...times(bodies)].reduce((sum, [name, n]) => sum + n * (bodies.get(name) ?? '').trim().length, 0), words, reads: new Map(reads.filter(([n]) => words.has(n))) }))
   }
   return it
 }

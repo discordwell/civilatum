@@ -16,7 +16,7 @@ export interface First {
   /** For how long it had the card, in milliseconds. */
   ms: number
 }
-interface Program { who: string; text: string[]; words: ReadonlySet<string>[]; ready: number; kinds: Set<string>; layouts: Set<string>; ms: number }
+interface Program { who: string; text: string[]; words: ReadonlySet<string>[]; reads: Map<string, string>; slots: Map<string, number>; ready: number; kinds: Set<string>; layouts: Set<string>; ms: number }
 
 /** How long a card has to do with a program of so many letters, and how long the browser before that, until it says that it is there. Roughly as the owner's Mac (2027-01-02): nobody should take a second for a second here. (`most`: a painter of tiles says twenty things
  * of which each point wants one; written out that is half a million letters, and it is as quick as others.) */
@@ -33,7 +33,22 @@ export function card({ knew = false, now = () => performance.now(), aside = (f) 
   const plain = new Map<unknown, string>()
   let layout = plain
   const frames = new WeakMap<object, Map<number, string>>(), formats = new WeakMap<object, string>(), bound = new Map<number, object | null>()
-  const layouts = new WeakMap<object, Map<unknown, string>>()
+  const layouts = new WeakMap<object, Map<unknown, string>>(), fed = new WeakMap<object, Set<number>>(), turnedOn = new WeakMap<object, Set<number>>(), refused: string[] = []
+  /** Which slot is open, what lies in each by its kind, which of them compare (a shadow does), and in which slots somebody has laid how one looks at it, whatever lies there. */
+  let slot = 0, feeds: object | null = null, net: object = layouts
+  const lies = new Map<string, object | null>(), compares = new WeakSet<object>(), looked = new Set<number>(), setOf = <T>(of: WeakMap<object, Set<T>>, it: object): Set<T> => of.get(it) ?? of.set(it, new Set()).get(it)!
+  /** What a browser has against a drawing. It refuses it then, and the card has made nothing ready: whoever had counted on that stood still later on (2027-01-02). */
+  const wrong = (p: Program): string | null => {
+    for (const i of setOf(turnedOn, net)) if (!setOf(fed, net).has(i)) return `number ${i} of its corners comes from nowhere`
+    const by = new Map<number, string>()
+    for (const [name, kind] of p.reads) {
+      const at = p.slots.get(name) ?? 0, other = by.get(at), it = lies.get(`${at} ${kind === 'sampler2DArray' ? 'TEXTURE_2D_ARRAY' : kind === 'sampler3D' ? 'TEXTURE_3D' : 'TEXTURE_2D'}`)
+      if (other && other !== kind) return `${name} is a ${kind} in slot ${at}, and there is a ${other} in it already`
+      by.set(at, kind)
+      if (it && !looked.has(at) && compares.has(it) !== (kind === 'sampler2DShadow')) return `${name} in slot ${at} is ${compares.has(it) ? 'a shadow, and read as a picture' : 'a picture, and read as a shadow'}`
+    }
+    return null
+  }
   const named = (v: number): string => names.get(v) ?? String(v)
   const attach = (at: number, it: object | null): void => {
     if (!frame) return
@@ -45,6 +60,12 @@ export function card({ knew = false, now = () => performance.now(), aside = (f) 
   const keeps = (kind: number, format: number): void => { const it = bound.get(kind); if (it) formats.set(it, named(format)) }
   const draws = (): void => {
     if (!program) throw new Error('Somebody draws without a program.')
+    const no = program.kinds.size > 1 ? null : wrong(program)
+    if (no) {
+      const says = `${program.who}: ${no}`
+      if (!refused.includes(says)) refused.push(says)
+      return
+    }
     const target = frame ? [...(frames.get(frame) ?? [])].map(([at, f]) => `${named(at).replace('_ATTACHMENT', '')} ${f}`).sort().join(', ') : 'the page'
     const kind = [target, blend ? `blends ${func} ${equation}`.trim() : '', mask === '1111' ? '' : `mask ${mask}`, thin ? 'thin' : ''].filter(Boolean).join(' | ')
     const lies = [...layout].map(([k, v]) => `${String(k)}:${v}`).sort().join()
@@ -65,7 +86,7 @@ export function card({ knew = false, now = () => performance.now(), aside = (f) 
   const many = Object.create({ multiDrawArraysWEBGL: draws, multiDrawElementsWEBGL: draws, multiDrawElementsInstancedWEBGL: draws, multiDrawArraysInstancedWEBGL: draws }) as object
   const own: Record<string, unknown> = {
     isContextLost: () => false, drawArrays: draws, drawElements: draws, drawArraysInstanced: draws, drawElementsInstanced: draws,
-    createProgram(): Program { const p: Program = { who: asks(), text: [], words: [], ready: Infinity, kinds: new Set(), layouts: new Set(), ms: 0 }; all.push(p); return p },
+    createProgram(): Program { const p: Program = { who: asks(), text: [], words: [], reads: new Map(), slots: new Map(), ready: Infinity, kinds: new Set(), layouts: new Set(), ms: 0 }; all.push(p); return p },
     deleteProgram: (p: Program) => void all.splice(all.indexOf(p), all.includes(p) ? 1 : 0),
     createShader: () => ({ text: '' }), shaderSource: (s: { text: string }, text: string) => { s.text = text }, attachShader: (p: Program, s: { text: string }) => { p.text.push(s.text) },
     linkProgram(p: Program) {
@@ -73,6 +94,7 @@ export function card({ knew = false, now = () => performance.now(), aside = (f) 
       const says = [...low.matchAll(/^#define ([A-Z_]+(?: [1-9]\d*)?)$/gm)].map((m) => m[1]!).filter((d) => !/^AS_|^FRAGMENT$|^ON_ALP$|^SLABS$/.test(d))
       p.who = [[...called].find(([text]) => low.endsWith(text))?.[1] ?? p.who, ...new Set(says)].join(' ')
       p.words = halves.map((h) => h.words)
+      p.reads = new Map(halves.flatMap((h) => [...h.reads]))
       p.ms = knew ? 1 : MAKES.least + Math.min(MAKES.most, letters) * MAKES.letter
       p.ready = reads = Math.max(reads, now()) + READS.least + letters * READS.letter
       p.text.length = 0
@@ -82,7 +104,10 @@ export function card({ knew = false, now = () => performance.now(), aside = (f) 
     bindRenderbuffer: (_: number, it: object | null) => { drawer = it },
     renderbufferStorage: (_: number, format: number) => { if (drawer) formats.set(drawer, named(format)) },
     renderbufferStorageMultisample: (_: number, samples: number, format: number) => { if (drawer) formats.set(drawer, `${named(format)} x${samples}`) },
-    bindTexture: (kind: number, it: object | null) => { bound.set(kind, it) },
+    activeTexture: (at: number) => { slot = at - it_.TEXTURE0 }, bindTexture(kind: number, it: object | null) { bound.set(kind, it); lies.set(`${slot} ${named(kind)}`, it) },
+    texParameteri(kind: number, what: number, to: number) { const it = bound.get(kind); if (it && what === it_.TEXTURE_COMPARE_MODE && to === it_.COMPARE_REF_TO_TEXTURE) compares.add(it) }, bindSampler: (at: number, it: object | null) => void (it ? looked.add(at) : looked.delete(at)),
+    bindBuffer(kind: number, it: object | null) { if (kind === it_.ARRAY_BUFFER) feeds = it },
+    enableVertexAttribArray: (i: number) => void setOf(turnedOn, net).add(i), disableVertexAttribArray: (i: number) => void setOf(turnedOn, net).delete(i),
     texImage2D: (kind: number, level: number, format: number) => { if (!level) keeps(kind, format) },
     texStorage2D: (kind: number, _: number, format: number) => keeps(kind, format), texStorage3D: (kind: number, _: number, format: number) => keeps(kind, format),
     framebufferTexture2D: (_: number, at: number, _kind: number, it: object | null) => attach(at, it), framebufferTextureLayer: (_: number, at: number, it: object | null) => attach(at, it), framebufferRenderbuffer: (_: number, at: number, _kind: number, it: object | null) => attach(at, it),
@@ -90,15 +115,16 @@ export function card({ knew = false, now = () => performance.now(), aside = (f) 
     disable(what: number) { if (what === it_.BLEND) blend = false; else if (what === it_.SAMPLE_ALPHA_TO_COVERAGE) thin = false },
     blendFunc: (...how: number[]) => { func = how.map(named).join() }, blendFuncSeparate: (...how: number[]) => { func = how.map(named).join() }, blendEquation: (how: number) => { equation = named(how) },
     colorMask: (...on: boolean[]) => { mask = on.map(Number).join('') },
-    bindVertexArray(it: object | null) { layout = it ? (layouts.get(it) ?? layouts.set(it, new Map()).get(it)!) : plain },
-    vertexAttribPointer: (i: number, n: number, kind: number, one: boolean, step: number) => { layout.set(i, `${n} ${named(kind)} ${+one} ${step}`) }, vertexAttribIPointer: (i: number, n: number, kind: number, step: number) => { layout.set(i, `i${n} ${named(kind)} ${step}`) },
+    bindVertexArray(it: object | null) { layout = it ? (layouts.get(it) ?? layouts.set(it, new Map()).get(it)!) : plain; net = it ?? layouts },
+    vertexAttribPointer: (i: number, n: number, kind: number, one: boolean, step: number) => { layout.set(i, `${n} ${named(kind)} ${+one} ${step}`); if (feeds) setOf(fed, net).add(i) }, vertexAttribIPointer: (i: number, n: number, kind: number, step: number) => { layout.set(i, `i${n} ${named(kind)} ${step}`); if (feeds) setOf(fed, net).add(i) },
     vertexAttribDivisor: (i: number, n: number) => { layout.set(`/${i}`, String(n)) },
     fenceSync: () => ({ at: Math.max(busy, now()) }), getSyncParameter: (sync: { at: number }) => (now() >= sync.at ? it_.SIGNALED : 0), clientWaitSync: () => 1,
     // As far as this card sees there is nothing in the way.
     getBufferSubData: (_kind: number, _from: number, to: Float32Array) => void to.fill(1e9),
     getExtension: (name: string) => (name === 'WEBGL_multi_draw' ? many : name === 'WEBGL_debug_renderer_info' ? { UNMASKED_RENDERER_WEBGL: -1 } : { COMPLETION_STATUS_KHR: -2 }),
     // Whoever asks for a name that the compiler has left out gets nothing: the painter goes by that.
-    getUniformLocation: (p: Program, name: string) => (p.words.some((w) => w.has(name.replace(/\[.*/, ''))) ? {} : null),
+    getUniformLocation: (p: Program, name: string) => (p.words.some((w) => w.has(name.replace(/\[.*/, ''))) ? { p, name } : null),
+    uniform1i: (at: { p: Program; name: string } | null, v: number) => { if (at?.p.reads.has(at.name)) at.p.slots.set(at.name, v) },
     getParameter: (what: number) => (what === -1 ? 'ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Max), or so it says' : 16384),
     getProgramParameter: (p: Program, what: number) => what !== -2 || now() >= p.ready,
     getShaderParameter: () => true, getProgramInfoLog: () => '', getShaderInfoLog: () => '', getError: () => 0, getActiveUniform: () => ({ name: 'x', size: 1, type: 1 }),
@@ -122,6 +148,8 @@ export function card({ knew = false, now = () => performance.now(), aside = (f) 
     firsts: firsts as readonly First[],
     /** Programs it has been given that nobody has drawn with: the next one who does stands still for that. */
     waiting: (): string[] => all.filter((p) => !p.kinds.size).map((p) => p.who),
+    /** What a browser would not have drawn, and why. */
+    refused: refused as readonly string[],
     /** Until then it is at what it has been given. */
     get busy() { return busy },
   }
