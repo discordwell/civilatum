@@ -133,11 +133,23 @@ function* trunk(site: Site): Generator<void, void, void> {
   site.way({ id: 'wall-top', points: over, pull: 3 })
 }
 
-/** Where it turns the corner it leans against living rock, that stands between it and the abyss: whoever comes down that stair too fast is turned along it, and not out into the air. */
+/** Where it turns the corner it leans against living rock, that stands between it and the abyss: whoever comes down that stair too fast is turned along it, and not out into the air. The frost has had it for longer than there is a wall: a tooth stands, its neighbour has split from top
+ * to bottom, a slab has sunk in up to its shoulders, and then there is a gap with rubble in it. (Fourteen round ones of one height and one step apart had been a procession: an art director, 2027-01-02.) How high each is, and half how long; `slit`: in two halves; `leans`: radians along the wall. */
+const TEETH: readonly { long: number; high: number; slit?: true; leans?: number }[] = [
+  { long: 6.2, high: 9.5 }, { long: 5.4, high: 9.6, slit: true }, { long: 6.8, high: 5.8, leans: 0.12 }, { long: 3.4, high: 5 }, { long: 5.2, high: 10.8 }, { long: 7.2, high: 6.2, leans: -0.1 }, { long: 5.6, high: 7.6, slit: true },
+  { long: 3.2, high: 5 }, { long: 4.8, high: 12.4, leans: 0.07 }, { long: 6.4, high: 7 }, { long: 6.9, high: 6, leans: 0.12 }, { long: 5.4, high: 7.2, slit: true }, { long: 5, high: 6.4 },
+]
 function outcrop(site: Site): void {
-  for (let d = LONG - LOW + 4, i = 0; d < LONG + 2; d += 5.2, i++) {
-    const { x, z, yaw } = wallAt(Math.min(LONG - 1, d)), out = 5.5 + 0.5 * dice(i), high = 8 + 2.2 * dice(i + 20) - (d > LONG - 8 ? 4 : 0)
-    site.draw((s) => rock(s, turned([x - Math.sin(yaw) * out, foot(site, d) + 1 + high * 0.3, z - Math.cos(yaw) * out], yaw + 0.16 * (dice(i + 9) - 0.5)), [5.6, high, 3], 160 + i, { net: [34, 22], faces: 9 }), { solid: true, floor: 'stone', seen: 420 })
+  let d = LONG - LOW + 1
+  for (const [i, { long, high, slit, leans = 0 }] of TEETH.entries()) {
+    d += long * 0.58
+    const { x, z, yaw } = wallAt(Math.min(LONG - 1, d)), out = 5.5 + 0.5 * dice(i), tall = high - (d > LONG - 8 ? 2 : 0), f = turned([x - Math.sin(yaw) * out, foot(site, Math.min(LONG, d)) + 1 + tall * 0.3, z - Math.cos(yaw) * out], yaw + 0.16 * (dice(i + 9) - 0.5), 0, leans)
+    site.draw((s) => {
+      if (!slit) return rock(s, f, [long, tall, 3], 160 + i, { net: [34, 22], faces: 9 })
+      // Two halves of one stone, a hand of air between them that runs aslant, and one has sunk.
+      for (const k of [-1, 1]) rock(s, turned(add(add(f.o, f.x, k * long * 0.56), [0, 1, 0], k * 0.05 * tall - 0.3), yaw + k * 0.05, 0, 0.05 - k * 0.045), [long * 0.62, tall * (k > 0 ? 1 : 0.8), 3.1], 175 + i * 2 + k, { net: [26, 24], faces: 13, blunt: 0.04 })
+    }, { solid: true, floor: 'stone', seen: 420 })
+    d += long * 0.58
   }
 }
 
