@@ -183,13 +183,13 @@ export function bucket(s: Sink, high: number, r: number): void {
 }
 /** A lantern, out: a roof with a chimney, four bars, a stump of a candle behind glass. Its ring is where it hangs from. */
 export function lantern(s: Sink, lit = false): void {
-  const tin: RGB = [0.2, 0.19, 0.18], ring = (y: number, r: number): V3[] => Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * 2 * Math.PI; return [Math.cos(a) * r, y + Math.sin(a) * r, 0] })
+  const tin: RGB = [0.2, 0.19, 0.18], ring = (y: number, r: number): V3[] => Array.from({ length: 21 }, (_, i) => { const a = (i / 20) * 2 * Math.PI; return [Math.cos(a) * r, y + Math.sin(a) * r, 0] })
   cord(s, ring(-0.42, 0.42), 0.07, tin, ALP.iron, 6)
   lathe(s, [0, -3.9, 0], [0, 1, 0], [[3.02, 0.1], [2.95, 0.34], [2.7, 0.36], [2.65, 0.3], [2.5, 0.42], [2.05, 0.98], [1.95, 1.06], [1.86, 1.02]].reverse() as [number, number][], tin, ALP.iron, { segs: 18 })
   lathe(s, [0, -3.9, 0], [0, 1, 0], [[0, 0.02], [0, 1], [0.07, 1.04], [0.3, 1.0], [0.36, 0.9], [0.36, 0.02]], tin, ALP.iron, { segs: 18 })
   for (let i = 0; i < 4; i++) { const a = (i + 0.5) * Math.PI / 2; cord(s, [[Math.cos(a) * 0.9, -3.6, Math.sin(a) * 0.9], [Math.cos(a) * 0.9, -1.95, Math.sin(a) * 0.9]], 0.06, tin, ALP.iron, 5) }
   lathe(s, [0, -3.55, 0], [0, 1, 0], [[0, 0.26], [0.7, 0.25], [0.78, 0.18], [0.74, 0.02]], [0.74, 0.69, 0.56], ALP.skin, { segs: 12 })
-  if (lit) lathe(s, [0, -2.78, 0], [0, 1, 0], [[0, 0.02], [0.14, 0.13], [0.34, 0.1], [0.62, 0.01]], [1, 0.66, 0.26], ALP.glow, { segs: 8 })
+  if (lit) lathe(s, [0, -2.78, 0], [0, 1, 0], [[0, 0.02], [0.05, 0.09], [0.13, 0.13], [0.23, 0.125], [0.34, 0.095], [0.46, 0.053], [0.56, 0.02], [0.62, 0.004]], [1, 0.66, 0.26], ALP.glow, { segs: 8 })
 }
 /** A cloth that somebody has thrown over something: `line` is what it hangs on, in x; how far down before and behind. */
 function rag(s: Sink, wide: number, before: number, behind: number, over: number, c: RGB, n: number): void {

@@ -47,7 +47,13 @@ export function cushions(x: number, z: number, much: number): number {
 }
 /** How high the floor lies over the land. */
 export function lies(x: number, z: number, path: number, much = moss(x, z, path)): number {
-  const [ahead, aside] = inLog(x, z), log = aside < LOG.out && ahead > -1 && ahead < LOGWAY.l + 1 ? rise(LOG.out - 1.6, LOG.out, aside) : 1
+  // In the fallen trunk there is none: before its mouths it runs out in single needles, here sooner and there later, and nowhere along a line. (Cut off where the trunk ends, it was a dead straight edge on the way: somebody who had never seen it, 2027-01-02.)
+  const [ahead, aside] = inLog(x, z), before = Math.max(-ahead, ahead - LOGWAY.l)
+  let log = 1
+  if (aside < LOG.out + 1 && before < 4) {
+    const out = clamp(before / 2.2), ragged = out * (0.8 * hills(x / 2.3, z / 2.3, 49) + 0.5 * hills(x / 0.8, z / 0.8, 50))
+    log = Math.max(rise(mix(LOG.out - 1.6, 0.2, out), mix(LOG.out, 3.6, out), aside + ragged), rise(0.3, 3.2, before + ragged))
+  }
   return (0.05 + 0.05 * (1 + hills(x / 1.3, z / 1.3, 48)) * rise(-1, 2, path) + cushions(x, z, much)) * log - 0.12 * (1 - log)
 }
 
