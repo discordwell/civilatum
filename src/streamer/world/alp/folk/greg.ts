@@ -90,17 +90,24 @@ function looks(me: Me, t: number): number {
 }
 const shiver = (since: number): number => (since < 0 || since > 26 ? 0 : 0.17 * Math.sin(since * 1.9) * (1 - since / 26))
 
+/** While he looks at whoever sits on him he had stopped in the middle of a mouthful, and wore that one grin for a second and a half: a mask (an art director, 2027-01-02). `grins`: so many ticks after it has rung his mouth opens, and again; `opens`: as long as it takes each way, and `holds`. In between he chews on, `small`. */
+const FACE = { grins: [232, 430], opens: 16, holds: 46, small: 0.4, /** He blinks once in so many ticks, and it takes so long; and an ear of his flicks, now the one and now the other, whoever is there or not. */ blinks: 170, shuts: 12, flicks: 88, flick: 17, /** And with his jaw all of his head goes, up and down and from side to side, in radians. */ nods: 0.035, sways: 0.05 } as const
+const grins = (since: number): number => Math.max(...FACE.grins.map((from) => rise(from, from + FACE.opens, since) * (1 - rise(from + FACE.opens + FACE.holds, from + 2 * FACE.opens + FACE.holds, since))))
+/** Once in each stretch of `every` ticks, never at the same distance: 0 to 1 and back, `long` ticks. */
+const nowAndThen = (t: number, every: number, long: number): number => { const nth = Math.floor(t / every), u = (t - (nth + 0.1 + 0.75 * dice(nth * 1.7 + every)) * every) / long; return u > 0 && u < 1 ? Math.sin(Math.PI * u) : 0 }
+
 function poseOf(me: Me, t: number): GregPose {
-  const u = me.stops > t ? 0 : (me.chews % T.chew) / T.chew, round = looks(me, t), pricks = rise(0, 7, t - me.hears) * (1 - rise(80, 130, t - me.hears)), fly = t - me.fly, strike = clamp((fly - 14) / 7) * clamp((44 - fly) / 20)
+  const u = me.stops > t ? 0 : (me.chews % T.chew) / T.chew, round = looks(me, t), turned_ = Math.min(1, round * 3), ear = Math.floor(t / FACE.flicks) % 2, flick = nowAndThen(t, FACE.flicks, FACE.flick), pricks = rise(0, 7, t - me.hears) * (1 - rise(80, 130, t - me.hears)), fly = t - me.fly, strike = clamp((fly - 14) / 7) * clamp((44 - fly) / 20)
   // Down, over to the side, and closed again on its way back.
-  const open = Math.max(0, Math.sin(u * Math.PI * 2)), slide = Math.sin(u * Math.PI * 2 - 0.9) * (me.stops > t ? 0 : 1) * me.side
+  const goesOn = (t / T.chew) * Math.PI * 2, grin = grins(t - me.rang), chews = (u_: number): number => Math.max(0, Math.sin(u_))
+  const open = mix(chews(u * Math.PI * 2), Math.max(grin, FACE.small * chews(goesOn)), turned_), slide = mix(Math.sin(u * Math.PI * 2 - 0.9) * (me.stops > t ? 0 : 1), 0.5 * (1 - grin) * Math.sin(goesOn - 0.9), turned_) * me.side
   const swallows = me.stops > t ? Math.sin(clamp((me.stops - t - 20) / 60) * Math.PI) : 0
   return {
     now: t / 60, breath: breathes(t), chew: 0.15 * swallows + open, slide,
-    turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.46 * round, tilt: 0.06 * round * me.to,
+    turn: me.turn * (1 - round) + round * AROUND * me.to, nod: me.nod * (1 - round) - 0.12 * swallows + 0.46 * round + FACE.nods * round * Math.sin(goesOn), tilt: 0.06 * round * me.to + FACE.sways * round * Math.sin(goesOn * 0.5 + 0.6),
     // To look at him he opens his eyes a little more; and once, in the middle of it, he shuts them slowly.
-    lids: 0.5 - 0.4 * round - 0.26 * pricks * (1 - round) + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - T.shuts) / T.lids),
-    left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR * (1 - pricks) + 1.15 * pricks + 0.35 * shiver(fly - 4), earL: me.earL * (1 - pricks) + 1.15 * pricks - 0.35 * shiver(fly - 9), hang: 0.25 * (1 - round) * (1 - pricks) - 0.3 * pricks,
+    lids: Math.max(0.5 - 0.4 * round - 0.26 * pricks * (1 - round) + 0.75 * round * Math.max(0, 1 - Math.abs(t - me.rang - 45 - T.round - T.shuts) / T.lids), 0.95 * Math.sqrt(nowAndThen(t, FACE.blinks, FACE.shuts))),
+    left: -0.35 * round * me.to, up: 0.3 * round, earR: me.earR * (1 - pricks) + 1.15 * pricks + 0.35 * shiver(fly - 4) - (ear ? 1.1 * flick : 0), earL: me.earL * (1 - pricks) + 1.15 * pricks - 0.35 * shiver(fly - 9) - (ear ? 0 : 1.1 * flick), hang: 0.25 * (1 - round) * (1 - pricks) - 0.3 * pricks,
     shiverR: me.where === 0 ? shiver(fly) : 0, shiverL: me.where === 1 ? shiver(fly) : 0, shiverB: me.where === 2 ? shiver(fly) : t - me.on < 8 ? 0.06 * Math.sin(t * 1.7) : 0,
     tail: strike * 1.5, swing: strike * (me.where === 1 ? 1 : -1) * 1.3 * Math.sin(clamp((fly - 14) / 30) * Math.PI), ring: 0.05 * Math.sin(t * 0.09) + 0.22 * open * Math.sin(t * 0.21),
     ...me.pose,
