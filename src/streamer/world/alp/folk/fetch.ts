@@ -9,7 +9,7 @@ import { waterAt } from '../../ride/water'
 import { heightAt } from '../../solid'
 import { tallAt } from '../flora/grows'
 import { edge } from '../height'
-import { rang, told } from '../now'
+import { rang, told, type Plays } from '../now'
 import { BEAK, jackdaw, standing } from './jackdaw'
 import { learns } from './perches'
 import { guides, shows, showsHer, wishOf } from './shows'
@@ -131,6 +131,8 @@ const over = (s: State, yaw: number): V3 => {
 }
 const go = (me: DawMe, s: State, does: Does): void => { me.does = does; me.since = s.tick; me.from = me.at }
 
+const partOf = (s: State): Plays | null => { const p = told(s).plays; return p && s.tick - p.tick <= 1 ? p : null }
+
 function step(me: DawMe, s: State, w: World): void {
   const t = (s.tick - me.since) / 60, r = s.ride, p = him(s), g = told(s).guide
   // Down in the clouds, and not to be seen any more: over the edge, or in a gap that goes into it. Nothing on the alp lies so low.
@@ -142,6 +144,13 @@ function step(me: DawMe, s: State, w: World): void {
     s.act = { kind: 'hang', tick: s.tick }
     s.ride = { ...newWheel({ at: [p[0], T.clouds - 14, p[2]], yaw: Math.atan2(p[2] - to.at[2], to.at[0] - p[0]) }), radius: r.radius }
     return go(me, s, 'gone')
+  }
+  // She has a part in a picture: there she is, and goes on from there.
+  const part = partOf(s)
+  if (part && me.does !== 'gone' && me.does !== 'brings' && me.does !== 'looks') {
+    if (me.does === 'stands' || me.does === 'leaves') go(me, s, 'leaves')
+    me.at = me.from = part.at
+    return
   }
   if (shows(me)) return g ? guides(me, s, w, g) : go(me, s, 'leaves')
   switch (me.does) {
@@ -208,8 +217,9 @@ function draw(me: DawMe, sink: Sink, s: State, shot: Shot, w: World): void {
   learns(w, s.tick)
   if (me.does === 'gone') return
   const base = { me, now, gape: 0, shut: blinks(now), step: undefined }
+  const part = partOf(s)
   if (shows(me) || me.does === 'leaves') {
-    const seen = staged(s, w, shot, wishOf(me, s, w))
+    const seen = staged(s, w, shot, part ? { is: 'plays', at: part.at, side: part.side, since: part.since } : wishOf(me, s, w))
     if (seen) showsHer(me, sink, s, seen, base.shut)
     return
   }

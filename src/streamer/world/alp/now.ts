@@ -11,9 +11,12 @@ export interface Told {
   /** The great bell and what comes of it; null before all the others have rung. */
   /** The jackdaw shows him the next bell (games/alp/guide.ts; what she does for it is in folk/fetch.ts). */
   guide?: Guide | null
+  /** A picture that somebody has composed has a part for her (games/alp/shots.ts): there she is in this tick, whatever else she is about, and looks to that side of it, 1 its right; and since when. Whoever draws her asks whether one sees her there, whole. */
+  plays?: Plays | null
   help?: { /** The bell he has gone for again and again: it rings from so many metres farther off (games/alp/help.ts). */ id: string; more: number } | null
   eve: { is: 'calls' | 'rings' | 'back' | 'feast' | 'night'; tick: number; /** Since when one has been shown the lamp over there; 0: not yet. */ shown: number } | null
 }
+export interface Plays { at: V3; side: 1 | -1; since: number; tick: number }
 /** Where the nearest bell is that he has not rung, and how one gets there. */
 export interface Guide {
   id: string
