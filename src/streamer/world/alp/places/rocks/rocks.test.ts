@@ -2,6 +2,8 @@ import { expect, it } from 'vitest'
 import { FLOATS } from '../../../../deadwatch/ending/mesh'
 import { unpacked } from '../../../land/blocks'
 import { buildNow } from '../../../land/build'
+import { PACKED } from '../../../draw/gpu'
+import { leaned } from '../../../draw/still'
 import { create, step } from '../../../ride'
 import { putBack } from '../../../ride/safe'
 import type { State, Wheel } from '../../../types'
@@ -55,6 +57,25 @@ it('has a roof of ice that looks down over his head and up into the sun', () => 
   }
   expect(looks).toMatchObject({ wrong: 0, nowhere: 0 })
   expect(Math.min(looks.down, looks.up)).toBeGreaterThan(500)
+})
+
+// On weak machines black pieces stood in the white of it: each of its tiles had been made leaner by itself, and where two of them meet they had gone apart (two art directors, 2027-01-01).
+it('has no hole in it on a weaker machine', () => {
+  const tiles = w.blocks.map((b) => b.packed).filter((p) => { for (let i = 19; i < p.length; i += PACKED * 3) if (p[i] === ALP.snow) return true; return false })
+  /** Metres of edges of the snow that only one triangle has. */
+  const open = (all: readonly Uint8Array[]): number => {
+    const edges = new Map<string, number>()
+    for (const p of all) {
+      const at = new Float32Array(p.buffer, p.byteOffset, p.byteLength / 4), corner = (i: number): string => [0, 1, 2].map((a) => Math.round(at[(i * PACKED) / 4 + a]! * 50)).join()
+      for (let t = 0; t < p.length / PACKED; t += 3) if (p[t * PACKED + 19] === ALP.snow) for (const [i, j] of [[0, 1], [1, 2], [2, 0]] as const) { const [a, b] = [corner(t + i), corner(t + j)], k = a < b ? `${a}|${b}` : `${b}|${a}`; if (a !== b) edges.set(k, (edges.get(k) ?? 0) + 1) }
+    }
+    let metres = 0
+    for (const [k, n] of edges) if (n === 1) { const [a, b] = k.split('|').map((c) => c.split(',').map(Number)) as [number[], number[]]; metres += Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) / 50 }
+    return metres
+  }
+  const whole = open(tiles)
+  expect(tiles.length).toBeGreaterThan(20)
+  for (const grain of [0.3, 0.8]) expect(open(tiles.map((p) => leaned(p, grain, 1, true) ?? p)), `corners ${grain} m apart are one`).toBeLessThan(whole * 1.02)
 })
 
 // Seven of them had stood in a row, all alike, until he was there (an art director, 2027-01-01). Who notices when hangs on how near he is, on the whistle and on the sledge, and no picture shows that it is wrong.
