@@ -6,7 +6,7 @@ export type Ways = (i: number, axis: number) => number
 const OUT = 0.3, APART = -0.1
 /** Where a corner goes that is not needed any more: to the first one that came near it. With `ways` only along its own surface, and never to one that looks the other way: else the two sides of a board, or the inside and the outside of a
  * milk can, had become one sheet with holes in it. */
-function gathered(n: number, at: (i: number, axis: number) => number, grid: number, kind: (i: number) => number, ways?: Ways): Uint32Array {
+function gathered(n: number, at: (i: number, axis: number) => number, grid: number, kind: (i: number) => number, ways?: Ways, holds?: Uint8Array): Uint32Array {
   const goes = new Uint32Array(n)
   for (let i = 0; i < n; i++) goes[i] = i
   const size = 1 << Math.ceil(Math.log2(Math.max(16, n * 2))), slots = new Int32Array(size), cells = new Int32Array(n * 4)
@@ -15,6 +15,7 @@ function gathered(n: number, at: (i: number, axis: number) => number, grid: numb
     slots.fill(-1)
     for (let i = 0; i < n; i++) {
       const to = goes[i]!
+      if (holds?.[i]) continue
       // Whoever has gone to another goes where that one goes, who came before him.
       if (to !== i) {
         goes[i] = goes[to]!
@@ -45,15 +46,31 @@ function alike(ways: Ways, at: Ways, i: number, j: number, out: number): boolean
   const x = at(i, 0) - at(j, 0), y = at(i, 1) - at(j, 1), z = at(i, 2) - at(j, 2), a = ways(i, 0), b = ways(i, 1), c = ways(i, 2), d = ways(j, 0), e = ways(j, 1), f = ways(j, 2)
   return a * d + b * e + c * f > APART && Math.abs(a * x + b * y + c * z) < out && Math.abs(d * x + e * y + f * z) < out
 }
+/** Of corners in triangles, three after the other, those on an edge that only one triangle has: there a tile of something large ends, and the next one goes on. Each tile is made leaner by itself, so whatever moved there left a hole between the two: black pieces stood in the old snow on weak machines
+ * (two art directors, 2027-01-01). `of_`: only of triangles of which it says so. Corners count as one that lie in one place. */
+export function borders(n: number, at: Ways, of_: (triangle: number) => boolean): Uint8Array {
+  const out = new Uint8Array(n), places = new Map<string, number>(), place = new Int32Array(n), edges = new Map<number, number>()
+  const edge = (i: number, j: number): number => Math.min(place[i]!, place[j]!) * n + Math.max(place[i]!, place[j]!)
+  for (let t = 0; t < n; t += 3) {
+    if (!of_(t / 3)) continue
+    for (let i = t; i < t + 3; i++) { const k = `${Math.round(at(i, 0) * 500)},${Math.round(at(i, 1) * 500)},${Math.round(at(i, 2) * 500)}`, had = places.get(k); place[i] = had ?? places.size; if (had === undefined) places.set(k, places.size) }
+    for (const [i, j] of [[t, t + 1], [t + 1, t + 2], [t + 2, t]] as const) { const e = edge(i, j); edges.set(e, (edges.get(e) ?? 0) + 1) }
+  }
+  const ends = new Set<number>()
+  for (let t = 0; t < n; t += 3) if (of_(t / 3)) for (const [i, j] of [[t, t + 1], [t + 1, t + 2], [t + 2, t]] as const) if (edges.get(edge(i, j)) === 1) ends.add(place[i]!).add(place[j]!)
+  for (let t = 0; t < n; t += 3) if (of_(t / 3)) for (let i = t; i < t + 3; i++) out[i] = +ends.has(place[i]!)
+  return out
+}
 /** So many times the grid long, a thing that is thinner than the grid is still seen: a pole, a wire, a leg. */
 const LONG = 6
 
 /**
  * The triangles that are left of `ix` (three corners each) when corners closer together than `grid` become one. For each of them three numbers: at which of the old corners its own lie now.
  * `whose` says which triangle of `ix` it was. `kind`: whoever differs in it never becomes one. `ways`: see `gathered`. The first `thick` of them have a surface; the others are too thin for the grid and were left as they are.
+ * `holds`: these stay where they are (`borders`).
  */
-export function lean(n: number, at: (i: number, axis: number) => number, ix: ArrayLike<number>, grid: number, kind: (i: number) => number = () => 0, ways?: Ways): { lies: Uint32Array; whose: Uint32Array; thick: number } {
-  const goes = gathered(n, at, grid, kind, ways), all = ix.length / 3
+export function lean(n: number, at: (i: number, axis: number) => number, ix: ArrayLike<number>, grid: number, kind: (i: number) => number = () => 0, ways?: Ways, holds?: Uint8Array): { lies: Uint32Array; whose: Uint32Array; thick: number } {
+  const goes = gathered(n, at, grid, kind, ways, holds), all = ix.length / 3
   const lies = new Uint32Array(ix.length), whose = new Uint32Array(all), thin: number[] = []
   let left = 0
   const put = (t: number, a: number, b: number, c: number): void => {

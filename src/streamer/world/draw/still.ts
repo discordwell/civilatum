@@ -10,7 +10,7 @@ import { sees, seesBox, type Planes } from './eye'
 import type { Begin } from './goes'
 import type { Hides } from './hidden'
 import { bindTexture, corners, grid, openTexture, pack, PACKED, welded, type GL, type Pass } from './gpu'
-import { lean, sparse } from './lean'
+import { borders, lean, sparse } from './lean'
 import { MOST_PLACES } from './light'
 import { joined, placed, type Writing } from './reading'
 import { shaped, type Shape, type Shaped, type Tips } from './shapes'
@@ -73,10 +73,14 @@ function surface(at: Float32Array): number {
   }
   return all
 }
+/** What is one skin laid in tiles, as large as the picture is wide and white: there a hole between two of them is seen. */
+const TILED: number = ALP.snow
 /** What is left of corners as the card has them (PACKED bytes each, three to a triangle) when those closer together than `grain` are one, and of thin things one of `every`; `weak`: for a weaker machine, each on its own surface; null if that is most of them, or if it is not the same thing any more (`whole`). */
-function leaned(packed: Uint8Array, grain: number, every: number, weak: boolean, whole = 0): Uint8Array | null {
+export function leaned(packed: Uint8Array, grain: number, every: number, weak: boolean, whole = 0): Uint8Array | null {
   const at = new Float32Array(packed.buffer, packed.byteOffset, packed.byteLength / 4), n = packed.length / PACKED
-  const where = (k: number, a: number): number => at[k * STRIDE + a]!, side = new Int8Array(packed.buffer, packed.byteOffset), less = lean(n, where, Uint32Array.from({ length: n }, (_, k) => k), grain, undefined, weak ? (k, a) => side[k * PACKED + 12 + a]! / 127 : undefined), { lies, whose, thick } = less
+  let tiled = false
+  for (let i = 19; weak && i < packed.length && !tiled; i += PACKED * 3) tiled = packed[i] === TILED
+  const where = (k: number, a: number): number => at[k * STRIDE + a]!, side = new Int8Array(packed.buffer, packed.byteOffset), less = lean(n, where, Uint32Array.from({ length: n }, (_, k) => k), grain, undefined, weak ? (k, a) => side[k * PACKED + 12 + a]! / 127 : undefined, weak && tiled ? borders(n, where, (t) => packed[t * 3 * PACKED + 19] === TILED) : undefined), { lies, whose, thick } = less
   const broad = every > 1 ? new Float32Array((whose.length - thick) * 9) : null
   const left = broad ? sparse(less, every, where, (t, c, ...p) => broad.set(p, ((t - thick) * 3 + c) * 3)) : whose.length
   if (left * 3 > n * MOST) return null
