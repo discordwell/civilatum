@@ -35,7 +35,7 @@ float colours_=0.;
 #ifndef MOON_TAKES
 #define MOON_TAKES (alpNight.y*(1.-.7*colours_))
 #endif
-vec3 moonseen(vec3 c, float much){ return mix(c,vec3(dot(c,vec3(.18,.7,.12))),min(much*(1.+.7*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))),1.)); }
+vec3 moonseen(vec3 c, float much){ return much<=0.?c:mix(c,vec3(dot(c,vec3(.18,.7,.12))),min(much*(1.+.7*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))),1.)); }
 /** What stands between a point and the flame nearest to him: he with his cheese, a quarter of it missing, and whoever sits round it. */
 float thrown_(vec3 p, vec3 to){
   float lit=1., dd=dot(to,to);
