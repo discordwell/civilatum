@@ -27,7 +27,7 @@ vec4 molten(vec3 p, vec3 n, vec3 x, vec3 z, vec2 q, vec2 large, float up_, float
     return vec4(0.,0.,0.,.3*smoothstep(.02,.3,over)*sun*(1.-smoothstep(.6,1.,old)));
   }
   const float E=.008;
-  float hx=thick(q+vec2(E,0.),large,round_,own,old), hz=thick(q+vec2(0.,E),large,round_,own,old), skin=smoothstep(.22,.42,old);
+  float hx=thick(q+vec2(E,0.),large,round_,own,old), hz=thick(q+vec2(0.,E),large,round_,own,old), skin=smoothstep(.14,.32,old);
   vec3 creases=blots(p.xz*1.9)-.5, m=normalize(n-(x*(max(hx,0.)-h)+z*(max(hz,0.)-h))*(.085/E)+(x*creases.r+z*creases.g)*.35*skin);
   float l=dot(m,key), against=max(dot(way,key),0.);
   // (#9A7338 at its edge and #E0AC48 in its middle: an art director, 2027-01-01.)
