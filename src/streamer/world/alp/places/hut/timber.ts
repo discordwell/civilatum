@@ -15,7 +15,15 @@ export const each = (c: RGB, n: number, by = 0.14): RGB => paler(c, 1 + by * (di
 
 type Tint = RGB | ((row: number, col: number) => RGB)
 // Timber that never stands in the rain is given as yellow as honey (DRY, HONEY, BURNT): by that the painter knows it, and everything greyer he makes silver where the sun gets to it and green where it does not (draw/alp/look.ts).
-/** A skin over rows of points. The rows go along x; round in a row it goes from y to z. Where two large faces meet at a small one, that one is their worn edge: the large ones stay flat and the light runs round between them. */
+/** Whether the looks of a closed skin, three numbers for each of its points, go outwards (1) or have to be turned round (-1). */
+export function outwards(rows: readonly (readonly V3[])[], normal: ArrayLike<number>): 1 | -1 {
+  const m = rows[0]!.length, mid = [0, 1, 2].map((a) => rows.reduce((sum, r) => sum + r.reduce((t, p) => t + p[a]!, 0), 0) / (rows.length * m))
+  let full = 0
+  for (const [i, r] of rows.entries()) for (let k = 0; k < m; k++) for (let a = 0; a < 3; a++) full += (r[k]![a]! - mid[a]!) * normal[(i * m + k) * 3 + a]!
+  return full < 0 ? -1 : 1
+}
+/** A skin over rows of points. The rows go along x; round in a row it goes from y to z. Where two large faces meet at a small one, that one is their worn edge: the large ones stay flat and the light runs round between them. What is closed looks outwards, whichever way round its rows go:
+ * both shingle roofs had been laid the other way, lit from below for two days, and from near they were one black mass (two art directors, 2027-01-02). */
 export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: number, closed = true): void {
   const n = rows.length, m = rows[0]!.length, cols = closed ? m : m - 1, normal = new Float64Array(n * m * 3)
   for (let i = 0; i < n - 1; i++) for (let k = 0; k < cols; k++) {
@@ -28,8 +36,9 @@ export function skin(s: Sink, rows: readonly (readonly V3[])[], c: Tint, stuff: 
       normal[at * 3 + 2] += z
     }
   }
+  const out = closed ? outwards(rows, normal) : 1
   const put = (i: number, k: number, tint: RGB): void => {
-    const at = (i * m + k) * 3, l = Math.hypot(normal[at]!, normal[at + 1]!, normal[at + 2]!) || 1, p = rows[i]![k]!
+    const at = (i * m + k) * 3, l = (Math.hypot(normal[at]!, normal[at + 1]!, normal[at + 2]!) || 1) * out, p = rows[i]![k]!
     s.corner(p[0], p[1], p[2], normal[at]! / l, normal[at + 1]! / l, normal[at + 2]! / l, tint, stuff)
   }
   s.room((n - 1) * cols * 6)
