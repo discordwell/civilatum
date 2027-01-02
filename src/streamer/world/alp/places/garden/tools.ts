@@ -6,7 +6,7 @@ import { sheet } from '../../grown'
 import { ALP } from '../../stuff'
 import { GREY, hewn, pole } from '../hut/timber'
 import { berry, carrot, lay } from './fruit'
-import { AHEAD, CAN, dir, ground, on, put, RIGHT } from './lay'
+import { AHEAD, CAN, dir, ground, on, put, RIGHT, LUNCH } from './lay'
 import { lettuce, stalk } from './leaves'
 
 // What has been left lying: the can that has rusted through, a spade in the ground, a basket with what is for lunch, and twine.
@@ -123,7 +123,8 @@ export function* tools(site: Site): Generator<void, void, void> {
   narrow({ x: mid[0], z: mid[2], yaw: canYaw, wide: CAN.r * 1.7, long: CAN.long, low: 3.6 })
   yield
   { const p = put(-6.5, 16.6); site.put({ id: 'garden.spade', floor: 'wood', seen: 420, draw: spade, solid: (s) => { hewn(s, turned([8, 0, 0], 0), { half: [10, 0.4, 0.4], c: GREY, seed: 1, every: 20 }); hewn(s, turned([1.6, 0.1, 0], 0), { half: [2.3, 0.2, 1.4], c: GREY, seed: 1, every: 5 }) } }, p[0], p[2], { y: p[1] - 0.6, abs: true, yaw: RIGHT + 0.5, tilt: [0.05, Math.PI / 2 - 0.13] }) }
-  { const p = put(-46.4, -8.2); site.put(BASKET, p[0], p[2], { y: p[1] - 0.1, abs: true, yaw: AHEAD + 0.9, tilt: [0.03, 0.02] }) }
+  // (Its short side to the gate: lengthwise the post of that had stood in the middle of it.)
+  { const p = put(LUNCH.s, LUNCH.t); site.put(BASKET, p[0], p[2], { y: p[1] - 0.1, abs: true, yaw: AHEAD + Math.PI / 2 - 0.1, tilt: [0.03, 0.02] }) }
   yield
   { const p = put(-28.6, 7.4); site.put({ id: 'garden.twine', seen: 140, plain: 26, floor: 'cloth', draw: twine, far: (s) => ball(s, { ...WORLD, o: [0, 1.02, 0] }, [1.06, 1.06, 1.06], [0.52, 0.43, 0.29], ALP.rope, 10), solid: (s) => ball(s, { ...WORLD, o: [0, 1, 0] }, [1, 1, 1], GREY, ALP.rope, 8) }, p[0], p[2], { y: p[1], abs: true, yaw: 1 }) }
 }
