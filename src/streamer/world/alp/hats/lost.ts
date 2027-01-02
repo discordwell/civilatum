@@ -130,7 +130,8 @@ export const felt: Hat = { ...fits(hat('felt', 0.802, 0.47, 0.77, {
     ...each(round(5, tau / 8), (a) => ({ stuff: 'wire', paint: 'gold', near: 1, warp: block,
       lathe: { at: spot(stud + 0.04 * Math.cos(a), 0.655, 0.271 + 0.024 * Math.sin(a)), axis: spot(stud, 1, 0.12), sides: 5, rows: [[0, 0.012], [0.011, 0.01], [0.015, 0]] } } as const)),
   ],
-}, ({ hat, t, m }) => ({ bones: { feather: at(hat, root, 0, -0.22 * (m.lean ?? 0) + 0.03 * Math.sin(t * 3.1) + 0.01 * (m.speed ?? 0) * Math.sin(t * 17), 0.014 * (m.speed ?? 0) + 0.02 * Math.sin(t * 2.3) - 0.26 * (m.lands ?? 0)) } })), { hollow: [[0, 0.54], [0.1, 0.54], [0.36, 0.46], [0.5, 0.4], [0.56, 0.3], [0.58, 0]], crown: [[0, 0.429], [0.12, 0.514], [0.37, 0.571], [0.57, 0.629], [0.75, 1]] }), turns: 70 }
+  // Somebody sits on it: it bends aside, or it stood before her head.
+}, ({ hat, t, m }) => ({ bones: { feather: at(hat, root, 0, (m.under ? 0.42 : 0) - 0.22 * (m.lean ?? 0) + 0.03 * Math.sin(t * 3.1) + 0.01 * (m.speed ?? 0) * Math.sin(t * 17), (m.under ? 0.15 : 0) + 0.014 * (m.speed ?? 0) + 0.02 * Math.sin(t * 2.3) - 0.26 * (m.lands ?? 0)) } })), { hollow: [[0, 0.54], [0.1, 0.54], [0.36, 0.46], [0.5, 0.4], [0.56, 0.3], [0.58, 0]], crown: [[0, 0.429], [0.12, 0.514], [0.37, 0.571], [0.57, 0.629], [0.75, 1]] }), turns: 70 }
 
 /** The house of a snail, yellow, with five bands, as they sit in every hedge. It is empty. Or not (alp/hats/live.ts). */
 const TURNS = 4.6, coil = (t: number): { o: V3; r: number; a: number } => { const k = Math.exp(2.45 * (t - 1)), a = t * TURNS * tau + 0.55 - TURNS * tau, R = 0.335 * k, r = 0.262 * k * (1 + 0.1 * smooth((t - 0.965) / 0.035)); return { o: [R * Math.cos(a), 1.03 - 0.77 * k ** 0.95 - 0.02 * smooth((t - 0.9) / 0.1), R * Math.sin(a)], r, a } }
