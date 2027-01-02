@@ -1,5 +1,5 @@
 import { blend, dice, mix, step } from '../../flora/leafage'
-import { bough, crown, snag, spray, stub, young } from './fir'
+import { bough, branch, crown, snag, spray, stub, young } from './fir'
 import { cross, leaf, M, named, OUTLINE, rolled, stick, turning, unit, type Kind, type P3, type RGB } from './strips'
 
 // What grows in the wood, each as a net of its own (alp/flora/leafage.ts has the corners): true to life, one metre of it is a metre, its foot at the origin and up along y. How far a corner gives when somebody goes through it stands where a flower
@@ -176,5 +176,5 @@ const bonnet: Kind = {
   },
 }
 
-export const KINDS = { star, feather, fern, bilberry, sorrel, bough, spray, crown, snag, stub, litter, young, bonnet } as const satisfies Record<string, Kind>
+export const KINDS = { star, feather, fern, bilberry, sorrel, bough, branch, spray, crown, snag, stub, litter, young, bonnet } as const satisfies Record<string, Kind>
 export type SprigKind = keyof typeof KINDS

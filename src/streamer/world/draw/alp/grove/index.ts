@@ -1,5 +1,5 @@
 // The painter of the wood of the alp: its floor, what grows on it, the light that falls through it. One place of the map has one (Place.grove), and everything here is made on its land once.
-import { CORNER, Plant } from '../../../alp/flora/leafage'
+import { CORNER, Plant, step } from '../../../alp/flora/leafage'
 import { CORNER as FLOOR } from '../../../alp/places/wood/floor'
 import { BED, bed, SPRIG, type Bed } from '../../../alp/places/wood/sown'
 import { CROWN } from '../../../alp/places/wood/fir'
@@ -10,7 +10,7 @@ import { seesBox, planes, type View } from '../../eye'
 import type { Hides } from '../../hidden'
 import { SHAFTS } from '../../../alp/places/wood/plan'
 import { bindTexture, pass, type GL, type Pass, type Target } from '../../gpu'
-import type { Counted, Much } from '../../still'
+import type { Counted } from '../../still'
 import { styled } from '../../surface'
 import { GROUND_FRAGMENT, GROUND_VERTEX } from './ground'
 import { alarmed } from '../../../alp/places/wood/anthill'
@@ -36,14 +36,14 @@ const DEEP = 9
 const SMALL = ['star', 'feather', 'sorrel', 'litter'] as const satisfies readonly SprigKind[]
 /** And those: how far each of them reaches from its foot, in metres, at the most; and how far to its sides where it is as high as the lens (below 0: it is never that low). */
 const LARGE = { fern: 9, bilberry: 5, young: 16, snag: 12, stub: 3, bough: 30, crown: CROWN, bonnet: 2 } as const
-const BROAD: Partial<Record<SprigKind, number>> = { fern: 6.5, bilberry: 3, young: 3.6, snag: -1, stub: -1, bough: -1, spray: -1, crown: -1, bonnet: 0.6, sorrel: 0.9 }
+const BROAD: Partial<Record<SprigKind, number>> = { fern: 6.5, bilberry: 3, young: 3.6, snag: -1, stub: -1, bough: -1, branch: -1, spray: -1, crown: -1, bonnet: 0.6, sorrel: 0.9 }
 /** Metres he goes, and how far he turns, until it is looked at anew which of them are in the picture. */
 const AGAIN = { goes: 1.5, turns: 0.12 }
 /**
  * From a tree that stands so many metres off one sees its boughs whole (sprigs.ts: a `spray`, and no `bough`): till there each is made of its shoots, fewer and larger ones the farther off. How far one may point away from the eye, as a cosine, before it is behind its crown.
- * And the dark in the middle of a crown leaves so much of its breadth to the boughs and to the sky between them where one sees into it, and grows to all of it over so many metres.
+ * And the dark in the middle of a crown is so much of its breadth where one sees into it, twice as much where its boughs are plainer, and all of it only behind whole ones, over so many metres: a broad one between real boughs is a belly.
  */
-const AFAR = { stands: 420, away: 0.6, slim: 0.22, fills: 110 } as const
+const AFAR = { stands: KINDS.branch.near[2], away: 0.6, slim: 0.22, fills: 40 } as const
 interface Net { vao: WebGLVertexArrayObject; n: number }
 interface Picked { n: number; list: Float32Array; buffer: WebGLBuffer }
 
@@ -139,7 +139,7 @@ export function groves(gl: GL, w: World) {
     const stands = AFAR.stands * nearer
     /** What hangs on a spruce: each bough with its shoots, or as one sees it from afar. */
     const hang = (list: Float32Array): void => {
-      const n = list.length / SPRIG, fine = names.indexOf('bough') * 3, whole = names.indexOf('spray') * 3, [near0, near1] = KINDS.bough.near.map((d) => d * nearer) as [number, number, number], { half, third } = FAR_OFF[level as 0]!
+      const n = list.length / SPRIG, fine = names.indexOf('bough') * 3, plain = names.indexOf('branch') * 3 + 2, whole = names.indexOf('spray') * 3 + 2, [near0, near1, near2] = KINDS.bough.near.map((d) => d * nearer) as [number, number, number], { half, third } = FAR_OFF[level as 0]!
       for (let i = 0; i < n; i++) {
         const q = i * SPRIG, x = list[q]! - at[0], y = list[q + 1]! - at[1], z = list[q + 2]! - at[2], flat = x * x + z * z, d = Math.sqrt(flat + y * y)
         if (out(x, y, z, LARGE.bough * list[q + 3]! + AGAIN.goes)) continue
@@ -147,7 +147,7 @@ export function groves(gl: GL, w: World) {
         if (d >= near0 && x * Math.cos(list[q + 7]!) - z * Math.sin(list[q + 7]!) > AFAR.away * d) continue
         const every = d < half ? 1 : d < third ? 2 : 3
         if (i % every) continue
-        const to = picked[flat >= stands * stands ? whole + 2 : fine + (d < near0 ? 0 : d < near1 ? 1 : 2)]!
+        const to = picked[flat >= stands * stands ? whole : d >= near2 ? plain : fine + (d < near0 ? 0 : d < near1 ? 1 : 2)]!
         take(to, list, q)
         if (every > 1) to.list[(to.n - 1) * SPRIG + 3]! *= LARGER[every]!
       }
@@ -157,7 +157,7 @@ export function groves(gl: GL, w: World) {
     // How broad the dark in a crown is, is how long its upright is (sprig.ts).
     const dark = picked[names.indexOf('crown') * 3 + 2]!
     for (let q = 0; q < dark.n * SPRIG; q += SPRIG) {
-      const u = Math.min(1, Math.max(0, (Math.hypot(dark.list[q]! - at[0], dark.list[q + 2]! - at[2]) - stands + AFAR.fills) / AFAR.fills)), k = AFAR.slim + (1 - AFAR.slim) * u
+      const d = Math.hypot(dark.list[q]! - at[0], dark.list[q + 2]! - at[2]) / stands, k = AFAR.slim * (1 + step(0.5, 0.9, d)) + (1 - 2 * AFAR.slim) * step(1, 1 + AFAR.fills / AFAR.stands, d)
       for (let m = 4; m < 7; m++) dark.list[q + m]! *= k
     }
     const reach = Math.max(...SMALL.map((k) => KINDS[k].near[2])), on = (v: number): number => Math.floor(v / BED)
@@ -186,7 +186,7 @@ export function groves(gl: GL, w: World) {
       p.int('woody', SLOTS.woody)
     },
     /** What hides and is hidden. `begin` gives a program what they all get. */
-    draw(s: State, view: View, level: number, much: Much, begin: (p: Pass) => void, cost: Counted, hides?: Hides | null): void {
+    draw(s: State, view: View, level: number, begin: (p: Pass) => void, cost: Counted, hides?: Hides | null): void {
       if (loading) for (const _ of me.load());
       const { grove, cloths } = made!, see = planes(view.vp), { ground } = all(), [x, , z] = view.at
       const { floor } = grove
@@ -208,10 +208,10 @@ export function groves(gl: GL, w: World) {
         let begun = false
         for (const [i, kind] of names.entries()) for (const near of [0, 1, 2] as const) {
           const { n, buffer } = picked[i * 3 + near]!
-          if (!n || (p === whole) !== (near > 0 && (kind === 'bough' || kind === 'young'))) continue
+          if (!n || (p === whole) !== (near > 0 && (kind === 'bough' || kind === 'branch' || kind === 'young'))) continue
           if (!begun) begin(p)
           begun = true
-          const { limp, thins = 1 } = KINDS[kind] as Kind, one = net(kind, near), ends = KINDS[kind === 'bough' ? 'spray' : kind].near[2]
+          const { limp, thins = 1 } = KINDS[kind] as Kind, one = net(kind, near), ends = KINDS[kind === 'bough' || kind === 'branch' ? 'spray' : kind].near[2]
           gl.uniform4f(p.at('how'), limp, ends * (level ? 0.5 + 0.5 * LESS[level as 0]!.near : 1), thins < 1 ? 1.6 : 1, Number(kind === 'star' || kind === 'feather'))
           gl.uniform1f(p.at('broad'), BROAD[kind] ?? 0.4)
           // The rim of a bough from afar fills a part of a pixel (sprig.ts). Whose the pixel is stays as it was: that is what its last number says to the film.

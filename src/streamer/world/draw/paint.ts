@@ -529,7 +529,7 @@ export function painter(canvas: HTMLCanvasElement): Painter & {
       gl.stencilMask(COVERS)
       veil(true)
       k.meadow.lies(sown, view, pace.level(), k.cover, cost, was, hides)
-      k.map!.grove?.draw(s, view, pace.level(), much, (p) => {
+      k.map!.grove?.draw(s, view, pace.level(), (p) => {
         sown(p)
         k.meadow.bind(p)
       }, cost, hides)

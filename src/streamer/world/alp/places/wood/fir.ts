@@ -68,24 +68,24 @@ const twig = (p: Plant, o: P3, to: P3, up: P3, { long, size, lit: [from, till], 
 const stem = (v: number): P3 => [LONG * v * (1 - 0.06 * v), -LONG * (0.3 * v - 0.235 * v ** 3), 1.2 * Math.sin(v * 5)]
 const TURN = (20 * Math.PI) / 180
 /** A bough as one sees it from across the pasture: its twigs have grown together into a roof over its stem; some stand out of that, and the others hang from it side by side, each as long as it likes. (As triangles, broad where they begin, they had been the teeth of a shark.) */
-const fringed = (p: Plant): void => {
-  const d = dice(1409), wide = (v: number): number => LONG * mix(0.12, 0.03, v) * step(-0.12, 0.14, v), rows = [0.05, 0.34, 0.68, 1], at = (v: number, e: number): P3 => { const o = stem(v), w = wide(v) * e; return [o[0] + 0.3 * Math.abs(w), o[1] - 0.45 * Math.abs(w), o[2] + w] }
+const fringed = (p: Plant, plain: boolean): void => {
+  const d = dice(1409), wide = (v: number): number => LONG * mix(0.12, 0.03, v) * step(-0.12, 0.14, v) * (plain ? 1.35 : 1), rows = plain ? [0.05, 0.5, 1] : [0.05, 0.34, 0.68, 1], broader = plain ? 1.5 : 1, at = (v: number, e: number): P3 => { const o = stem(v), w = wide(v) * e; return [o[0] + 0.3 * Math.abs(w), o[1] - 0.45 * Math.abs(w), o[2] + w] }
   const lit = (v: number): number => mix(0.12, 0.8, v), put = (v: number, e: number): void => { p.data.push(...at(v, e), v, ...unit([0.15, 0.9, 0.5 * e]), M.needle, ...blend(DEEP, GREEN, lit(v)), LONG, e, v) }
   for (const e of [-1, 1]) for (let i = 1; i < rows.length; i++) { const [a, b] = [rows[i - 1]!, rows[i]!]; put(a, 0); put(b, 0); put(b, e); put(a, 0); put(b, e); put(a, e) }
-  for (let i = 0, many = 16; i < many; i++) {
+  for (let i = 0, many = plain ? 9 : 16; i < many; i++) {
     const v = 0.06 + (0.93 * (i + 0.5 + 0.9 * (d() - 0.5))) / many, e = i % 2 ? 1 : -1
-    lancet(p, at(v, e * d()), toward([DOWN, 1], [[1, 0, 0], 0.5 * (d() - 0.35)], [[0, 0, e], 0.3 * d()]), toward([[1, 0, 0], 1], [[0, 0, 1], 1.6 * (d() - 0.5)]), mix(6.2, 2.4, v) * mix(0.35, 1.3, d()), mix(0.4, 0.28, v), [0.4 * lit(v), 0.8 * lit(v)], v, d())
+    lancet(p, at(v, e * d()), toward([DOWN, 1], [[1, 0, 0], 0.5 * (d() - 0.35)], [[0, 0, e], 0.3 * d()]), toward([[1, 0, 0], 1], [[0, 0, 1], 1.6 * (d() - 0.5)]), mix(6.2, 2.4, v) * mix(0.35, 1.3, d()), mix(0.4, 0.28, v) * broader, [0.4 * lit(v), 0.8 * lit(v)], v, d())
   }
-  for (let i = 0, many = 10; i < many; i++) {
+  for (let i = 0, many = plain ? 7 : 10; i < many; i++) {
     const v = 0.08 + (0.9 * (i + 0.5 + 0.8 * (d() - 0.5))) / many, e = i % 2 ? 1 : -1, long = LONG * mix(0.3, 0.09, v) * step(-0.2, 0.2, v) * mix(0.55, 1.25, d()), fore = mix(0.5, 1, v) * mix(0.7, 1.3, d())
-    spike(p, at(v, 0.5 * e), toward([[0, 0, e], 1], [[1, 0, 0], fore], [DOWN, mix(0.6, 0.1, v) + 0.5 * (d() - 0.4)]), toward([[1, 0, 0], 1], [[0, 0, e], -fore], [[0, 1, 0], 0.5 * (d() - 0.5)]), long, 0.42 + 0.03 * long, [0.6 * lit(v), Math.min(1, lit(v) + 0.2)], v, d())
+    spike(p, at(v, 0.5 * e), toward([[0, 0, e], 1], [[1, 0, 0], fore], [DOWN, mix(0.6, 0.1, v) + 0.5 * (d() - 0.4)]), toward([[1, 0, 0], 1], [[0, 0, e], -fore], [[0, 1, 0], 0.5 * (d() - 0.5)]), long, (0.42 + 0.03 * long) * broader, [0.6 * lit(v), Math.min(1, lit(v) + 0.2)], v, d())
   }
   for (const e of [-0.5, 0.35]) spike(p, stem(0.93), toward([[1, 0.2, e], 1]), toward([[-e, 0, 1], 1]), 3.6, 0.4, [0.7, 1], 1, 0.5 + e)
 }
 export const bough: Kind = {
-  near: [62, 150, 420], limp: 0.5,
+  near: [62, 150, 230], limp: 0.5,
   draw(p, near) {
-    if (near === 2) return fringed(p)
+    if (near === 2) return fringed(p, false)
     const many = near ? 14 : 20
     stick(p, Array.from({ length: near ? 4 : 7 }, (_, i) => stem(i / (near ? 3 : 6))), (v) => 0.42 * (1 - 0.9 * v), [0.25, 0.19, 0.14], M.bark, (v) => v, near ? 3 : 5)
     for (let i = 0; i < many; i++) {
@@ -98,6 +98,8 @@ export const bough: Kind = {
     twig(p, stem(0.86), toward([[1, 0.16, 0], 1]), [0, 1, 0], { long: LONG * 0.17, size: 0.85, lit: [0.7, 1], flex: 1, dice: d, near })
   },
 }
+/** The same from farther off, with fewer and broader of them. */
+export const branch: Kind = { near: [0, 0, 420], limp: 0.5, draw: (p) => fringed(p, true) }
 /**
  * The same bough from so far off that a shoot is thinner than a pixel: whole, and closed, for through needles that fine the sky had sparkled. It hangs to both sides of its stem like a roof. `u` is how far out from the stem a corner lies, 1 at its rim, `v` how far along: by these the painter frays the rim
  * into tufts, each as large as his wheel (draw/alp/grove/stuffs.ts, `frayed`). Which of the two it is, the painter says for each (grove/index.ts, `AFAR`).
@@ -121,8 +123,9 @@ export const CROWN = 250
  */
 export const LAYERED = [8, 8] as const
 export const within = (u: number, v: number): P3 => {
-  const a = u * Math.PI, out = Math.abs(2 * ((v * LAYERED[1]) / 2 % 1) - 1), w = 21 * step(-0.06, 0.07, v) * (1 - v) ** 0.92 * (1 + 0.12 * Math.sin(a * 3 + v * 23)) * (0.66 + 0.4 * out) + 0.3
-  return [Math.cos(a) * w, CROWN * mix(0.275, 0.985, v) - 3.5 * out * (1 - v), Math.sin(a) * w]
+  // (Close rings at its foot: broad only an eighth of its height farther up it had been a spindle on a pole.)
+  const a = u * Math.PI, h = v ** 1.6, out = Math.abs(2 * ((v * LAYERED[1]) / 2 % 1) - 1), w = 21 * (v ? 1 : 0.4) * (1 - h) ** 0.92 * (1 + 0.05 * Math.sin(a * 3 + v * 23)) * (0.8 + 0.24 * out) + 0.3
+  return [Math.cos(a) * w, CROWN * mix(0.275, 0.985, h) - 3.5 * out * (1 - h), Math.sin(a) * w]
 }
 export const crown: Kind = {
   near: [0, 0, 1600], limp: 0,
