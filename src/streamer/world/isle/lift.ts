@@ -2,7 +2,9 @@ import { add, cross, dirIn, dot, mix3, mul, Sink, smooth, stamp, turned, unit } 
 import { lastSaid, say } from '../ride/moments'
 import { backIn, onDome, type Back, type Dome } from '../hero/dome'
 import type { HeroFrames } from '../hero'
-import { lags } from '../hero/lags'
+import { landsIn } from '../hero/hats'
+import { hops, lags } from '../hero/lags'
+import { hatAt } from '../ride/hats'
 import { clamp } from '../ride/tuning'
 import { spun, toFrame } from '../ride/turns'
 import { waterAt } from '../ride/water'
@@ -264,10 +266,16 @@ const SIGN = 2.84
 
 /** Seconds in which he becomes as small as he is up there, or as large as he is down here. */
 const SHRINKS = 0.35
+/** On the alp whoever gets off stays nearly as small as he was up there until he sits on something: in the air the snail had become as large as the basket she wanted to get to (two art directors, 2027-01-02). He is himself again as soon as he has something under him: seconds after he has sat down, from, to; and so much larger he may be before that. */
+const GROWS = { from: 0.05, to: 0.6, meanwhile: 1.2 } as const
 /** How large he is now, as a part of what he is on the ground. */
 function sizeNow(me: LiftMe, l: Lift, s: State): number {
   const small = l.small ?? 1
   if (small === 1) return 1
+  if (s.map === 'alp' && me.got !== undefined && (me.does === 'leaves' || me.does === 'there')) {
+    const t = (s.tick - me.got) * DT, up = Math.min(1, small * GROWS.meanwhile)
+    return small + (up - small) * smooth(t / T.leave) + (1 - up) * smooth((t - T.leave - GROWS.from) / (GROWS.to - GROWS.from))
+  }
   if (me.does === 'rides') return small
   const u = smooth(((s.tick - me.since) * DT) / SHRINKS)
   if (me.does === 'hops') return 1 + (small - 1) * u
@@ -286,6 +294,21 @@ function looks(w: World, s: State, me: LiftMe, tall: number): boolean {
 }
 /** His place in the ring round the mouse, so that no two of them stand in one another. */
 const round = (nth: number, far: number): [x: number, z: number] => [Math.cos(nth * 2.4 + 0.6) * far, Math.sin(nth * 2.4 + 0.6) * far]
+/** On the alp they come one after the other: hedgehog, snail, hat and half an eggshell had been in the air together, and nobody saw who catches whom (two art directors, 2027-01-02). So nobody sets out for his head while another one is on his way there or has just set out from it, nor while a hat is, nor before it has sat there
+ * for so many ticks (`settles`), nor while one lies before him that he can have within so many seconds (`soon`; so near he has it, `near`, and no farther round than `ahead`: on his way there he turns). */
+const ONE = { settles: 21, leaves: 16, soon: 0.7, near: 2.3, ahead: 0.3 } as const
+function crowded(w: World, s: State, me: LiftMe): boolean {
+  if (!w.map.level) return false
+  const hat = lastSaid(s, 'hat'), r = s.ride, v = Math.abs(r.v), way = r.v < 0 ? r.yaw + Math.PI : r.yaw
+  if (hat && s.tick - hat.tick < landsIn(hat.what!) + ONE.settles) return true
+  if (liftsOf(w).some((a) => { const o = meOf(s, a.id); return !!o && o !== me && (o.does === 'hops' || (o.does === 'leaves' && s.tick - o.since < ONE.leaves)) })) return true
+  return !s.auto && w.hats.some((h) => {
+    const laid = s.laid?.[h.hat], at = (!s.found.includes(h.hat) || (laid && !laid.near)) && hatAt(w, s, h)
+    if (!at || Math.abs(at[1] - r.at[1]) > 5) return false
+    const [x, z] = [at[0] - r.at[0], at[2] - r.at[2]], far = Math.hypot(x, z)
+    return far < ONE.near || (far < ONE.near + v * ONE.soon && (x * Math.cos(way) - z * Math.sin(way)) / far > ONE.ahead)
+  })
+}
 /** How many falls in a minute he puts up with. */
 const enough = (l: Lift): number => (l.sticks ? Infinity : T.enough + ([...l.id].reduce((n, c) => n + c.charCodeAt(0), 0) % 3))
 
@@ -348,6 +371,8 @@ export function lift(l: Lift): LiftActor {
           me.full = s.tick
           return say(s, 'lift-full', 2, me.at, 1, l.id)
         }
+        // He stays where he is until it is his turn: running along meanwhile he was between the two of them and whoever looks.
+        if (crowded(w, s, me)) return
         if (now) return board(me, s, w)
         say(s, 'lift-comes', 2, me.at, 1, l.id)
         return go(me, s, 'comes')
@@ -360,7 +385,7 @@ export function lift(l: Lift): LiftActor {
           // A duckling does not let him go any more.
           return l.sticks && !full ? go(me, s, 'runs') : stays(me, s)
         }
-        if (!s.fall && t > 0.4 && (t > T.comes || far < 4.4)) return board(me, s, w)
+        if (!s.fall && t > 0.4 && (t > T.comes || far < 4.4) && !crowded(w, s, me)) return board(me, s, w)
         return walk(me, w, r.at, far > 2.6 ? Math.min(20, Math.abs(r.v) + 4.5) : 0)
       }
       case 'hops': {
@@ -701,7 +726,7 @@ function seated(s: State, { dome, y, behind, hat }: Under, rule: Seat, me: LiftM
   // On the helmet halfway between its crown and its highest point, for he would like to keep upright; on a hat or a back in the middle of it: on a crown that is flat he had sat on its edge as soon as it leaned.
   const by = hat || !behind ? y : unit(add(y, [0, 1, 0])), from = add(add(dome.o, ahead, -behind), by, -2), on = onDome(dome, from, by) ?? { at: add(dome.o, dome.y), up: unit(dome.y) }, [a, b] = me.sway ?? [0, 0], hung = lags(s, l.id, s.hats.length + me.nth, y, rule, [a * HANGS, b * HANGS])
   const pointed = l.belly ? clamp((POINTED[0] - dot(dome.x, dome.x) / Math.hypot(...dome.y)) / (POINTED[0] - POINTED[1])) : 0, low = (l.sinks ?? 0) + (l.belly ?? 0) * pointed, k = 1 - (hat ? GRIPS * pointed : 0)
-  return { top: { ...rule, y: hung, o: add(add(on.at, hung, rule.gap), on.up, -low) }, up: on.up, dome: { ...dome, x: mul(dome.x, k), z: mul(dome.z, k) } }
+  return { top: { ...rule, y: hung, o: add(add(on.at, hung, rule.gap + hops(s, s.hats.length + me.nth)), on.up, -low) }, up: on.up, dome: { ...dome, x: mul(dome.x, k), z: mul(dome.z, k) } }
 }
 
 /** Those who sit on top of his hats, drawn with him: `top` is the point where the last hat ends in the picture, `lid` the crown of his helmet there, and `seat` what is round on top of it all. */
@@ -728,6 +753,8 @@ export function riders(sink: Sink, w: World, s: State, shot: Shot, top: V3, { li
   if (s.stays) return
   wishLarge(sink, w, s, shot, drawn)
 }
+/** In a jump: so far he leans, as a part of upright, and so much longer and slimmer he is at both ends of it. */
+const FLIES = { leans: 0.85, long: 0.2 } as const
 /** So many metres over it he has nothing under him any more. */
 const OFF = 0.12
 
@@ -794,6 +821,14 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
     const y = c(base.y)
     f = { o: add(add(at, [0, 1, 0], tall * 0.5), y, -tall * 0.5), x: c(base.x), y, z: c(base.z) }
   }
+  // On the alp whoever jumps lies on the way he flies, and is drawn out along it on the way up and on the way down, and round where he sets out, at the top and where he lands: the sleeping dormouse had gone up like a balloon (a stranger, 2027-01-02).
+  const leaps = s.map === 'alp' && (me.does === 'hops' || me.does === 'leaves') && !me.climbs ? Math.min(1, t / (me.does === 'hops' ? T.hop : T.leave)) : -1, pulls = leaps < 0 ? 0 : Math.sin(2 * Math.PI * leaps) * (leaps < 0.5 ? 1 : 0.6)
+  if (leaps >= 0) {
+    const goal = me.does === 'hops' ? add(r.at, [0, 1, 0], 3) : me.lands ?? me.at, way = add(goal, me.from, -1), far = Math.hypot(way[0], way[2]), by = FLIES.leans * pulls * Math.min(1, far)
+    // Head first up, feet first down.
+    const y = far > 0.05 ? unit([(way[0] / far) * by, 1, (way[2] / far) * by]) : f.y, x = unit(add(f.x, y, -dot(f.x, y)))
+    f = { o: add(add(at, [0, 1, 0], tall * 0.5), y, -tall * 0.5), x, y, z: cross(x, y) }
+  }
   // How he came down is still in him for a moment: he rolls up out of that and does not jump out of it.
   const rolls = me.does === 'sits' ? 1 - smooth(t / 0.26) : 0
   if (rolls) {
@@ -823,7 +858,8 @@ function show(w: World, l: Lift, me: LiftMe, at: V3, sink: Sink, s: State, shot:
   }
   part.clear()
   l.draw(part, pose)
-  stampIn(sink, part, f, size, asleep ? asleep * (0.12 + 0.12 * Math.sin(s.tick * 0.035 + me.at[0])) : me.squash)
+  if (leaps >= 0) stamp(sink, part, f, [size * (1 - 0.5 * FLIES.long * Math.abs(pulls)), size * (1 + FLIES.long * Math.abs(pulls)), size * (1 - 0.5 * FLIES.long * Math.abs(pulls))])
+  else stampIn(sink, part, f, size, asleep ? asleep * (0.12 + 0.12 * Math.sin(s.tick * 0.035 + me.at[0])) : me.squash)
   if ((me.does === 'waits' || me.does === 'there') && !l.awake && !me.dark) {
     const lit = Math.min(1, Math.max(0, ((s.night ?? 0) - 0.5) * 3))
     if (lit) nightLight(sink, s, shot, at, me.yaw, l.tall, lit, asleep, me.nth + at[0])

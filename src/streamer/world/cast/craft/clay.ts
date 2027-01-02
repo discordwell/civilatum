@@ -364,6 +364,21 @@ export function bend(d: Float32Array, from: number, till: number, low: number, h
   }
 }
 
+/** The card does not ask a bone that holds a corner by less than this (draw/toys.ts). */
+export const HOLDS = 0.001
+/**
+ * So whoever holds a corner by next to nothing lets go of it, and the first one takes over what that was. Given to nobody it was missing from where the corner is in the world: at the edge of the alp a quarter of a metre, and the ribbon of a hat came through its brim as
+ * a red thorn (an art director, 2027-01-02).
+ */
+export function settled(d: Float32Array): Float32Array {
+  for (let i = AT.weights; i < d.length; i += NUMBERS) {
+    const [a, b] = [d[i]!, d[i + 1]!], second = b < 2 * HOLDS ? 0 : b, third = 1 - a - b < 2 * HOLDS ? 0 : 1 - a - b
+    d[i] = 1 - second - third
+    d[i + 1] = second
+  }
+  return d
+}
+
 /** A corner of a lock (plant.ts) whose shade is still to be asked for: the first of each says less than this, the others take what that one got, and each is so much lighter as it lies higher. */
 export const FIRST = -10
 /** How open each corner between `from` and `to` lies: in a fold it is dark. `all` is every shape that lay on the same table when it was made; `deep`: folds so many times as deep as a toy's, of somebody whose lumps

@@ -6,13 +6,15 @@ import { example } from './demo'
 import { size } from './frame'
 import { rindAt } from './rind'
 import { grown } from './splat'
+import { paces } from './soles'
 import { stride } from './stride'
 
 /** How far the lower of his two soles is over the highest cheese under it, in metres, where the gap has come round to `a`. `alp`: as he walks there, on a whole one (soles.ts). */
 function over(v: number, a: number, alp = false, danger = 0): number {
   const s = example('Trot', 1, 0, 0), r = s.ride as Wheel, p = standing()
   Object.assign(r, { v, turn: Math.PI + a, danger, air: 0, whole: alp })
-  stride(p, s, r, 1, false, alp)
+  if (alp) paces(p, s, r, 1, false)
+  else stride(p, s, r, 1, false)
   const mine = size * grown(s), radius = r.radius / mine, sinks = alp ? 1 : Math.cos(Math.max(0, T.wedge - Math.abs(a)) * 0.68)
   return Math.min(...p.feet.map(([x, y, z]) => {
     // The hub stands so far under the place he stands on; and a sole is so thick.

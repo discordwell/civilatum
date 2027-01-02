@@ -206,5 +206,8 @@ function bend(site: Site): void {
     cap(s, rows[12]!, unit(add(pts[12]!, pts[11]!, -1)), CUT, ALP.cut)
   }, { solid: true, floor: 'wood', seen: 500 })
   const all: readonly (readonly [d: number, off: number, big: number])[] = [[13, 4.2, 1.5], [18, -4.2, 1.9], [26, 4.6, 2.2], [27.6, -3.6, 1.2], [33.5, 4, 1.5], [36, -5.6, 2], [43, -5.8, 1.7], [50, 4.2, 1.7], [58, 4.3, 1.4], [58.5, -5.8, 1.9]]
-  site.draw((s) => all.forEach(([d, off, big], i) => stone(s, flatOn(side(d, off, big * 0.42), unit([ROOF.fall, 1, 0]), i), [big * 1.15, big * 0.7, big], each(mix3(ROCK, WARM, dice(i + 3)), i, 0.15), i + 400, { fine: 13 })), { solid: true, floor: 'stone', seen: 480 })
+  // (Worn round, as what lies in a brook: of a few deep flat faces one of them ended in a block, right beside his way up: an art director, 2027-01-02. What one bumps into is as it was.)
+  const lie = (look: Parameters<typeof stone>[5]) => (s: Sink): void => all.forEach(([d, off, big], i) => stone(s, flatOn(side(d, off, big * 0.42), unit([ROOF.fall, 1, 0]), i), [big * 1.15, big * 0.7, big], each(mix3(ROCK, WARM, dice(i + 3)), i, 0.15), i + 400, look))
+  site.draw(lie({ fine: 17, flat: 7, worn: 0.16, deep: 0.8, keen: 1 }), { seen: 480 })
+  site.draw(lie({ fine: 13 }), { solid: 'only', floor: 'stone' })
 }

@@ -27,11 +27,12 @@ function flight(s: State, r: Wheel) {
 }
 
 /** Off it: his knees, his arms, his ears and his tail each do something, and none of them stands still, or he is a doll that somebody holds up (an art director saw one pose with straight legs for 0.6 s, 2026-12-31).
- * All of it goes by how fast he rises and falls, so that a hop and a flight out of the cannon have the same beginning, middle and end. */
-export function leaps(p: Pose, s: State, r: Wheel, eye: number, pitch: number) {
+ * All of it goes by how fast he rises and falls, so that a hop and a flight out of the cannon have the same beginning, middle and end. `soon`: on the alp, seconds until he is down. There he reaches for the ground when it comes, and not as soon as he falls fast: off a roof he had hung there in one pose for half a second, over a wheel
+ * that turned (two art directors, 2027-01-02). */
+export function leaps(p: Pose, s: State, r: Wheel, eye: number, pitch: number, soon?: number) {
   const { since, big } = flight(s, r), t = s.tick / 60, near = Math.sign(-eye) || 1
   // He is at the top a moment after he hardly rises any more, and looks down only when he falls.
-  const grand = ease((big - 0.35) / 0.4), tops = ease((4.6 - r.vy) / 2.4), sinks = ease((0.3 - r.vy) / 2.6), reaches = ease((-3.4 - r.vy) / 3)
+  const grand = ease((big - 0.35) / 0.4), tops = ease((4.6 - r.vy) / 2.4), sinks = ease((0.3 - r.vy) / 2.6), reaches = soon === undefined ? ease((-3.4 - r.vy) / 3) : 1 - ease((soon - REACHES.all) / (REACHES.from - REACHES.all))
   // Away from the ground, drawn out long: one knee up, the other leg behind him, both arms thrown up from below, ears and tail still down there.
   const throws = ease(since / 5)
   toward(p, ease(since / 2), {
@@ -70,7 +71,25 @@ export function leaps(p: Pose, s: State, r: Wheel, eye: number, pitch: number) {
   // He rows with his arms, the harder the faster he falls.
   const rows = (0.16 + 0.05 * clamp(-r.vy, 0, 8)) * Math.sin(t * 31)
   holds(p, sinks, eye, { left: 0.45 + rows, right: 0.45 - rows, far: 1, back: 0.1, tilt: r.lean })
+  if (soon !== undefined) falls(p, sinks * (1 - reaches) * ease((soon - FALLS.long) / 0.3), t, eye, r.lean)
   if (r.twirl != null) whirls(p, r.twirl, s.tick)
+}
+
+/** So many seconds before he is down his legs begin to go out towards the ground, and have got there. */
+const REACHES = { from: 0.22, all: 0.07 } as const
+/** A long way down, on the alp: he draws up his knees and is thrown open again by the wind, mills with his arms, rocks from side to side and looks for a place to land, and none of it for a quarter of a second; arms after legs, and the tail after those. From above and behind one sees his helmet and little else, so all of him has to go. */
+const FALLS = { every: 0.46, knees: 0.34, opens: 0.4, arms: 0.95, later: 0.9, rocks: 0.34, looks: 0.5, /** Nothing of it where he is down in so many seconds: out of a jump he had pitched forward for it and was upright again in the next picture. */ long: 0.3 } as const
+function falls(p: Pose, much: number, t: number, eye: number, tilt: number) {
+  if (much <= 0) return
+  const a = (t / FALLS.every) * Math.PI, legs = Math.sin(a), arms = Math.sin(a - FALLS.later), tail = Math.sin(a - 2 * FALLS.later), slow = Math.sin(a * 0.53 + 0.8)
+  p.feet = p.feet.map(([x, y, z], i): V3 => [x + much * (i ? 1 : -1) * FALLS.opens * Math.max(0, -legs), y + much * FALLS.knees * Math.max(0, legs) * (i ? 1 : 0.6), z * (1 + much * Math.max(0, -legs))]) as Pose['feet']
+  p.roll += 0.3 * much * legs
+  p.side += FALLS.rocks * much * slow
+  p.turn += FALLS.looks * much * Math.sin(a * 0.53)
+  p.cock -= 0.5 * FALLS.rocks * much * slow
+  p.up += 0.08 * much * arms
+  p.lift += 0.5 * much * tail
+  holds(p, much, eye, { left: 0.3 + FALLS.arms * arms, right: 0.3 - FALLS.arms * arms, far: 1.1, back: 0.25 * legs, tilt: tilt + p.side })
 }
 
 /** The cheese is whirling round under him, and he runs on nothing until it is back. */
@@ -80,15 +99,24 @@ function whirls(p: Pose, u: number, tick: number) {
   toward(p, much, { ...FACES.alarm, up: 1.42, roll: -0.12, nod: -0.05, feet: [foot(0), foot(1)], hands: [[0.3 * Math.sin(a), 0.16, -1.12], [-0.3 * Math.sin(a), 0.16, 1.12]], ears: 0.9, gaze: [1, -1, 0] })
 }
 
+/** On the alp one sees that he has come down (two art directors, 2027-01-02: with the sound off one wants to tap along): so much of it in the first picture, the most after so many ticks (all of it, and his legs were gone), his hips are back after so many, and go past that for as long. */
+const SINKS = { first: 0.66, most: 0.8, in: 5, out: 20, over: 15 } as const
 /** Down on it: flat in the very first picture, helmet over his eyes, arms out; and up again past where he was. And in between whatever else presses him together (ride/body.ts). */
-export function lands(p: Pose, s: State) {
-  const { squash } = poise(s), since = age(s, 'land'), last = lastSaid(s, 'land')
-  const hit = last && last.what === undefined && s.ride.kind === 'wheel' && !s.ride.air ? (0.5 + 0.5 * last.power) * (1 - ease(since / 11)) : 0
+export function lands(p: Pose, s: State, heavy = false) {
+  const { squash } = poise(s), since = age(s, 'land'), last = lastSaid(s, 'land'), down = last && last.what === undefined && s.ride.kind === 'wheel' && !s.ride.air ? 0.5 + 0.5 * last.power : 0
+  const hit = down * (heavy ? mix(SINKS.first, SINKS.most, ease(since / SINKS.in)) * (1 - ease((since - SINKS.in) / (SINKS.out - SINKS.in))) : 1 - ease(since / 11))
   const flat = clamp(Math.max(squash, hit))
   if (flat > 0) {
     toward(p, flat, { coil: 0.72, up: 0.38, roll: -0.24, ears: -0.7, hands: pair(0.16, -0.2, 0.98), splay: 0.8, feet: pair(0.03, 0.075, 0.34), toes: [0, 0] })
     toward(p, ease(hit * 2 - 0.3), { ...FACES.ouch, nod: -0.08 })
   } else p.up -= squash * 0.42
+  if (heavy && down) {
+    // Up past where he was, his arms after his hips and his tail after his arms.
+    const after = (from: number): number => down * Math.sin(Math.PI * clamp((since - from) / SINKS.over))
+    p.up += 0.15 * after(SINKS.out - 5)
+    p.hands = p.hands.map(([x, y, z]): V3 => [x, y + 0.5 * after(SINKS.out - 1), z]) as Pose['hands']
+    p.lift += 0.7 * after(SINKS.out + 5)
+  }
   if (!last || since > 21) return
   // The helmet comes down on him a moment later, and jumps.
   p.slip -= 0.3 * hit

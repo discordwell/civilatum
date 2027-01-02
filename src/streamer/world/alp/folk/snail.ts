@@ -1,6 +1,6 @@
 import { bow, figure, show, type Skin } from '../../cast/craft/figure'
 import { at, atIn, clamp, mix3, sized, smooth, tau, turned, type Frame, type V3 } from '../../cast/paint'
-import { lying } from '../../hero/dome'
+import { lying, type Dome } from '../../hero/dome'
 import type { Lift, LiftPose } from '../../isle/lift'
 
 const { sin, cos, abs } = Math
@@ -190,11 +190,13 @@ function crawl(p: LiftPose) {
   } }
 }
 
+/** The edge she sits on when she is home, in her own frame: it is under the front of her foot, and that goes over it. */
+const RIM: Dome = { o: [-0.45, -0.85, 0], x: [1.8, 0, 0], y: [0, 0.85, 0], z: [0, 0, 1.9] }
 /** By Codex: his house, his face, how he holds himself. What he does all day is in settle.ts. */
 export const SNAIL: Lift = {
   id: 'snail', at: [-34, 111, 0], to: 'alp.snail.home', tall: 1.6, weight: 0.6, wide: 1.55,
   draw(sink, pose) {
-    const { bones, mien } = crawl(pose)
+    const { bones, mien } = crawl(pose.does === 'there' && (pose.own as { sits?: boolean } | undefined)?.sits ? { ...pose, dome: RIM } : pose)
     show(sink, GARDEN, bones, mien)
   },
 }

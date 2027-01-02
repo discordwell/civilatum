@@ -355,6 +355,9 @@ const strap: S[] = [
       r: 0.064, steps: 60, closed: true, sides: 6,
     },
   })),
+  // (On a table of its own: how open it lies is asked where it is made, and there it is in his neck.)
+  // Under it a pad of felt, as under every collar that carries a bell as heavy as that: it goes into his hair, and where he turns his head and the leather comes off his withers one looks at that. (There had been a black wedge: one looked in between: two art directors, 2027-01-02.)
+  { stuff: 'leather', paint: 'hide', bone: 'neck1', worn: 0.1, table: 'pad', hold: bound, line: { path: (t) => { const p = loop((t * 48) / 49); return add(p, unit(sub(p, STRAP)), -0.42) }, r: 0.47, flat: (t) => mul(across(t), 0.84), steps: 48, closed: true, sides: 8 } },
   // Brass nails along it.
   ...Array.from({ length: 17 }, (_, i): S => { const t = 0.02 + i / 17, q = loop((t * 48) / 49), out = unit(sub(q, STRAP)), p = add(q, out, 0.26); return { stuff: 'wire', paint: 'brass', bone: 'neck1', near: 1, hold: () => bound(q), lathe: { at: p, axis: out, rows: [[0.02, 0.26], [0.1, 0.24], [0.2, 0.13], [0.23, 0.001]], sides: 12 } } }),
   { stuff: 'leather', paint: 'leather', bone: 'neck1', worn: 0.55, hold: bound, line: { path: (t) => { const p = loop((t * 48) / 49); return add(p, unit(sub(p, STRAP)), 0.1) }, r: 0.17, flat: across, steps: 60, closed: true, sides: 14 }, seam: (p) => WIDE - 0.26 - Math.abs(dot(sub(p, STRAP), ALONG)) },

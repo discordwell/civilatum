@@ -44,11 +44,12 @@ export const shafts: Actor<{ on: true }> = {
       const into = g.n[0] * sun[0] + g.n[1] * sun[1] + g.n[2] * sun[2]
       if (into < 0.06) continue
       // The one by the window lies across his way, and half as thick nobody had seen it (an art director, 2027-01-01). Behind whoever comes in by the hatch its own would be a fog before the lens.
-      const wide = g.r > 1, n = wide ? 5 : 3, thick = !i ? 0.34 : wide ? 0.13 : 0.28
+      // (Five of them, one over the other, had been milk over his face and all of the picture as soon as the lens came near: two art directors, 2027-01-02. What keeps a beam off his face and out of the lens is the painter's: draw/puffs.ts.)
+      const wide = g.r > 1, n = wide ? 2 : 3, thick = !i ? 0.3 : wide ? 0.2 : 0.3
       for (let k = 0; k < n; k++) {
         const y = g.at[1] + (((k + 0.5) / n) * 2 - 1) * g.high * 0.5, from: V3 = [g.at[0], y, g.at[2]], long = Math.min((y - HOUSE.floor) / Math.max(sun[1], 0.05), 27)
         const breath = 1 + 0.25 * Math.sin(t * 0.7 + i * 2.3 + k) + 0.14 * Math.sin(t * 1.9 + i)
-        soft({ at: add(from, sun, -long / 2), size: Math.max(g.r, 0.34), tint: DUST, thick: thick * u * breath * clamp(into * 1.8) * (1 - night), odd: 0, way: mul(sun, -long / 2) })
+        soft({ at: add(from, sun, -long / 2), size: wide ? g.r * 1.25 : 0.42, tint: DUST, thick: thick * u * breath * clamp(into * 1.8) * (1 - night), odd: dice(i * 3 + k), way: mul(sun, -long / 2), kind: 'beam' })
       }
     }
     // And what floats in it.

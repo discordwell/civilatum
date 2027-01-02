@@ -309,3 +309,33 @@ export function outside(p: Pose, foot: Frame, head: Frame, lid: Frame, grown: re
     p.hands[i] = hand
   }
 }
+
+/** The inside of his open mouth, seen from his head: how far back it goes and how far forward, half as wide as it is, its upper lip, the hinge of his jaw (draw/mien.ts: `HINGE`, `jaw`), and how thick an arm is in there. `goes`: the way out of it, back into his chest, down and to the arm's own side; `most`: so far a shoulder gives. */
+const GULLET = { back: 0.4, front: 0.86, wide: 0.2, lip: -0.27, hinge: [0.02, -0.16], rest: 0.17, swings: 0.43, arm: 0.13, goes: [-0.5, -0.75, 0.43], most: 0.2 } as const
+/** How far a point of an arm on that side has to go along `goes` until it is not in his mouth, which is open by `gape`, 0 to 1; 0: it is not in there. */
+export function swallowed([x, y, z]: V3, d: number, gape: number): number {
+  const { back, front, wide, lip, hinge, rest, swings, arm, goes } = GULLET, slope = Math.tan(rest + swings * gape), low = hinge[1] - (x - hinge[0]) * slope
+  const [behind, under, aside] = [x - back + arm, y - low + arm, wide + arm - d * z]
+  if (behind <= 0 || under <= 0 || aside <= 0 || x > front + arm || y > lip + arm || d * z < -wide - arm) return 0
+  // (Down, the floor of his mouth falls away under it as it goes back.)
+  return Math.min(behind / -goes[0], under / (-goes[1] - goes[0] * slope), aside / goes[2], (front + arm - x) * 4, (lip + arm - y) * 4)
+}
+/** No arm is in his mouth, in no pose: where his head lies low between his shoulders and he screams, one of them had come out of it, and its round end lay on his tongue (two art directors, 2027-01-02: the best joke of the day). Shoulder, elbow and hand, as they are drawn: whatever would be in there goes back, down and out to its own side. */
+export function spat(body: Frame, head: Frame, d: number, gape: number, [a, mid, b]: readonly [V3, V3, V3]): [V3, V3, V3] {
+  const out: [V3, V3, V3] = [a, mid, b]
+  if (gape <= 0.02) return out
+  const k = len(head.x), size = len(body.x), goes = add(add(mul(head.x, GULLET.goes[0] / k), head.y, GULLET.goes[1] / k), head.z, (GULLET.goes[2] * d) / k), way: V3 = [dot(goes, body.x) / size, dot(goes, body.y) / size, dot(goes, body.z) / size]
+  for (let n = 0; n < 6; n++) {
+    let [most, at] = [0, 0]
+    for (let i = 0; i <= 12; i++) {
+      const u = i / 6, deep = swallowed(relative(head, atIn(body, u < 1 ? mix3(out[0], out[1], u) : mix3(out[1], out[2], u - 1))), d, gape)
+      if (deep > most) [most, at] = [deep, u]
+    }
+    if (most < 0.004) break
+    const share = [clamp(1 - at), 1 - Math.abs(at - 1), clamp(at - 1)], all = share.reduce((sum, v) => sum + v * v, 0)
+    for (const i of [0, 1, 2] as const) out[i] = add(out[i], way, (most * share[i]!) / all)
+    const gone = sub(out[0], a), far = len(gone)
+    if (far > GULLET.most) out[0] = add(a, gone, GULLET.most / far)
+  }
+  return out
+}

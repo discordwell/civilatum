@@ -40,8 +40,8 @@ export const FACES = {
   // What goes on in his head on the alp (mind.ts): each so that one knows it at the size of a stamp.
   /** It goes well. */
   eases: face({ shut: 0.04, low: 0.24, arch: 0.15, mouth: 0.25, smile: 0.4 }),
-  /** Is it going to tip? */
-  minds: face({ wide: 0.3, low: 0.04, brow: 0.2, arch: 0.35, mouth: 0.2, smile: -0.8, pucker: 0.42 }),
+  /** Is it going to tip? Lips shut, and a little aside. */
+  minds: face({ wide: 0.3, low: 0.04, brow: 0.2, arch: 0.35, smile: -0.62, pucker: 0.12 }),
   /** It is going to. */
   frets: face({ wide: 0.56, brow: 0.7, arch: 0.7, mouth: 0.34, smile: -0.85, pucker: 0.2 }),
   /** Not a breath. */

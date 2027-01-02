@@ -83,7 +83,7 @@ const T = { heaves: 1.5, out: 2.1, in: 6.6, away: 9 } as const
 function mole(site: Site): void {
   const hills_ = MOLE.map(([x, z]): V3 => [x, site.land(x, z), z])
   for (const [n, o] of hills_.entries()) site.draw((s) => {
-    const rows = [0, 0.3, 0.55, 0.78, 0.93].map((u, i) => Array.from({ length: 18 }, (_, j): V3 => { const a = -(j / 18) * Math.PI * 2, r = 2.5 * (1 - u) * (1 + 0.12 * Math.sin(a * 3 + n) + 0.08 * dice(i * 18 + j)), x = o[0] + Math.cos(a) * r, z = o[2] + Math.sin(a) * r; return [x, (i ? o[1] : site.land(x, z) - 0.15) + 1.35 * Math.sin(u * 1.5) + 0.1 * dice(i * 5 + j * 3), z] }))
+    const M = 30, rows = [0, 0.16, 0.32, 0.5, 0.66, 0.8, 0.93].map((u, i) => Array.from({ length: M }, (_, j): V3 => { const a = -(j / M) * Math.PI * 2, r = 2.5 * (1 - u) * (1 + 0.12 * Math.sin(a * 3 + n) + 0.05 * Math.sin(a * 7 + n * 2 + u * 5) + 0.05 * dice(i * M + j)), x = o[0] + Math.cos(a) * r, z = o[2] + Math.sin(a) * r; return [x, (i ? o[1] : site.land(x, z) - 0.15) + 1.35 * Math.sin(u * 1.5) + 0.08 * dice(i * 5 + j * 3), z] }))
     skin(s, rows, (i, j) => mix3(EARTH, [0.38, 0.3, 0.2], 0.7 * dice(i * 31 + j)) as RGB, ALP.soil)
     for (let i = 0; i < 46; i++) { const a = i * 2.4 + n, r = 0.7 + 2.5 * Math.sqrt(dice(i + n * 50)), x = o[0] + Math.cos(a) * r, z = o[2] + Math.sin(a) * r, k = 0.1 + 0.24 * dice(i * 3 + n) ** 2; clod(s, turned([x, Math.max(site.land(x, z), o[1] + 1.34 * Math.sin(Math.max(0, 1 - r / 2.5) * 1.5)) + k * 0.4, z], a, dice(i), dice(i + 9)), k) }
   }, { seen: 150, solid: true, floor: 'dirt' })

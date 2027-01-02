@@ -139,15 +139,15 @@ export function pole(s: Sink, f: Frame, { half, r, c, seed, stuff = ALP.beam, si
   }
 }
 /** A stone: a ball from which a few flat pieces have broken off. `r` half of each way, `flat` how many of them; `fine` how many corners go round it. `worn`: so soft the edges of those pieces have become, of its size; but one in four of them is what the last frost has split off, and sharp. */
-export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff = ALP.rock as number, fine = 11, flat = 8, square = 0, root = 0, worn = 0 } = {}): void {
-  const cuts = Array.from({ length: flat }, (_, i) => ({ n: unit([dice(seed + i * 3) - 0.5, dice(seed + i * 3 + 1) - 0.5, dice(seed + i * 3 + 2) - 0.5]), d: 0.62 + 0.26 * dice(seed * 3 + i) }))
+export function stone(s: Sink, f: Frame, r: V3, c: Tint, seed: number, { stuff = ALP.rock as number, fine = 11, flat = 8, square = 0, root = 0, worn = 0, /** How deep its flat faces go at the most, 1 none at all; and how much of `worn` the sharpest of its edges get. */ deep = 0.62, keen = 0.28 } = {}): void {
+  const cuts = Array.from({ length: flat }, (_, i) => ({ n: unit([dice(seed + i * 3) - 0.5, dice(seed + i * 3 + 1) - 0.5, dice(seed + i * 3 + 2) - 0.5]), d: deep + (0.88 - deep) * dice(seed * 3 + i) }))
   if (square) for (const a of [0, 1, 2]) for (const k of [1, -1]) cuts.push({ n: [0, 1, 2].map((b) => (a === b ? k : 0.07 * (dice(seed + a * 5 + b + k) - 0.5))) as unknown as V3, d: 1 - square + 0.1 * dice(seed + a + k) })
   const rows = Math.max(4, Math.round(fine * 0.62))
   const grid: V3[][] = Array.from({ length: rows + 1 }, (_, i) => Array.from({ length: fine }, (_, j): V3 => {
     const t = (i / rows) * Math.PI, a = (j / fine) * Math.PI * 2 + i * 0.2
     let p: V3 = [-Math.cos(t), Math.sin(t) * Math.cos(a), Math.sin(t) * Math.sin(a)]
     if (square) p = mul(p, 1.35)
-    for (const [c_, { n, d }] of cuts.entries()) { const over = p[0] * n[0] + p[1] * n[1] + p[2] * n[2] - d, soft = worn * (c_ % 4 === 1 ? 0.28 : 1), by = soft && Math.abs(over) < 6 * soft ? soft * Math.log(1 + Math.exp(over / soft)) : Math.max(0, over); if (by) p = add(p, n, -by) }
+    for (const [c_, { n, d }] of cuts.entries()) { const over = p[0] * n[0] + p[1] * n[1] + p[2] * n[2] - d, soft = worn * (c_ % 4 === 1 ? keen : 1), by = soft && Math.abs(over) < 6 * soft ? soft * Math.log(1 + Math.exp(over / soft)) : Math.max(0, over); if (by) p = add(p, n, -by) }
     p = mul(p, 1 + 0.05 * hills(p[0] * 2.3 + seed, p[1] * 2.3 + p[2] * 1.7, 11))
     // (`root`: so much deeper it goes on in the ground, foot.ts.)
     const o: V3 = [p[0] * r[0], p[1] * r[1], p[2] * r[2]]

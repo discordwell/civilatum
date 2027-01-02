@@ -111,6 +111,19 @@ function cut(s: Sink, p: readonly [V3, V3, V3, V3], deep: number, n: number): vo
   skin(s, 7, 7, (u, v) => (u === 0 || v === 0 || u === 1 || v === 1 ? add(at(u, v), [0, 0, -deep * 1.4]) : at((u * 7 - 1) / 5, (v * 7 - 1) / 5)), { c: (_u, _v, q) => mul(c, 1 + 0.1 * hills(q[0] * 0.9, q[1] * 0.9, n)), stuff: ALP.rock })
 }
 
+/** One of those that stand at the side of the door, outside: a block that goes back into the wall, its edges worn round, a corner knocked off here and there. `x0`, `x1`: from where to where, `y`: its foot, `h`: how high. (Each had been a sheet in front of the wall: flat, cut off by a ruler, and drawn out to
+ * streaks where it goes into the joint: an art director, 2027-01-02.) */
+function jamb(s: Sink, x0: number, x1: number, y: number, h: number, n: number): void {
+  const d = (i: number): number => hash(n * 5 + i, 3, 87), c = mix3(GREY, LIME, 0.25 + 0.3 * d(0)), p = 5 + 5 * d(1), half: V3 = [Math.abs(x1 - x0) / 2 - 0.05, h / 2 - 0.04, 0.72], mid: V3 = [(x0 + x1) / 2, y + h / 2, DOOR.out + 0.12 - 0.72 + 0.24 + 0.14 * d(2)]
+  const ROWS = [[-1, 0.72], [-1, 0.95], [-0.93, 0.995], [-0.5, 1], [0, 1.006], [0.5, 1], [0.93, 0.995], [1, 0.95], [1, 0.72]] as const, off = [0, 1].map((i) => { const a = 6.2832 * d(4 + i * 3); return { x: Math.cos(a), y: Math.sin(a), from: 0.95 + 0.3 * d(5 + i * 3) } })
+  skin(s, 22, ROWS.length - 1, (u, v) => {
+    const a = (u === 1 ? 0 : u) * 2 * Math.PI, [q, w] = ROWS[Math.round(v * (ROWS.length - 1))]!, r = (k: number): number => Math.sign(k) * Math.abs(k) ** (2 / p) * w, [x, z] = [r(Math.cos(a)), r(Math.sin(a))]
+    // What has broken off: a plane over a corner of its face.
+    const lost = z > 0 ? off.reduce((m, o) => m + 0.45 * Math.max(0, x * o.x + q * o.y - o.from), 0) : 0, rough = 0.045 * hills(x * half[0] * 1.3 + n * 3, q * half[1] * 1.3 + z, 88) + 0.02 * hills(x * 5 + n, q * 5 + z * 3, 89)
+    return [mid[0] + x * (half[0] + rough) * (1 - 0.25 * lost), mid[1] + q * half[1], mid[2] + z * (half[2] + rough) - lost]
+  }, { c: (_u, _v, q) => mul(c, 1 + 0.1 * hills(q[0] * 0.9, q[1] * 0.9, n)), stuff: ALP.rock, flip: true })
+}
+
 export function* walls(site: Site): Generator<void, void, void> {
   // The wall to the south, in three pieces round its door. Its stones are the painter's (ALP.wall): courses of them, each another; here is only how the whole of it bulges, and where the lime has held.
   const face = (x: number, y: number): V3 => [x, y, DOOR.out + 0.8 * bulge(x, y) + 0.05]
@@ -136,8 +149,8 @@ export function* walls(site: Site): Generator<void, void, void> {
     for (; y < DOOR.side - 0.3; i++) {
       const h = Math.min(2.3 + 0.9 * dice(i + 40), DOOR.side - y)
       for (const [x, k] of [[DOOR.from, -1], [DOOR.to, 1]] as const) {
-        const long = (i + (k > 0 ? 1 : 0)) % 2 ? 3.1 : 1.9, z = DOOR.out + 0.1, a: V3 = [x, y, z], b: V3 = [x + k * (long + 0.4 * dice(i * 3 + k)), y, z], up: V3 = [0, h, 0]
-        cut(s, k > 0 ? [a, b, add(b, up), add(a, up)] : [b, a, add(a, up), add(b, up)], 0.42, i * 2 + (k > 0 ? 1 : 0) + 90)
+        const long = (i + (k > 0 ? 1 : 0)) % 2 ? 3.1 : 1.9
+        jamb(s, x, x + k * (long + 0.4 * dice(i * 3 + k)), y, h, i * 2 + (k > 0 ? 1 : 0) + 90)
       }
       y += h
     }
