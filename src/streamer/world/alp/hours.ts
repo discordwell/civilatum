@@ -58,7 +58,7 @@ const DAY: readonly Key[] = [
   // (It stands where the sun of the morning stood, so it comes across every way too, and at the title it is high on the left: opposite the red of the evening, as a full one does. From there it shines on him from the front as often as from behind: with the third more that it had had in the south-west that was a grey day.)
   { at: 1, round: 47, high: 22, seen: 19, night: 1,
     light: { top: [0.07, 0.1, 0.26], low: [0.2, 0.26, 0.46], glow: [0.76, 0.89, 1.12],
-      shade: [0.17, 0.24, 0.43], clouds: 0.25 },
+      shade: [0.185, 0.26, 0.46], clouds: 0.25 },
     far: [160, 2800], mood: { sun: 1.1, film: 1.05, gold: 0, dust: 0.25 },
     belt: 0, airy: -5.5, bright: 22, tint: [0.62, 0.85, 1.5], full: 1.1, flare: [0.6, 0.72, 1],
     peak: [0.3, 0.36, 0.48], peakSky: [0.04, 0.062, 0.15], heap: [0.24, 0.31, 0.5],

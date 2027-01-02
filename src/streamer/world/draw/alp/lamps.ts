@@ -29,13 +29,13 @@ export const LAMP_BLOCK = `
 /** It asks for AIR and the block before it. */
 export const LAMPS = `
 const vec3 CANDLE_=vec3(${CANDLE.map(float).join()});
-/** What is seen by the moon has lost half of its colour (as much as nightAt in alp/hours.ts says). Only a lamp shows what it is. */
+/** What is seen by the moon has lost half of its colour (as much as nightAt in alp/hours.ts says), and what is green nearly all of it: a far slope had been a lawn at noon with the light turned down. Only a lamp shows what it is. */
 // (So much of it: less where lamps are. That goes by the place and not by which way a thing looks, for it is the eye that gets used to it: half of his helmet had been yellow and half of it khaki, with a line between them.)
 float colours_=0.;
 #ifndef MOON_TAKES
 #define MOON_TAKES (alpNight.y*(1.-.7*colours_))
 #endif
-vec3 moonseen(vec3 c, float much){ return mix(c,vec3(dot(c,vec3(.18,.7,.12))),much); }
+vec3 moonseen(vec3 c, float much){ return mix(c,vec3(dot(c,vec3(.18,.7,.12))),min(much*(1.+.7*smoothstep(.02,.35,1.-max(c.r,c.b)/max(c.g,1e-4))),1.)); }
 /** What stands between a point and the flame nearest to him: he with his cheese, a quarter of it missing, and whoever sits round it. */
 float thrown_(vec3 p, vec3 to){
   float lit=1., dd=dot(to,to);
