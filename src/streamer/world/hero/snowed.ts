@@ -21,10 +21,10 @@ const HALF = 0.5
 /** Radians he sinks in to each side of where he touches it. */
 const TOUCHES = 0.16
 /** The lobes, round from the one edge of the gap to the other: each ends after such a part of the way, is so thick for the thickest of them, and reaches so far over his two sides. */
-const LOBES: readonly (readonly [to: number, thick: number, left: number, right: number])[] = [[0.2, 0.84, -0.075, 0.13], [0.43, 1, 0.15, -0.08], [0.61, 0.7, -0.13, -0.11], [0.83, 0.94, -0.07, 0.17], [1, 0.78, 0.1, -0.095]]
+const LOBES: readonly (readonly [to: number, thick: number, left: number, right: number])[] = [[0.2, 0.74, -0.075, 0.13], [0.43, 1, 0.15, -0.08], [0.61, 0.52, -0.15, -0.12], [0.83, 0.96, -0.07, 0.17], [1, 0.66, 0.1, -0.11]]
 export const PIECES = LOBES.length
 /** It keeps so far away from the gap, in radians; between two lobes it is so much thinner and narrower, over so many radians. */
-const EDGE = T.wedge + 0.1, NECK = { thin: 0.34, narrow: 0.07, wide: 0.13 } as const
+const EDGE = T.wedge + 0.11, NECK = { thin: 0.42, narrow: 0.09, wide: 0.15 } as const
 /** While it comes on it is so much narrower at first, and as it thaws it draws back by so much. */
 const COMES = 0.3, DRAWS = 0.055
 /** As it thaws it gets thinner by such a part, and then the last of it falls off. */
@@ -148,7 +148,7 @@ function lay({ on, here, damp, thick, thaws }: Coat, data: Float32Array, only = 
   for (let i = 0, k = 0; i < ROUND; i++, k += OF) {
     // Where it ends it is as round as it is thick, from above too. (Thin at its beginning it was crumpled paper.)
     const near = 1 - Math.min(1, bare[i]! / wide)
-    data[k] = is(i) ? thick * here[i]! * HIGH[i]! * Math.sqrt(1 - near * near) : 0
+    data[k] = is(i) ? thick * here[i]! * HIGH[i]! * (1 - near * near) ** 0.8 : 0
     for (const j of [0, 1] as const) data[k + 1 + j] = clamp(SIDES[j]![i]! - draws - 0.16 * near ** 3, -HALF + 0.04, HALF)
     data[k + 3] = is(i) ? ease(thaws) : damp[i]!
   }

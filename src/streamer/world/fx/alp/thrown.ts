@@ -30,8 +30,8 @@ export const DROP = { gold: -1, bead: 0, thread: 1, spark: 2, dew: 3 } as const
 export const SOFT = { dust: 0, mist: 1, powder: 2, pollen: 3, old: 4 } as const
 /** What falls and lies there: a grain of the ground, a clot of wet earth, a crumb of cheese, one of snow; a blade of grass, a stalk of straw, a petal. */
 export const BIT = { grain: 0, clot: 1, crumb: 2, snow: 3, blade: 4, straw: 5, petal: 6 } as const
-/** What lies flat: wet on the ground, the ring a drop makes on water, and cheese that has run. */
-export const MARK = { wet: 0, ring: 1, melt: 2 } as const
+/** What lies flat: wet on the ground, the ring a drop makes on water, cheese that has run, and the rut his wheel leaves in snow. */
+export const MARK = { wet: 0, ring: 1, melt: 2, rut: 3 } as const
 
 /** Grains of the snow that has come off his wheel (sheds.ts): so many numbers each, and so many at once. */
 export const LUMP = { each: 12, most: 40 } as const
@@ -78,8 +78,10 @@ export interface Thrown {
   lumps: Row
   /** Newest last. */
   chunks: Chunk[]
+  /** How far his rut in the snow has got. */
+  rut: V3 | null
 }
-export const thrown = (): Thrown => ({ drops: new Row(12, 2048), skins: [new Row(12, 128), new Row(12, 128), new Row(12, 256)], links: [0, 0, 0], stands: [null, null], softs: new Row(16, 256), bits: new Row(16, 384), marks: new Row(16, 384), lumps: new Row(LUMP.each, LUMP.most), chunks: [] })
+export const thrown = (): Thrown => ({ drops: new Row(12, 2048), skins: [new Row(12, 128), new Row(12, 128), new Row(12, 256)], links: [0, 0, 0], stands: [null, null], softs: new Row(16, 256), bits: new Row(16, 384), marks: new Row(16, 384), lumps: new Row(LUMP.each, LUMP.most), chunks: [], rut: null })
 
 /** Seconds something flies that leaves from `up` metres over where it comes down, `vy` metres a second upwards. */
 export const falls = (up: number, vy: number): number => (vy + Math.sqrt(Math.max(vy * vy + 2 * G * Math.max(up, 0), 0))) / G

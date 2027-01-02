@@ -58,6 +58,15 @@ void main(){
   from-=N.xyz*dot(from,N.xyz);
   float r=length(from);
   vec3 way=normalize(ray);
+  if(W.y>2.5){
+    // What his wheel has pressed into the snow: a floor that is smooth and has less of the sky, a wall to each side, of which the one that looks at the sun is bright and the other dark, and what it has pushed out lies along both.
+    if(up_>.1||up_<-.24||u<0.||u>=1.) discard;
+    vec3 a=blots(p.xz*.47), b=blots(p.xz*2.1+.3), z=normalize(cross(along,N.xyz));
+    float side=dot(from,z)/N.w, s=abs(side)+(a.g-.5)*.16+(b.r-.5)*.14, wall=exp(-pow((s-.86)*7.,2.)), rim=exp(-pow((s-1.12)*8.,2.))*smoothstep(.35,.6,b.g), floor_=1.-smoothstep(.7,.9,s);
+    float slope=sign(side)*(rim*.35-wall*.9), turns=-dot(z,key)*slope, sun_=sunny(p+N.xyz*.06), there=Z.w*(1.-smoothstep(.6,1.,W.w))*(1.-smoothstep(1.2,1.33,s));
+    color=vec4(glow*max(turns,0.)*sun_*.13*there,1.-there*clamp(.13*floor_+.2*wall+.5*max(-turns,0.)*sun_,0.,.5));
+    return;
+  }
   if(W.y>1.5){
     if(up_>.12||up_<-.15) discard;
     float half_=max(sqrt(l)*.5,N.w), round_=step(l,1e-4);

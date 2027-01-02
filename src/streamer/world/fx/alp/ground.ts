@@ -8,7 +8,7 @@ import { skidOf } from '../../ride/skid'
 import type { Moment, RGB, State, V3, World } from '../../types'
 import { earth } from '../gives'
 import { strawAt } from './hay'
-import { bit, BIT, drop, DROP, falls, soft, SOFT, type Thrown } from './thrown'
+import { bit, BIT, drop, DROP, falls, mark, MARK, soft, SOFT, type Thrown } from './thrown'
 import { levelAt, under, type Step } from './way'
 
 // What the ground of the alp gives back. He rolls gently, and there is hardly anything; where the wheel slips, pushes off, brakes or comes down there is more, and each ground has something of its own: dust from a dry path, clots from a wet one, blades and dew from grass, powder from snow, stalks from straw, and from stone two grains and nothing else.
@@ -84,10 +84,12 @@ export function rolls(t: Thrown, w: World, s: State, p: Step, next: Next): void 
   const v = Math.abs(p.v)
   // Iron on a rind that runs fast: it is the grit in it that strikes.
   if (p.iron) for (let i = times(0.8 * clamp((v - 5) / 4), next); i > 0; i--) spark(t, p, add(add(p.at, p.ahead, -0.1), p.up, 0.04), 1, next)
+  if (!p.rides || p.air || p.deep > 0.05) t.rut = null
   if (!p.rides || p.air || p.deep > 0.05 || v < 0.3) return
   const of = groundOf(w, p), g = made(w, p, of), k = works(p), stirs = g.loose * clamp(v / 6), way = Math.sign(p.v) || 1, foot = add(p.at, p.right, edge(p))
   // Behind where he touches the ground, never at his foot: one would look through the cheese.
   const back = (far: number): V3 => add(add(foot, p.ahead, -way * far), p.right, (next() - 0.5) * 0.7)
+  ruts(t, p, of, next)
   if (g.much) {
     // It comes in gushes, and no two lumps of it are as large.
     const gush = 0.25 + 1.5 * dice(Math.floor(p.tick / 5) * 31 + s.seed)
@@ -190,6 +192,15 @@ export function scrapes(t: Thrown, w: World, s: State, p: Step, next: Next): voi
   }
 }
 
+/** Old snow gives way under his wheel: a rut as wide as that, a piece of it every few hands' breadths. */
+const RUT = { each: 0.4, lost: 1.6, half: 0.47, lasts: 18 } as const
+function ruts(t: Thrown, p: Step, of: Of, next: Next): void {
+  const far = t.rut ? Math.hypot(t.rut[0] - p.at[0], t.rut[1] - p.at[1], t.rut[2] - p.at[2]) : Infinity
+  if (of !== 'snow') return void (t.rut = null)
+  if (far < RUT.each) return
+  if (t.rut && far < RUT.lost) mark(t, p.tick, t.rut, p.at, p.up, RUT.half, 1, RUT.lasts, next(), MARK.rut)
+  t.rut = p.at
+}
 /** A cloud of snow, where there is much at once. */
 export function powders(t: Thrown, p: Step, at: V3, hard: number, next: Next): void {
   for (let i = 0; i < 2 + 3 * hard; i++) {

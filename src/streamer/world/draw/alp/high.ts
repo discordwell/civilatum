@@ -20,7 +20,9 @@ vec3 allRound(vec3 p, vec3 m){
 export const WHITED = `
 vec3 whited(vec3 lit, vec3 c, float sun_){
   float b=max(bright(lit),1e-4), m=max(c.r,max(c.g,c.b)), white_=1.-smoothstep(.16,.4,(m-min(c.r,min(c.g,c.b)))/max(m,.01));
-  return mix(mix(lit,b*vec3(.92,1.,1.4),.74)*1.3,lit,max(sun_,1.-white_))+c*glow*vec3(.8,.84,1.)*.08;
+  // (And in the sun it is whiter than that: as yellow as the evening it was sand.)
+  vec3 sunny=mix(b*vec3(1.06,1.,.95),lit,.58)*1.07;
+  return mix(lit,mix(mix(lit,b*vec3(.92,1.,1.4),.74)*1.3,sunny,sun_),white_)+c*glow*vec3(.8,.84,1.)*.08;
 }
 `
 export const EMBOSSED = `
@@ -136,19 +138,20 @@ void firn(vec3 p, vec3 m, vec3 P, vec3 way, float far, float deep, inout vec3 n,
       if(who.z<.1+.4*dust){
         vec3 x=-cup.xyz-(who-.5)*.5, d=normalize(cross(m,who-.5)+vec3(1e-4)), e=cross(m,d);
         vec2 q=vec2(dot(x,d),dot(x,e));
-        float long_=.07+.06*who.x, fine=.0055+far*.0007;
-        for(int i=0;i<2;i++){
+        float long_=.04+.075*who.x*who.x, fine=.0048+far*.0007, apart=.08+.5*fract(who.y*7.3);
+        // (One in three has lost the other.)
+        for(int i=0;i<(fract(who.x*13.7)<.34?1:2);i++){
           float t=q.x/long_*.5+.5, y=q.y-(who.y-.5)*.5*long_*t*t, lies=smoothstep(.0,.05,t)*(1.-smoothstep(.9,1.,t)), out_=smoothstep(.2,.55,t);
           c*=1.-.3*lies*(1.-smoothstep(0.,.03,abs(y+.008)));
           c=mix(c,vec3(.31,.165,.095)*(.8+.5*out_),close_*lies*(.35+.65*out_)*(1.-smoothstep(fine*.6,fine*1.5,abs(y))));
-          q.x+=long_; q=mat2(.955,-.296,.296,.955)*q; q.x-=long_*.9;
+          q.x+=long_; q=mat2(cos(apart),-sin(apart),sin(apart),cos(apart))*q; q.x-=long_*(.7+.3*who.y);
         }
       }
       // Grain beside grain, round and half clear; here and there one of dust.
       vec3 lean=.95*(turn-.5)-.85*grain.xyz;
       vec3 fine_=allRound(p/.47,m);
       n=normalize(n+(lean-n*dot(lean,n))*.34*close_);
-      c*=1.+close_*(.16*(turn.y-.5)-.13*dot(grain.xyz,grain.xyz)+.34*(fine_.g-.5)+.03);
+      c*=1.+close_*(.16*(turn.y-.5)-.13*dot(grain.xyz,grain.xyz)+.13*(fine_.g-.5)+.03);
       c=mix(c,vec3(.26,.2,.15),close_*.75*step(turn.z,dust*.13)*(1.-smoothstep(.16,.4,length(grain.xyz))));
     }
     c*=mix(vec3(1.),vec3(.8,.755,.71),dust*mix(.65,.4,close_));

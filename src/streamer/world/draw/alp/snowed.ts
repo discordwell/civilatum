@@ -20,8 +20,8 @@ import { CELLS, EMBOSSED, GRAINS, WHITED } from './high'
 
 /** What is drawn: the coat; of a piece that has come off the side that lay on the cheese; the shade under its lip; the wet rind where a piece has gone; the grains; and what has stuck in it. */
 const WHAT = { coat: 0, back: 1, under: 2, film: 3, lump: 4, stuck: 5 } as const
-/** What he has rolled over and what has stuck in it: round the wheel, where across it (as `at` says), which way it lies, how long it is; and how broad: a blade of grass, or the needles of a spruce, which fall in twos. */
-const STUCK = [[1.25, 0.3, 0.5, 0.3, 0.05], [2.45, -0.42, 2.3, 0.2, 0.016], [2.45, -0.42, 2.62, 0.18, 0.016], [3.9, 0.36, -0.7, 0.19, 0.016], [3.9, 0.36, -1.05, 0.2, 0.016], [4.75, -0.12, 1.2, 0.21, 0.016], [4.75, -0.12, 0.9, 0.17, 0.016]] as const
+/** What he has rolled over and what has stuck in it: round the wheel, where across it (as `at` says), which way it lies, how long it is, and how broad: needles of a spruce, which fall in twos. */
+const STUCK = [[2.45, -0.42, 2.3, 0.2, 0.016], [2.45, -0.42, 2.62, 0.18, 0.016], [3.9, 0.36, -0.7, 0.19, 0.016], [3.9, 0.36, -1.05, 0.2, 0.016], [4.75, -0.12, 1.2, 0.21, 0.016], [4.75, -0.12, 0.9, 0.17, 0.016]] as const
 const f = (v: number): string => (Number.isInteger(v) ? `${v}.` : `${v}`), ROWS = 1 + CHUNKS
 
 export const SNOWED_VERTEX = `
@@ -149,7 +149,7 @@ void main(){
     // One end of it is in the snow up to its middle; the other rises.
     vec3 x=normalize(three[1]-q), to=x*cos(own_.z)+cross(M,x)*sin(own_.z);
     float l=at.x, rise=max(l-.35,0.), broad=BROAD[nth];
-    q+=(to*(l-.3)+cross(M,to)*(at.y*broad/own_.w*(1.-pow(l,2.4))+.14*l*l))*own_.w+M*((broad>.03?.035*smoothstep(0.,.3,l):-.006)+.6*own_.w*rise*rise+.3*broad*(1.-abs(at.y)));
+    q+=(to*(l-.3)+cross(M,to)*(at.y*broad/own_.w*(1.-pow(l,2.4))+.14*l*l))*own_.w+M*(-.006+.6*own_.w*rise*rise+.3*broad*(1.-abs(at.y)));
     M=normalize(M-to*rise+cross(M,to)*at.y*.5);
     d=l; sunk_=broad;
   }
@@ -218,9 +218,8 @@ void main(){
   vec4 r=about(P,flat_);
   if(what_==${WHAT.stuck}){
     if(dot(flat_,way)>0.) flat_=-flat_;
-    bool needle=H.w<.03;
-    vec3 c=needle?mix(vec3(.13,.062,.032),vec3(.2,.105,.055),H.x):mix(vec3(.13,.2,.045),vec3(.34,.33,.11),H.x*H.x);
-    color=vec4(packed(painted(c,flat_,sun,r,.5)+c*shaded(flat_,sun)*.5*lent(r)+c*glow*vec3(1.1,1.15,.5)*max(-dot(flat_,key),0.)*sun*(needle?.1:.7)+lamplight(c,P,flat_)),1.-SOLID);
+    vec3 c=mix(vec3(.13,.062,.032),vec3(.2,.105,.055),H.x);
+    color=vec4(packed(painted(c,flat_,sun,r,.5)+c*shaded(flat_,sun)*.5*lent(r)+c*glow*vec3(1.1,1.15,.5)*max(-dot(flat_,key),0.)*sun*.1+lamplight(c,P,flat_)),1.-SOLID);
     return;
   }
   vec3 p=Q+3.7;
@@ -234,19 +233,22 @@ void main(){
   mm+=(cup.xyz-m*dot(cup.xyz,m))*.6*dent*near_;
   mm-=(crumb.xyz-m*dot(crumb.xyz,m))*.8*some*(1.-smoothstep(.3,.55,length(crumb.xyz)))*near_;
   vec3 lean=.9*(turn-.5)-.7*grain.xyz;
-  mm+=(lean-m*dot(lean,m))*.38*close_;
+  mm+=(lean-m*dot(lean,m))*.38*close_*mix(.5,1.2,smoothstep(.4,.62,wide.r*.6+mid.b*.4));
   mm=normalize(mm);
   // (A grain has turned since it was part of the wheel: what it does to its light is taken over as it is.)
   vec3 n=lump?normalize(flat_+(mm-m)*.8):normalize(mat3(wheel)*mm);
-  n=embossed(n,P,(.045*(mid.r-.5)+near_*.03*(small.r-.5))*(lump?.5:1.));
+  // Here it has been pressed smooth, and there it is all crumbs.
+  float crumbly=mix(.25,1.5,smoothstep(.4,.62,wide.r*.6+mid.b*.4));
+  n=embossed(n,P,(.05*(mid.r-.5)+near_*.036*crumbly*(small.r-.5))*(lump?.5:1.));
   float deep_=clamp(.8*H.w+.5*low_+.6*(.5-mid.r)*near_+.9*(.48-small.r)*near_,0.,1.);
   vec3 c=vec3(.84,.825,.8)*mix(vec3(1.),vec3(.8,.84,.9),deep_);
   c*=1.+near_*some*.08*(.3-length(crumb.xyz))+close_*(.36*(turn.y-.5)-.3*dot(grain.xyz,grain.xyz)+.05);
   // It has rolled over a path: a little earth.
-  float dirty=smoothstep(.5,.7,wide.g*.6+mid.r*.4);
-  c=mix(c,vec3(.24,.18,.13)*(.6+.8*lump_.y),near_*.7*step(lump_.z,.004+.05*dirty)*(1.-smoothstep(.08,.2,length(crumb.xyz)+.12*(small.g-.5))));
+  float dirty=smoothstep(.48,.66,wide.g*.6+mid.r*.4);
+  c=mix(c,c*vec3(.8,.73,.64),dirty*.75*smoothstep(.35,.6,small.g));
+  c=mix(c,vec3(.24,.18,.13)*(.6+.8*lump_.y),near_*.7*step(lump_.z,.006+.1*dirty)*(1.-smoothstep(.08,.2,length(crumb.xyz)+.12*(small.g-.5))));
   // Where it thaws it is grey and wet, first at its edge, and one sees a little through it.
-  float soak=clamp(H.z*(.1+.9*(1.-smoothstep(.01,.16,H.x+.2*(small.g-.5)))+.7*(mid.g-.45)),0.,1.);
+  float soak=max(.34*smoothstep(.55,.72,mid.b*.6+wide.b*.4),clamp(H.z*(.1+.9*(1.-smoothstep(.01,.16,H.x+.2*(small.g-.5)))+.7*(mid.g-.45)),0.,1.));
   if(what_==${WHAT.back}) soak=max(soak,.55);
   c=mix(c,c*vec3(.62,.68,.72),soak);
   float l=dot(n,key);
