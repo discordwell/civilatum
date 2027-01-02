@@ -19,6 +19,11 @@ export const newWheel = ({ at, yaw }: Spot): Wheel => ({
   radius: 1, danger: 0, shift: 0, wet: 0, lip: 0, wait: null, help: 0, trouble: 0, stuck: 0, nudge: 0,
 })
 
+/** On a map whose wheel is whole it is so whoever gives him a new one, and nobody has to think of it. */
+export function rounded(w: World, s: State): void {
+  if (w.map.round && s.ride.kind === 'wheel') s.ride.whole = s.ride.tab = true
+}
+
 export function create(w: World, o: Begin): State {
   const spot = o.at ?? w.map.start
   const ground = w.solid.under(spot.at[0], spot.at[1] + 1, spot.at[2])
@@ -30,6 +35,7 @@ export function create(w: World, o: Begin): State {
     hats: [...(o.found ?? [])], sway: (o.found ?? []).map(() => [0, 0]), swayV: (o.found ?? []).map(() => [0, 0]), found: [...(o.found ?? [])],
     rider: null, moments: [], game: null,
   }
+  rounded(w, s)
   say(s, 'start', 1, at.at)
   return s
 }

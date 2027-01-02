@@ -180,7 +180,7 @@ export function tower(m: Sink, s: State, lid: Frame, body?: Frame) {
       continue
     }
     stamp(m, work, lies)
-    if (back && !i && !s.fall) string(m, scale(body!, 1 / size), here, rimOf(hat))
+    if (back && !i && !s.fall) string(m, scale(body!, 1 / size), here, rimOf(hat), s.sway[0]?.[1])
     // And what stands on felt has sunk into it.
     o = atIn(here, [0, rises(hat, i < n - 1 ? hatOf(s.hats[i + 1]) : undefined) - (s.map === 'alp' && i < n - 1 ? DEEP * (hat.soft ?? 0) : 0), 0])
   }

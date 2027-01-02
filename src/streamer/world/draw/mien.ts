@@ -4,7 +4,7 @@ import { LIP } from './portrait'
 
 /** Of the numbers his head brings along (hero/rig.ts `portrait`): where his eyes go, seen from his head, and how far the lower lids are up; brows and lips; ears. */
 export const MIEN = `
-uniform vec4 mien[3];
+uniform vec4 mien[4];
 #define LOOKS mien[0].xyz
 #define LOWS mien[0].w
 #define BROW mien[1].x
@@ -14,6 +14,10 @@ uniform vec4 mien[3];
 #define GRIT mien[2].x
 #define SPLAY mien[2].y
 #define BENDS mien[2].zw
+// On the alp: how much more his right eye is shut than the left one, and how far his mouth is out of sight under his muzzle; and that it is the alp, for his shadow has one program for both (WHERE in fit.ts) and the island's stays as it is.
+#define LATER mien[3].x
+#define TUCKED max(mien[3].y-1.,0.)
+#define HIGH_UP min(mien[3].y,1.)
 // How he is drawn from three quarters (hero/cheat.ts): which eye is the farther one and how much of all that there is, and how far his muzzle goes to the near side and down.
 #define FAR colour.z
 #define ASIDE colour.w
@@ -33,7 +37,9 @@ float parted(float z){ float u=z/MOUTH; return pow(max(0.,1.-u*u),.42); }
 /** His muzzle, turned a little more to us than his head is: his nose all the way, his lips half. \`from\`: where that point lies when he does nothing. */
 vec3 cheated(vec3 q,vec3 from){
   float front=smoothstep(.36,.84,from.x);
-  return q+front*vec3(-.05*abs(FAR),-DOWN_*mix(.45,1.,smoothstep(-.4,-.14,from.y)),ASIDE);
+${once ? `  // The skin round his nearer eye stays where it is: taken along it had cut across the ball (two art directors, 2027-01-01).
+  front*=mix(1.,smoothstep(.17,.38,length(from-vec3(.508,.004,from.z<0.?-.367:.367))),HIGH_UP);
+` : ''}  return q+front*vec3(-.05*abs(FAR),-DOWN_*mix(.45,1.,smoothstep(-.4,-.14,from.y)),ASIDE);
 }
 /** lower: 1 for what belongs to the jaw. Before his muzzle is turned (cheated below). */
 vec3 felt_(vec3 q,float lower){
@@ -100,7 +106,7 @@ void mouthed(inout vec3 q,inout vec3 n){
     q=moved(q${once ? '' : ',data.x'})+n*(.0125-.004*g+.0012*sin(data.y*106.81))+vec3(.004,0.,0.);
   }else if(K==Tooth){
     vec3 r=moved(vec3(${LIP.tooth})${once ? '' : ',0.'});
-    q=r+vec3(.006,-.03,0.)+vec3(q.x*.021+.3*q.y*.05,q.y*.05,q.z*.045);
+    q=r+vec3(.006,-.03,0.)${once ? '+vec3(-.07,.035,0.)*TUCKED' : ''}+vec3(q.x*.021+.3*q.y*.05,q.y*.05,q.z*.045);
     uv=vec2(0.,1.);
   }else if(K==Tongue){
     // It lies in the jaw and goes down with it; its tip comes up when he calls out.
@@ -139,9 +145,15 @@ Bead bead_(float d){
 vec2 lids(float d){
   float shut=clamp(face.x,0.,1.), lower=clamp(LOWS,0.,1.), meet=mix(-.3,.42,lower);
 ${once ? `  // On the alp they go with his eyes, down when he looks down; and under the brow that is up one eye is a little wider than the other.
-  float looks_=normalize(LOOKS).y, goes_=.62*clamp(-looks_-.1,0.,.62)*(1.-.8*clamp(face.y*1.6,0.,1.))-.12*clamp(looks_,0.,.5)-.17*WRY*d;
-  return vec2(mix(1.28+.25*face.y+.1*ARCH-goes_,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y+.1*WRY*d,meet+.07,max(lower*.5,shut)));` : '  return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));'}
+  float looks_=normalize(LOOKS).y, goes_=mix(.62*clamp(-looks_-.1,0.,.62)*(1.-.8*clamp(face.y*1.6,0.,1.)),.98*clamp(-looks_-.03,0.,.66)*(1.-.7*clamp(face.y*1.6,0.,1.)),HIGH_UP)-.12*clamp(looks_,0.,.5)-.17*WRY*d;
+  // In a blink the lower one waits, and comes to meet the other only in the last third.
+  shut=clamp(shut+max(d,0.)*LATER,0.,1.);
+  // Open as wide as he can there is still a rim of lid over the ball, or it stands before his head and not in it (a stranger, 2027-01-02). From above one sees more of the lid than of the eye, and he was sullen: there it is higher.
+  return vec2(mix(mix(1.28+.25*face.y,1.02+.12*face.y,HIGH_UP)+.1*ARCH-goes_*(1.-.6*TUCKED)+.28*TUCKED,meet-.07,smoothstep(0.,1.,shut)),mix(mix(-1.22,-1.13,HIGH_UP)-.2*face.y*(1.-.5*HIGH_UP)+.1*WRY*d,meet+.07,max(lower*.5,mix(shut,smoothstep(.62,1.,shut),HIGH_UP))));
 }
+/** Half shut the edge of his upper lid is a bow over the ball and no shelf before it (an art director, 2027-01-01): so much higher it stands in the middle than at the corners, in radians. \`a\`: how high it stands. */
+float bowed(float a){ return .3*HIGH_UP*smoothstep(.0,.55,1.3-a)*(1.-smoothstep(.72,.98,clamp(face.x,0.,1.))); }` : `  return vec2(mix(1.28+.25*face.y+.1*ARCH,meet-.07,smoothstep(0.,1.,shut)),mix(-1.22-.2*face.y,meet+.07,max(lower*.5,shut)));
+}`}
 /** The two eyes look at one point, and nobody squints: no further out of its socket than an eye goes, and never so far from whoever looks at him that he does not see all of the iris. The farther
  * one is turned 17 degrees more to us than the other, or there would be no white on its outer side. */
 vec3 gazes(Bead e,mat4 f,float d){
