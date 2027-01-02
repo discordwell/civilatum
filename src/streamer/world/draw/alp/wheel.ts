@@ -6,12 +6,14 @@ uniform sampler2D paperLabel;
 float took, lent_=1.;
 ${WAXED}
 
-vec4 all3(vec3 q,vec3 d){
+vec4 all3(vec3 q,vec3 d,float blurs){
   vec3 a=d*d;
   a*=a;
   a/=max(dot(a,vec3(1.)),1e-4);
-  return texture(pelt,q.yz,again.w)*a.x+texture(pelt,q.zx+.37,again.w)*a.y+texture(pelt,q.xy+.71,again.w)*a.z;
+  blurs+=again.w;
+  return texture(pelt,q.yz,blurs)*a.x+texture(pelt,q.zx+.37,blurs)*a.y+texture(pelt,q.xy+.71,blurs)*a.z;
 }
+vec4 all3(vec3 q,vec3 d){ return all3(q,d,0.); }
 
 // The pad of a thumb has dulled the bloom. Its whorls show only across a light.
 vec2 printAt(vec2 p,float fine){
@@ -58,6 +60,14 @@ void wheeled(vec3 n,vec3 m,vec3 V,float sun,float px){
   dye=mix(dye,vec3(.33,.245,.165),upon.y*tread*.34*smoothstep(.3,.65,mid.b+.2*tiny.b));
   float rough=mix(.39,.264,polish)+.13*thumb.x+.08*rub+.05*(mid.b-.5)+.09*upon.y;
   float mirror=.023, glint=.032;
+  // Where snow has lain on the tread the wax is wet: darker, and it shines.
+  if(rimed.z>0.){
+    float damp=roundAt(1,atan(Q.x,-Q.y))*(1.-smoothstep(.33,.45,side+.16*(mid.b-.5)))*smoothstep(-.12,.16,mid.b+.4*big.b-.55);
+    dye*=1.-.36*damp;
+    rough=mix(rough,.15,.75*damp);
+    mirror+=.016*damp;
+    glint+=.03*damp;
+  }
   took=mix(.75*smoothstep(.62,.88,r),1.,tread);
 
   inSun_=sun*smoothstep(-.1,.45,dot(n,key))*(1.-moonlight);

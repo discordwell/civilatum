@@ -12,6 +12,7 @@ import { LIP } from '../portrait'
 import { names } from '../sculpt'
 import { COMMON } from '../shade'
 import { COAT, COAT_VERTEX, PORTS, SHADED, STRANDS } from './coat'
+import { EMBOSSED } from './high'
 import { WHEEL } from './wheel'
 
 export { COAT_VERTEX }
@@ -323,7 +324,14 @@ ${HAIR}
 ${FLESH}
 ${EYES}
 ${DRESS}
+${EMBOSSED}
 ${WHEEL}
+/** Snow that has packed on the wax, \`high\` of it there: 0 at its edge, where it is blue and bends down to the red, 1 on top. */
+vec3 packedSnow(float high,float sun,vec4 r){
+  float rough_=tiny_.b-.5+.8*(mid_.r-.5);
+  vec3 up_=embossed(safe(N),P,.034*high+.05*(mid_.b-.5)+.02*rough_), white=mix(vec3(.3,.37,.5),vec3(.72,.7,.66),sat(.05+.8*high+1.1*rough_+.9*(mid_.b-.5)));
+  return painted(white,up_,sun,r,.55)+white*lamp_*.8;
+}
 
 void main(){
   vec3 V=safe(eye-P), n=safe(N), d=safe(D), lit=vec3(0.), c=vec3(.3);
@@ -578,8 +586,21 @@ void main(){
       bool flat_=bend_<.01&&abs(d.z)>.7;
       vec3 key_=safe(key*mat3(pose[0]));
       float turn_=atan(Q.x,-Q.y);
-      snow_=rime_.x*.92;
       lit=dropped(lit*mix(vec3(1.),vec3(.62,.66,.86),rime_.y),flat_?Q.xy:vec2(turn_,Q.z),flat_?key_.xy:vec2(dot(key_.xy,vec2(cos(turn_),sin(turn_))),key_.z),sun,px);
+      // (As white as paper and as flat it was red paint that had chipped: a stranger, 2027-01-02.)
+      lit=mix(lit,packedSnow(smoothstep(.1,.9,rime_.x),sun,r),.95*smoothstep(.04,.26,rime_.x));
+    }
+    if(rimed.z>0.){
+      // The crust: none of it where he stands, nor where the wheel does.
+      float clear_=smoothstep(.15,.33,min(distance(P,soleA),distance(P,soleB))+.12*(mid_.b-.5))*(1.-smoothstep(.86,.95,dot(safe(P-pose[0][3].xyz),vec3(0.,-1.,0.))+.1*(mid_.b-.5)));
+      float much=roundAt(0,atan(Q.x,-Q.y))*clear_, soft=all3(Q*.9+.4,d,3.).b, high=crustAt(abs(Q.z),much,soft)*wax_, w=max(.0016,.6*px);
+      if(high>-.03&&wax_>.5){
+        // A plate with a round edge: that is in the light on the one side and throws its shade on the wax on the other.
+        vec3 m=safe(N);
+        float away=sun*smoothstep(-.05,.35,dot(m-embossed(m,P,clamp(high,-.03,.03)),key));
+        lit*=1.-(.38+.45*away)*smoothstep(-.022,0.,high);
+        lit=mix(lit,packedSnow(sqrt(1.-sq(1.-sat(high/.03))),sun,r),smoothstep(-w,w,high));
+      }
     }
     if(upon.z>0.) chips_=upon.z*took*(smoothstep(.6,.72,all3(Q*24.,d).b+.4*(mid_.b-.5))*(1.-smoothstep(.01,.03,px))+.25*smoothstep(.01,.03,px))*.7;
     white_=vec3(.78,.8,.83); snows=lamp_*.8; crumbs=vec3(0.); soft_=.3;

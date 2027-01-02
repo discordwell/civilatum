@@ -179,7 +179,7 @@ export function skin(gl: GL) {
     gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null)
     return knew ? it : null
   }
-  let on: Worn = { wet: 0, dust: 0, chips: 0, snow: 0, rime: 0, drops: 0 }
+  let on: Worn = { wet: 0, dust: 0, chips: 0, snow: 0, rime: 0, drops: 0, crust: null }
 
   /** Tells a program how somebody lies, and what his face does. */
   function posed(p: Pass, f: Skinned): void {
@@ -275,7 +275,8 @@ export function skin(gl: GL) {
       bindTexture(gl, SLOTS.label, coat!.print)
       p.int('paperLabel', SLOTS.label)
       gl.uniform4f(p.at('upon'), on.wet, on.dust, on.chips, on.snow)
-      gl.uniform2f(p.at('rimed'), on.rime, on.drops)
+      gl.uniform3f(p.at('rimed'), on.rime, on.drops, +!!on.crust)
+      if (on.crust) gl.uniform4uiv(p.at('crusted'), on.crust)
       gl.uniform4f(p.at('breeze'), 0.94, 0.34, 0.34, 0)
       return
     }

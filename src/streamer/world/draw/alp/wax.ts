@@ -9,7 +9,8 @@ vec3 redwax(float e,float least){ return sqrt(e*e+least*least)*vec3(1.,mix(.066,
 
 export const WAXED = `
 ${REDWAX}
-uniform vec2 rimed;   // how much rime there is on it, 0 to 1, and how far that has thawed to drops (worn.ts)
+uniform vec3 rimed;   // how much rime there is on it, 0 to 1; how far that has thawed to drops (worn.ts); and whether \`crusted\` says anything
+uniform uvec4 crusted[4]; // place by place round it, in sixteen steps: in the first two what has packed there, in the others how wet the wax is (hero/snowed.ts)
 // How much of this point is wax and how much the label; how much it is where the side goes over into the tread, 0 to 1; how much sun it has, and by night none; and what the tiles say here, small, middle and large.
 float wax_, paper_=0., bend_=0., inSun_=1., blot_=.5;
 vec4 mid_, tiny_;
@@ -43,8 +44,16 @@ float moonline(vec3 n,vec3 V){
  * \`far_\`: from the middle of a side; \`side\`: from the middle of the tread. */
 vec2 rimeAt(float far_,float side,float blot){
   float strip=exp(-sq((side-.092)/.02)), ring=exp(-sq((far_-.655)/.032))*step(.3,side), dent=smoothstep(.56,.74,.6*mid_.b+.4*blot);
-  float holds=max(dent,max(.8*strip,.8*ring))+1.15*(mid_.b-.5)+.7*(blot-.5)+.45*(tiny_.b-.5)-mix(1.1,.12,rimed.x);
+  float holds=max(dent,max(.8*strip,.8*ring))+1.15*(mid_.b-.5)+.7*(blot-.5)+(.14+.31*ring)*(tiny_.b-.5)-mix(1.1,.12,rimed.x);
   return vec2(smoothstep(0.,.55,holds),smoothstep(-.14,0.,holds)*(1.-smoothstep(0.,.16,holds)))*wax_*smoothstep(0.,.12,rimed.x);
+}
+float stepOf(int row,int i){ return float((crusted[row*2+(i>>5)][(i>>3)&3]>>uint((i&7)*4))&15u)/15.; }
+/** What those say \`a\` radians round from the tab: 0 how much has packed there, 1 how wet it is. */
+float roundAt(int row,float a){ float u=a*10.18592, i=floor(u); return mix(stepOf(row,int(i)&63),stepOf(row,(int(i)+1)&63),u-i); }
+/** Snow that has packed on the tread, as thin as his sole: along the strip, in the dents, and where there is much of it in soft plates, the red between them. How high it stands over the wax, in wheels; less than nothing: there is none. \`much\`: of that place round the wheel; \`soft\`: a tile without its fine grain. (With edges as fine as the tiles have them it was white paint that flakes.) */
+float crustAt(float side,float much,float soft){
+  float strip=exp(-sq((side-.082)/.04)), high=2.1*(soft-.5)+.16*(mid_.b-.5)+.34*strip*much-1.1*smoothstep(.34,.5,side)+mix(-1.1,.08,much);
+  return .15*high;
 }
 /** And what it becomes: drops, that stand where it has lain. \`at\`: a place on the wax, in wheels; \`to\`: towards the light, the same way. */
 vec3 dropped(vec3 lit,vec2 at,vec2 to,float sun,float px){
