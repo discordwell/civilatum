@@ -1,4 +1,4 @@
-import { add, dice, mix3, mul, sub, unit, type RGB, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, cross as crossed, dice, mix3, mul, sub, unit, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import type { Site } from '../../../types'
 import { bell } from '../../bells'
@@ -22,6 +22,19 @@ export const BELL: V3 = [-72.4, 28, 217.1]
 /** Lichen sits on the side the rain comes from. */
 const weathered = (n: number) => (_u: number, _v: number, p: V3, d: V3): RGB => mul(mix3(SILVER, LICHEN, 0.75 * rise(0.2, 0.6, hills(p[0] * 0.8 + n, p[2] * 0.8 + p[1] * 0.5, n)) * rise(-0.1, 0.6, d[1] - d[0] * 0.4)), 1 + 0.12 * hills(p[0] * 0.4, p[1] * 0.5 + n, n + 1))
 
+/** A root, as it has grown: strands that go round one another, with furrows between them in which it is dark, and here and there a strip of its bark is left. (As a pipe with a grain painted on it, it had been turned on a lathe: an art director, 2027-01-02.) Nothing of it stands out farther than `r`: one rolls along it. */
+function gnarled(s: Sink, line: readonly V3[], r: (u: number) => number, n: number, segs: number): void {
+  const m = line.length - 1
+  let x: V3 = [0.31, 0.02, 0.95]
+  const frames = line.map((o, i) => { const t = unit(sub(line[Math.min(i + 1, m)]!, line[Math.max(i - 1, 0)]!)), d = t[0] * x[0] + t[1] * x[1] + t[2] * x[2]; x = unit(sub(x, mul(t, d))); return { o, x, y: crossed(t, x) } })
+  /** How deep a furrow is there, 0 to 1. */
+  const furrow = (a: number, v: number): number => { const w = a + v * m * 0.045 + 0.5 * hills(v * 9, n, 91); return 0.5 * (0.5 + 0.5 * Math.sin(w * 4 + n)) ** 3 + 0.5 * (0.5 + 0.5 * Math.sin(w * 7 - v * 11 + n * 2)) ** 4 }
+  skin(s, segs, m, (u, v) => {
+    const f = frames[Math.round(v * m)]!, a = (u === 1 ? 0 : u) * 2 * Math.PI, k = r(v) * (1.03 - 0.2 * furrow(a, v) + 0.05 * hills(v * 17 + n, Math.cos(a) * 1.5, 92))
+    return add(add(f.o, f.x, Math.cos(a) * k), f.y, Math.sin(a) * k)
+  }, { c: (u, v, p, d) => mul(mix3(weathered(n)(u, v, p, d), [0.44, 0.35, 0.265], 0.75 * rise(0.1, 0.7, furrow(u * 2 * Math.PI, v)) + 0.35 * rise(0, -0.8, d[1])), 1 - 0.3 * furrow(u * 2 * Math.PI, v)), stuff: ALP.beam, flip: false })
+}
+
 /** Where the root comes out of the ground, on the way to the edge. */
 export const ROOT: V3 = [0.7, 16.8, 189.5]
 export function* stands(site: Site): Generator<void, void, void> {
@@ -44,10 +57,12 @@ export function* stands(site: Site): Generator<void, void, void> {
   const line = flowing([[1, foot[1] - 2.2, 188.5], [0.5, foot[1] - 0.85, 192], up(-0.4, 0.13, 197), up(-1.8, 0.38, 202.4), up(-4.6, 0.76, 207.6), up(-8.9, 1, 212.2), up(-14.4, 1.01, 215.6), [-18.4, y - 1.9, 216.6], [-21.6, y - 5, 216.2]], 5)
   thing(site, 'edge.root', [0, 0, 0], 0, {
     draw(s) {
-      cord(s, line, (u) => 1.25 - 0.45 * u + 0.12 * Math.sin(u * 23), weathered(3), ALP.beam, 14)
-      for (let i = 0; i < 8; i++) {
-        const at = line[8 + i * 4]!, a = dice(i) * 6.28, k = i % 2 ? 1 : -1
-        cord(s, flowing([at, add(at, [Math.cos(a) * 1.2, -0.5, k * 1.6]), add(at, [Math.cos(a) * 2.6, -1.7 - dice(i + 3), k * 2.9]), add(at, [Math.cos(a) * 3.4, -3.6 - dice(i + 5), k * 3.6])], 4), (u) => (0.5 - 0.38 * u) * (0.7 + 0.5 * dice(i + 8)), weathered(i + 5), ALP.beam, 8)
+      const many = 8, leaves = Array.from({ length: many }, (_, i) => (8 + i * 4) / (line.length - 1))
+      gnarled(s, line, (u) => 1.25 - 0.45 * u + 0.1 * Math.sin(u * 23) + 0.1 * Math.max(...leaves.map((v) => Math.exp(-(((u - v) / 0.045) ** 2)))), 3, 24)
+      for (let i = 0; i < many; i++) {
+        // It comes out of the thick one in a shoulder, and has gone its own way ever since.
+        const at = line[8 + i * 4]!, a = dice(i) * 6.28, k = i % 2 ? 1 : -1, off = (q: number): number => 0.5 * (dice(i * 3 + q) - 0.5)
+        gnarled(s, flowing([add(at, [0, -0.1, k * 0.35]), add(at, [Math.cos(a) * 1.2, -0.5, k * 1.6]), add(at, [Math.cos(a) * 2.2 + off(1), -1.3 - 0.6 * dice(i + 3), k * 2.6 + off(2)]), add(at, [Math.cos(a) * 2.9 + off(3), -2.5 - dice(i + 5), k * 3.1 + off(4)]), add(at, [Math.cos(a) * 3.4, -3.9 - dice(i + 5), k * 3.6])], 5), (u) => (0.46 - 0.34 * u) * (0.7 + 0.5 * dice(i + 8)) * (1 + 1.3 * Math.exp(-u * 11)) * (1 + 0.1 * Math.sin(u * 19 + i)), i + 5, 11)
       }
     },
     solid: (s) => cord(s, line, (u) => 1.25 - 0.45 * u, SILVER, 0, 10), floor: 'wood', seen: 420,
