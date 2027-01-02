@@ -1,6 +1,6 @@
 // How everybody but the mouse looks: rubber, plastic, wood, wool, worn velvet, felt, thread and wire, all in one program. What a skin is of and what lies on it (a seam, a patch, how
 // worn it is) comes with its corners (cast/craft/clay.ts), who it is and what his face does from his row in the picture of bones (troupe.ts).
-import { AT, NUMBERS } from '../cast/craft/clay'
+import { AT, HOLDS, NUMBERS } from '../cast/craft/clay'
 import { FLAMINGO_EYE, MOST_PAINTS, STUFFS } from '../cast/craft/figure'
 import { COATS, COAT_STUFFS, COMBED, COMBS } from './coats'
 import { ALP } from './alp/block'
@@ -79,9 +79,10 @@ void main(){
   int row=first+gl_InstanceID;
   vec4 a=vec4(0.),b=a,c=a;
   bone(row,bones.x,weights.x,a,b,c);
-  if(weights.y>.001) bone(row,bones.y,weights.y,a,b,c);
+  // (Nobody holds a corner by less than that: clay.ts, settled.)
+  if(weights.y>${HOLDS}) bone(row,bones.y,weights.y,a,b,c);
   float last=1.-weights.x-weights.y;
-  if(last>.001) bone(row,bones.z,last,a,b,c);
+  if(last>${HOLDS}) bone(row,bones.z,last,a,b,c);
   vec4 p=vec4(point,1.);
   P=vec3(dot(a,p),dot(b,p),dot(c,p));
   // A parachute of the dandelion clock that has flown is nowhere (alp/hats/flowers.ts).
@@ -143,8 +144,8 @@ void main(){
   if(stood>=0){
     a=vec4(0.); b=a; c=a;
     before_(stood,bones.x,weights.x,a,b,c);
-    if(weights.y>.001) before_(stood,bones.y,weights.y,a,b,c);
-    if(last>.001) before_(stood,bones.z,last,a,b,c);
+    if(weights.y>${HOLDS}) before_(stood,bones.y,weights.y,a,b,c);
+    if(last>${HOLDS}) before_(stood,bones.z,last,a,b,c);
     was_=vec3(dot(a,p),dot(b,p),dot(c,p));
   }
   now_=P-eye; then_=was_-eye;
