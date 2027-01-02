@@ -175,8 +175,14 @@ void main(){
   // (Right before an edge it is still level: land.ts.)
   if(up_<.86){ vec2 rise_=vec2(ground(at+vec2(.3,0.))-ground(at-vec2(.3,0.)),ground(at+vec2(0.,.3))-ground(at-vec2(0.,.3)))/.6; up_=max(up_,1./sqrt(1.+dot(rise_,rise_))); }
   // Where the ground is so steep that it is rock (land.ts, bare_ there: the same sum) none of it stands but along the hem: it had gone on there for five degrees more, as cut slivers on what looked like concrete (an art director, 2027-01-01).
-  if(up_<.86&&.775-up_+.22*(textureLod(marks,vec3(at/17.,${BLOTS}.),0.).r-.5)+.12*(textureLod(marks,vec3(at/71.,${BLOTS}.),0.).b-.5)>.012) { none(); return; }
-  tall*=mix(.55,1.,smoothstep(.62,.74,up_));
+  // (And it does not end there as if cut with scissors: the last of it is short and yellow, and a few stand out on the bare earth.)
+  float bares_=0.;
+  if(up_<.9){
+    float bare_=.775-up_+.22*(textureLod(marks,vec3(at/17.,${BLOTS}.),0.).r-.5)+.12*(textureLod(marks,vec3(at/71.,${BLOTS}.),0.).b-.5);
+    if(bare_>.012+.07*k.z*k.z*k.z) { none(); return; }
+    bares_=smoothstep(-.06,.02,bare_);
+  }
+  tall*=mix(.55,1.,smoothstep(.62,.74,up_))*(1.-.5*bares_);
 #ifdef HIGH
   // On the line to him a blade is gone or lies there whole, one in twenty-five, and one in ten where his wheel has just been: cut down to a stub it had been a small leaf printed on the ground (an art director, 2027-01-01).
   float die_=fract(k.z*37.1+k.y*11.7), share_=.04+.06*clamp(st.z,0.,1.), lies_=1.-smoothstep(share_-.008,share_,die_), down_=lies_*smoothstep(.15,.7,seen.z);
@@ -323,6 +329,8 @@ void main(){
   c*=mix(mix(vec3(.41,.53,.62),vec3(.62,.69,.71),calm),mix(vec3(1.28,1.18,1.02),vec3(1.15,1.09,1.),calm),smoothstep(.12,.95,up));
 #else
   c=mix(c,mix(vec3(.55,.42,.28),vec3(.4,.3,.21),own)*(.8+.4*k.w),old_);
+  // Before it ends at a bare spot it is thin and yellow.
+  c=mix(c,vec3(.47,.47,.215),max(.55*(1.-smoothstep(.12,.55,tuft)),.7*bares_));
   // Pale at its foot, where no light comes; and each tuft has a green of its own, the more of it the farther off, where one sees them and no longer their blades.
   c=mix(mix(c,vec3(.5,.5,.27),.35),c,smoothstep(0.,.3,up));
   // (From still farther all of that is less again: light tufts on dark are camouflage from the roof.)

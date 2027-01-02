@@ -25,7 +25,10 @@ float thawed(vec4 g){ return smoothstep(.84,.95,g.z)*(1.-smoothstep(.3,.46,g.x))
  * Short turf is no lawn: it stands in tufts a foot or a hand wide, and between them it is low and the earth looks through. 0 between two of them, 1 in the middle of one. The blades (blades.ts) and the ground they stand on (sward.ts) ask the same, so nobody sees where the ones end and the other begins.
  */
 float tufty(vec2 p){
-  return smoothstep(.27,.73,textureLod(marks,vec3(mat2(.8,.6,-.6,.8)*p/15.,${BLOTS}.),0.).g*.6+textureLod(marks,vec3(mat2(.45,-.89,.89,.45)*p/10.7+.3,${BLOTS}.),0.).b*.4);
+  // (Not everywhere alike: two thirds of a pasture are closed, and only here and there the earth looks through in a few spots together, from a third of a wheel to three wheels wide. Spread evenly, and all of one size, they were a carpet with moth holes (an art director, 2027-01-02).)
+  vec3 a=textureLod(marks,vec3(mat2(.8,.6,-.6,.8)*p/15.,${BLOTS}.),0.).rgb, b=textureLod(marks,vec3(mat2(.45,-.89,.89,.45)*p/10.7+.3,${BLOTS}.),0.).rgb;
+  float closed_=smoothstep(.4,.62,textureLod(marks,vec3(mat2(.6,-.8,.8,.6)*p/67.+.6,${BLOTS}.),0.).r*.5+a.r*.5), thick_=a.g*.5+b.b*.28+b.r*.22;
+  return smoothstep(mix(.33,.06,closed_),mix(.74,.68,closed_),thick_);
 }
 /** How high it stands there in all, of its own height. */
 float rises(float tuft){ return .45+.95*tuft; }
