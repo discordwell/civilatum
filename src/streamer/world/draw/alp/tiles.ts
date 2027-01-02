@@ -40,8 +40,12 @@ export type Tile = keyof typeof TILES
 const NAMES = Object.keys(TILES) as Tile[]
 export const tileNo = (name: Tile): number => NAMES.indexOf(name)
 
+/** How many years lie within so many metres of the heart of a tree, for what was cut across it and for what was sawn along it: twelve in a metre, good years four times as wide as bad ones. */
+export const YEARS = `float yearsOf(float r){ return 11.8*(r+.045*sin(r*7.3+.4)+.013*sin(r*19.+2.)); }`
+
 /** Noise that comes out on the other side where it went in, for the three woods: quicker than TOOLS, and rougher. */
 const BRUSHES = `
+${YEARS}
 vec4 seed4(vec4 keys){
   uvec4 h=uvec4(keys)*747796405u+2891336453u;
   h=((h>>((h>>28u)+4u))^h)*277803737u;
@@ -89,29 +93,20 @@ vec4 chips(vec2 p, vec2 grid, int salt){
 /** Each says how high a point lies (m), what goes into blue, and what goes into alpha where that is not its height (less than nothing: its height). `z`: metres of the tile. */
 const PAINTED: Record<Tile, string> = {
   beam: `
-  vec2 a=(p-vec2(.247,.347))*vec2(21.,6.8), b=(p-vec2(.78,.734))*vec2(34.,8.1);
+  // (Its years and its knots are no affair of the tile: they came back with it, on every board the same two. look.ts.)
   float bend=crags(p,vec2(4,5),1), splinter=hill(p,vec2(91,253),6);
-  vec2 v=dot(a,a)<dot(b,b)?a:b;
-  float d=length(v)+.085*bend;
-  float whorl=1.-smoothstep(.17,.68,d);
-  float through=v.y*exp(-dot(v,v)*.98)*.123;
-  float y=p.y+.024*bend+.028*hill(p,vec2(3,2),31)-through;
+  float y=p.y+.024*bend+.028*hill(p,vec2(3,2),31);
   vec2 q=vec2(p.x,y);
   float torn=hill(q,vec2(8,15),43);
   float tooth=hill(q,vec2(143,277),44);
   float wood=crags(q,vec2(2,23),12);
   float fibre=hill(q,vec2(9,209),17), soft=hill(q,vec2(12,58),15);
-  float ring=52.*y+2.34*hill(q,vec2(3,11),19)+.34*wood+.059*splinter;
-  float late=band(ring,.26), hard=band(ring-.072,.113);
-  float swirl=band(d*8.+.2*bend,.36);
-  late=mix(late,swirl,whorl);
-  // Tapering frost checks, some open to a black hair inside the knot.
+  // Tapering frost checks.
   float split=hill(q,vec2(3,48),20)+.23*wood+.062*soft;
   float depth=hill(q,vec2(5,13),21)+.6*soft;
   float fissure=smoothstep(.36,.52,split+.039*splinter);
   float lip=hair(split-.342,.064);
-  float snap=hair(v.y+.19*v.x+.022*bend,.045)*hair(d,.79);
-  float check=max(snap,fissure*smoothstep(-.3,.12,depth));
+  float check=fissure*smoothstep(-.3,.12,depth);
   float i=floor(y*14.);
   vec4 cut=seed4(mod(i,14.)+vec4(87.,68.,44.,11.));
   float s_=fract(p.x-cut.x+.5)-.5;
@@ -123,38 +118,25 @@ const PAINTED: Record<Tile, string> = {
   float branch=hair(d1-.12+.48*s_+.15*wood,.054)*reach*smoothstep(-.17,.21,torn+.28*tooth);
   check=max(check,max(cut_,branch));
   lip+=hair(abs(d1)-width,.057)*reach;
-  float knot=whorl*(.23+.65*hair(d,.49)+.38*swirl)+.5*hair(d-.46,.046);
   float chip=smoothstep(.21,.56,wood-.33*soft)*smoothstep(-.18,.33,fibre+.39*splinter);
   float hewn=hill(p,vec2(17,5),22);
-  float h=.087*hewn+.027*wood+.011*fibre+.004*late+.002*hard-.064*check-.028*knot-.026*chip+.005*tooth;
-  float tint=.528+.134*wood+.091*fibre+.071*soft-.058*late-.021*hard+.044*lip-.41*check-.236*knot-.163*chip;
+  float h=.087*hewn+.027*wood+.011*fibre-.064*check-.026*chip+.005*tooth;
+  float tint=.528+.134*wood+.091*fibre+.071*soft+.044*lip-.41*check-.163*chip;
   tint+=.138*tooth+.079*torn+.093*hewn;
-  float mask=.48+.54*hill(q,vec2(4,17),28)+.24*wood+.21*fibre-.34*knot-.39*check+.4*torn;
+  float mask=.48+.54*hill(q,vec2(4,17),28)+.24*wood+.21*fibre-.39*check+.4*torn;
   return vec3(h,tint,mask);`,
 
   board: `
-  vec2 a=(p-vec2(.317,.678))*vec2(21.,7.8), b=(p-vec2(.736,.236))*vec2(29.,11.6);
-  vec2 v=dot(a,a)<dot(b,b)?a:b;
   float bend=crags(p,vec2(4,3),35);
-  float d=length(v)+.06*bend;
-  float y=p.y+.029*bend-.14*v.y*exp(-dot(v,v)*1.32);
+  float y=p.y+.029*bend;
   vec2 q=vec2(p.x,y);
   float fine=hill(q,vec2(24,317),42), stripe=crags(q,vec2(2,19),1);
-  // The plane of the saw passes in and out of the rings.
-  float arc=cos(y*6.283185+.51)+.082*cos(6.283185*p.x+.33)+.053*hill(q,vec2(2,6),6);
-  float years=arc*11.7+stripe*.12;
-  float ring=band(years,.223), edge=band(years-.145,.135);
-  float w=1.-smoothstep(.22,.64,d);
-  float swirls=band(d*7.3+.085*stripe,.33);
-  ring=mix(ring,swirls,w);
-  float knot=w*(.45+.6*hair(d,.34)+.35*swirls)+.4*hair(d-.47,.05);
-  float ray=hair(v.y-.15*v.x-.073*bend,.039)*hair(d,.72);
-  float split=max(ray,smoothstep(.426,.55,hill(q,vec2(3,89),17)+.22*stripe+.1*fine));
+  float split=smoothstep(.426,.55,hill(q,vec2(3,89),17)+.22*stripe+.1*fine);
   float saw=band(p.x*185.+p.y*3.+.25*bend+.26*stripe,.29)*smoothstep(-.14,.31,hill(p,vec2(14,4),30));
   float streak=hill(q,vec2(5,86),16);
-  float h=.013*stripe+.0046*ring+.0036*fine-.023*split-.013*knot-.0015*saw;
-  float l=.539+.132*stripe+.123*fine+.103*streak-.118*ring-.026*edge-.25*knot-.32*split-.048*saw;
-  return vec3(h,l,.46+.56*stripe+.4*hill(q,vec2(5,15),9)-.17*knot+.08*ring);`,
+  float h=.013*stripe+.0036*fine-.023*split-.0015*saw;
+  float l=.515+.132*stripe+.123*fine+.103*streak-.32*split-.048*saw;
+  return vec3(h,l,.48+.56*stripe+.4*hill(q,vec2(5,15),9));`,
 
   cut: `
   vec2 q=p-vec2(.486,.519);
@@ -162,9 +144,9 @@ const PAINTED: Record<Tile, string> = {
   vec2 v=q*vec2(1.044,.972);
   float d=length(v);
   float radius=d*(1.+.064*knot)+.006*hill(p,6.,22)+.0023*hill(p,26.,18);
-  float age=radius*91.+.85*sin(42.*radius)+.18*sin(153.*radius)+.042*grain;
-  age+=.156*hill(vec2(radius),51.,21)+.072*hill(vec2(radius),127.,23);
-  float wood=band(age,.238), early=hair(fract(age)-.34,.32);
+  float age=yearsOf(radius*z.x)+.042*grain;
+  // Each year begins light and ends dark, and then at once the next one.
+  float year=fract(age), wood=smoothstep(.3,.86,year)*(1.-smoothstep(.93,1.,year))*(.72+.4*sin(floor(age)*2.4)), early=hair(year-.14,.3);
   float rays=hill(v/max(.001,d)*.29,142.,12);
   float saw=band(p.y*156.+p.x*28.+3.*dot(q,q)+.29*knot,.235);
   float split=0.;
