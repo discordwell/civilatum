@@ -144,11 +144,14 @@ function outcrop(site: Site): void {
   for (const [i, { long, high, slit, leans = 0 }] of TEETH.entries()) {
     d += long * 0.58
     const { x, z, yaw } = wallAt(Math.min(LONG - 1, d)), out = 5.5 + 0.5 * dice(i), tall = high - (d > LONG - 8 ? 2 : 0), f = turned([x - Math.sin(yaw) * out, foot(site, Math.min(LONG, d)) + 1 + tall * 0.3, z - Math.cos(yaw) * out], yaw + 0.16 * (dice(i + 9) - 0.5), 0, leans)
-    site.draw((s) => {
-      if (!slit) return rock(s, f, [long, tall, 3], 160 + i, { net: [34, 22], faces: 9 })
+    const teeth = (sharp: boolean) => (s: Sink): void => {
+      if (!slit) return rock(s, f, [long, tall, 3], 160 + i, sharp ? { net: [34, 22], faces: 13, blunt: 0.05 } : { net: [34, 22], faces: 9 })
       // Two halves of one stone, a hand of air between them that runs aslant, and one has sunk.
       for (const k of [-1, 1]) rock(s, turned(add(add(f.o, f.x, k * long * 0.56), [0, 1, 0], k * 0.05 * tall - 0.3), yaw + k * 0.05, 0, 0.05 - k * 0.045), [long * 0.62, tall * (k > 0 ? 1 : 0.8), 3.1], 175 + i * 2 + k, { net: [26, 24], faces: 13, blunt: 0.04 })
-    }, { solid: true, floor: 'stone', seen: 420 })
+    }
+    // One sees broken faces, and is turned along rounder ones: on the edges he had stood for good.
+    site.draw(teeth(true), { floor: 'stone', seen: 420 })
+    site.draw(teeth(false), { solid: 'only', floor: 'stone' })
     d += long * 0.58
   }
 }
