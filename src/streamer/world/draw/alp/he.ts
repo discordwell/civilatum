@@ -153,12 +153,12 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   float q=length(iris), ang=atan(iris.y,iris.x+1e-5), front=dot(d,gaze), edge_=length(vec2(dot(d,x)*(1.+.12*mood.w),dot(d,y)))*small;
   if(front<0.) edge_=2.-edge_;
   vec4 fibre=texture(pelt,vec2(ang*.4775,q*.33+.1),again.w), blots_=texture(pelt,iris*.21+.3,again.w);
-  // Amber near the pupil, then deep brown, and a dark ring at its edge.
-  vec3 brown=mix(vec3(.175,.068,.021),vec3(.06,.022,.009),smoothstep(.5,.84,q+.12*(fibre.r-.5)));
+  // Honey round the pupil, and a ring of dark chestnut at its edge.
+  vec3 brown=mix(vec3(.2,.084,.03),vec3(.1,.038,.015),smoothstep(.58,.84,q+.12*(fibre.r-.5)));
   brown*=.55+1.05*fibre.r+.5*(blots_.b-.5);
   // No ring of one brightness all round: its warm brown lies in the lower third (an art director, 2027-01-01).
   brown*=mix(1.12,.5,smoothstep(-.5,.12,p.y+.1*(blots_.r-.5)));
-  brown=mix(brown,vec3(.012,.005,.003),smoothstep(.62,.9,q));
+  brown=mix(brown,vec3(.034,.0105,.0075),smoothstep(.76,.93,q+.05*(fibre.g-.5)));
   // The sun goes in on one side and lights the other one from within.
   vec2 lit_=vec2(dot(key_,x),dot(key_,y));
   float glows=sat(.45-.85*dot(iris,lit_)/max(q,.1))*smoothstep(.2,.55,q);
@@ -189,12 +189,13 @@ vec3 beaded(vec3 n,vec3 V,vec3 d,float sun,vec4 r){
   // At ten o'clock of his iris and not of the ball: when he looked up at his passenger it stood in his pupil, and he was blind (a stranger, 2027-01-01).
   vec2 sun_=vec2(${LIGHT})+vec2(looks_.w,lid_.w)+vec2(.55,.45)*vec2(dot(goes_,right),dot(goes_,up_))/max(length(pose[0][0].xyz),.001);
   sun_*=min(1.,.68/max(length(sun_),.001));
-  // One light in each, soft, at ten o'clock, an eighth of the eye wide; and opposite a much smaller one, where that comes back from the ground.
-  vec2 off=(at-sun_)*vec2(1.,.92);
-  float light_=1.-smoothstep(.045-.02*discNight.w,.18-.05*discNight.w,length(off)), back=spot((at-vec2(.4,-.33)-vec2(.5,.4)*(sun_-vec2(${LIGHT})))*29.);
+  // Two lights in each. The broad one is the sky over him: it lies above, towards the sun, soft, in the colour of the air there, peach in the evening and grey-blue in the shade. White is only the small one, the lamp itself, at ten o'clock. One round white disc had gone with him from the roof into the shade (an art director, 2027-01-01).
+  vec2 off=at-sun_, high=at-vec2(.1+.16*clamp(dot(key,right)*1.6,-1.,1.),.43)-(sun_-vec2(${LIGHT}))*vec2(.8,1.);
+  float point_=1.-smoothstep(.035,.085,length(off)), broad=(1.-smoothstep(.1,1.,length(high*vec2(3.,6.2))))*smoothstep(.02,.24,under), back=spot((at-vec2(.4,-.33)-vec2(.5,.4)*(sun_-vec2(${LIGHT})))*29.);
   vec3 bright_=mix(airAt(vec3(.0,.5,.0))*1.6+glow*1.1,glow*2.6,.3+.5*sun)*mix(1.,.55,discNight.w)+min(lamp_,vec3(1.))*1.2*discNight.w;
   bright_+=vec3(.76,.88,1.)*.85*moonlight;
-  c+=bright_*(light_*.95+.12*spot(off*6.))*step(0.,dot(n,V));
+  vec3 air_=mix(airAt(vec3(0.,1.,0.))*1.5,airAt(safe(vec3(key.x,.2,key.z)))+glow*.25,.2+.6*sun);
+  c+=(vec3(bright(bright_))*point_*1.05+air_*bright(bright_)/max(bright(air_),.02)*broad*.2)*step(0.,dot(n,V));
   c+=bright_*back*.13;
   // And along the lower lid it is wet.
   c+=bright_*.16*wet;
@@ -389,7 +390,7 @@ void main(){
       else { turn_=atan(Q.z,Q.x)*.15915; along_=-Q.y; }
       if(K!=Face) turn_+=(texture(pelt,rest_.zy*.55+rest_.x*.3,again.w).b-.5)*.015;
       vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,vec2(floor(many.x*.36+.5),many.y));
-      float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?.12:.3)+.08, under_=smoothstep(.05,.55,fewer);
+      float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?mix(.12,.45,(1.-smoothstep(-.14,.08,rest_.y))*(1.-smoothstep(.42,.72,rest_.x))):.3)+.08, under_=smoothstep(.05,.55,fewer);
       Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
       c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream),detail.x);
       // Deep in the coat it is grey and dark; where no lock lies over it, it is the coat itself.
