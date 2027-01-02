@@ -21,8 +21,8 @@ export function leans(ground: Ground, x: number, z: number, yaw: number, r: numb
   return [Math.asin(Math.max(-1, Math.min(1, (q * n[0] + c * n[2]) / Math.cos(roll)))), roll]
 }
 
-/** Earth as it is under turf, as it is on a path, short turf, and what snow is where it is pressed. */
-const EARTH: RGB = [0.56, 0.44, 0.31], DUST: RGB = [0.87, 0.72, 0.5], TURF: RGB = [0.27, 0.37, 0.12], PRESSED: RGB = [0.6, 0.68, 0.76]
+/** Earth as it is under turf, as it is on a path, short turf, and what snow is where it is pressed: no bluer than that, or it is ice one looks into (draw/alp/high.ts), and each dent was a black hole. */
+const EARTH: RGB = [0.56, 0.44, 0.31], DUST: RGB = [0.87, 0.72, 0.5], TURF: RGB = [0.27, 0.37, 0.12], PRESSED: RGB = [0.68, 0.695, 0.71]
 /**
  * The bit of ground under something that stands, its foot `r` wide and at the height `y`: level there, with a low rim pressed up round it, and right outside of that down to the ground that is there. Earth only where the foot has worn the turf away, a hand's breadth; the little bank below it is
  * grown over (as earth all the way down it had been a leather mat under a lamp). In snow it is a dent with a rim of snow.
