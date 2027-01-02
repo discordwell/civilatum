@@ -6,7 +6,7 @@ import { crown as shakes, hangApples, waspIn } from './apples'
 import { grow } from './grow'
 import { band, field, nothing, type Sown } from '../../flora/sown'
 import { bank, BASKET, FLIES, FOOT, HIVES, PIVOT, TREE, VIEW } from './plan'
-import { hives, honey } from './hives'
+import { hives, honey, honeyLies } from './hives'
 import { lives } from './owl'
 import { crownOf, giveOf } from './shaken'
 import { hang } from './swing'
@@ -84,6 +84,9 @@ const flora: readonly Sown[] = [
   { at: [FOOT[0], FOOT[2]], size: 10, soft: 6, grass: 0.4, thick: 0.25, damp: 0.9, flowers: 0.1 },
   nothing(FOOT[0], FOOT[2], 4.6),
   nothing(BASKET[0], BASKET[2], 3.4),
+  // Nor in what has run out of the hive; and before that whoever comes for it has trodden it down.
+  { at: [0, 0], along: [[honeyLies().at[0] - 4, honeyLies().at[2] + 2.4], [honeyLies().at[0], honeyLies().at[2]]], size: 3.6, soft: 2, grass: 0.34, thick: 0.5, flowers: 0 },
+  nothing(honeyLies().at[0], honeyLies().at[2], honeyLies().r - 0.1),
 ]
 
 /** From the path one looks at the swing, and the sun stands beside it: whoever only holds W rolls onto the board. */

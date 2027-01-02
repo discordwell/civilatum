@@ -260,20 +260,27 @@ void main(){
   float sun=sunbeam(P,m);
   vec4 r=about(P,m);
   if(P_a.w>2.5){
-    // Honey: one sees the wood behind it through so much of amber, bent by its skin; light that has got into it comes out again on the other side; and the sky lies on it. Its paint says how thick it lies.
-    float thick=C_v.r, face_=max(-dot(way,n),.1), into=max(dot(way,key),0.), e=1.-face_;
-    float l=dot(n,key);
-    vec2 seen_=vec2((Q_v.x+Q_v.z)*.05,Q_v.y*.5)+n.xy*thick*.3;
-    vec3 grain=blots(seen_), fine_=blots(seen_*vec2(1.3,2.3));
-    vec3 wood=lin(mix(vec3(.52,.42,.28),vec3(.72,.6,.42),clamp(grain.r*.6+fine_.g*.5,0.,1.)))*mix(vec3(1.),vec3(.82,.6,.33),C_v.g)*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.3);
-    // At its edge one looks through hardly any of it, and there it is clear; in its depth it is as dark as tea. And it is never quite even: of one orange with one white line it was plastic.
-    float deep_=thick*mix(.16,1.,smoothstep(.1,.9,face_))*(.8+.5*fine_.r);
-    vec3 lit=wood*1.35*exp(-vec3(.26,.92,5.)*(deep_*2.3+.04));
-    float body=1.-exp(-deep_*1.9);
-    vec3 amber_=mix(vec3(.95,.58,.14),vec3(.42,.2,.03),smoothstep(.08,.7,deep_));
-    lit+=amber_*body*(glow*(.13*sun*max(l,0.)+.8*into*into*into*(1.-.5*deep_)+.45*sun*smoothstep(-.1,.7,-l)*(1.-.45*deep_)+.035)+shade*.15*(.3+.7*r.a));
-    n=normalize(n+vec3(fine_.g-.5,fine_.b-.5,grain.g-.5)*.22);
-    lit+=mirrored(reflect(way,n),r,.03)*(.04+.9*e*e*e*e)+glow*sun*(pow(max(dot(n,halfway(way)),0.),420.)*9.+pow(max(dot(n,halfway(way)),0.),40.)*.14);
+    // Honey is as clear as glass and as brown as the way through it is long: a hand of it is gold, an arm is tea. It is water in how the sky lies on it, and wax in how the light that has got into it comes out again on the other side. Its paint says how much of
+    // it there is, in metres; what lies under it, wood or earth; and whether it hangs there as a thread. Nothing in it is uneven: with grain in its skin it had been plastic with dots on it (an art director, twice).
+    float face_=max(-dot(way,n),.06), e=1.-face_, string_=C_v.b, l=dot(n,key);
+    // How far the light goes through it: bent at its skin, never flatter than so, down to what it lies on and up again; and through a thread once, at its middle as far as that is thick.
+    float in_=sqrt(1.-(1.-face_*face_)*.44), path=C_v.r*mix(mix(1.5,2.1,C_v.g)/in_,in_,string_);
+    // What gets through: of a finger of it next to everything but the blue, gold; of an arm a quarter, the brown of tea (#F2B23C and #8A4A0C over something pale).
+    vec3 thin_=mix(mix(vec3(1.),vec3(.96,.53,.075),smoothstep(0.,.08,path)),vec3(.3,.09,.009),smoothstep(.1,.52,path));
+    // Behind it: the boards, with their grain, out of place by as much as it bends the light; straw and earth; or, behind a thread, all that is round about, drawn together in its middle as in a glass rod, and dark at its two edges.
+    float grain=blots(mix(vec2((Q_v.x+Q_v.z)*.04,Q_v.y*.9)+n.xy*C_v.r*.9,Q_v.xz*.35,C_v.g)).r;
+    vec3 lies_=lin(mix(mix(vec3(.58,.54,.42),vec3(.78,.72,.56),smoothstep(.2,.8,grain)),vec3(.88,.81,.68)*(.94+.12*grain),C_v.g));
+    vec3 behind=lies_*(glow*sun*max(l*.8+.2,0.)+(dome(n)*r.a+r.rgb)*1.25);
+    // (Of the sky only how bright it is: blue through gold is green.)
+    vec3 rod=vec3(1.06,.97,.82)*(bright(airAt(normalize(vec3(way.x,.18-way.y*.3,way.z))))*.95+bright(shade)*.35)*max(r.a,.4)*smoothstep(.06,.55,face_);
+    vec3 lit=mix(behind,rod,string_)*thin_;
+    // Light that has got into it, and comes out where it is thin and turned away from the sun, as from wax; and next to nothing everywhere else, or it is paint.
+    float away=smoothstep(.05,.85,-dot(normalize(n.xz+1e-4),normalize(key.xz+1e-4)))*mix(1.-n.y*n.y,1.,string_), into=max(dot(way,key),0.);
+    vec3 gold=mix(vec3(.89,.44,.045),vec3(.27,.075,.006),smoothstep(.1,.42,path));
+    lit+=gold*(1.-exp(-path*5.))*(glow*sun*(.05+.05*max(l,0.)+.34*away+.9*into*into*into)+(shade*.4*r.a+r.rgb*.6)*.42);
+    // The sky on it, faint and warm (as much of it as on water, and blue over gold was mauve), and the sun as one thin line along a thread, one small pool on what lies flat.
+    float h_=max(dot(n,halfway(way)),0.);
+    lit+=mirrored(reflect(way,n),r,.02)*vec3(1.,.86,.62)*(.03+.38*e*e*e*e*e)+glow*sun*(pow(h_,500.)*4.+pow(h_,90.)*.07);
     if(gone_>.5) discard;
     color=vec4(packed(hazy(lit,far,way,P.y)),SOLID);
     return;
