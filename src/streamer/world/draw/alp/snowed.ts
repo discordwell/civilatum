@@ -33,6 +33,7 @@ layout(location=3) in vec4 own;   // how large, its own number, how many seconds
 uniform mat4 vp, wheel;
 uniform vec4 floor_;   // the ground in the wheel's numbers: how high a point is over it
 uniform float now;     // the tick
+uniform vec2 ends_;    // between which two places round the wheel all of it lies
 uniform vec2 row_;     // in which row of \`coat\` it stands what this is like, and how much of it there still is
 uniform int what_;
 uniform sampler2D coat;
@@ -59,8 +60,6 @@ vec2 hills(vec3 p,mat3 how,int first,int many){
 vec4 laid(float a){ vec4 s=texture(coat,vec2(a/6.2831853+${f(0.5 / ROUND)},row_.x)); s.x*=row_.y; return s; }
 /** What ends somewhere round the wheel does not end in a straight line across it: all of it lies so many radians earlier or later there. (It is the net that is bent. Where the end ran through it from corner to corner it had teeth.) */
 float torn(float v){ return .045*sin(v*3.9+1.)+.018*sin(v*9.1+2.5); }
-/** None there, and none beside it: a corner that hangs together with one that is there must not be thrown out of the picture, or a pane of snow stands in the air between the two. */
-bool none(float a){ float m=0.; for(int k=-2;k<=2;k++) m=max(m,laid(a+float(k)*${f((2 * Math.PI) / ROUND)}).x); return m<.004; }
 /** His cheese, which it lies on, \`x\` metres along it: from its axle over its side to its edge (1.), and on over half of the tread: how far out it is there, and how far to the side; the wax round the edge stands a little over both. And which way is out. */
 vec4 rind(float x){
   float r=min(x,1.), z=1.5-max(x,1.);
@@ -75,11 +74,11 @@ vec3 coatAt(float a,float v,vec4 s,bool back,out vec3 out_,out float d){
   float t=s.x, k=v<0.?-1.:1., over=shoulder(t), from_=begins(v<0.?s.y:s.z,t), at_=mix(from_,1.5+over,pow(1.-abs(v),1.5));
   d=at_-from_;
   // Its edge is as round as it is thick.
-  float side=.03+.2*t, wide=.025+.55*t, m=1.-min(d/wide,1.), lip=sqrt(max(1.-m*m,0.));
+  float there_=smoothstep(0.,.03,t), side=(.03+.2*t)*there_+.001, wide=.025+.55*t, thick_=max(t,.001), m=1.-min(d/wide,1.), lip=sqrt(max(1.-m*m,0.));
   vec2 b, o;
   if(at_<1.){ b=rind(at_).xy; o=vec2(0.,side); }
-  else if(at_<1.+over){ float w=(at_-1.)/over*1.5708; b=vec2(1.,.505); o=vec2(t*pow(sin(w),.62),side*pow(max(cos(w),0.),.62)); }
-  else{ b=rind(at_-over).xy; o=vec2(t,0.); }
+  else if(at_<1.+over){ float w=(at_-1.)/over*1.5708; b=vec2(1.,.505); o=vec2(thick_*pow(sin(w),.62),side*pow(max(cos(w),0.),.62)); }
+  else{ b=rind(at_-over).xy; o=vec2(thick_,0.); }
   vec2 n=o/max(length(o),1e-4), q=b+(back?vec2(0.):o*lip);
   a-=torn(v);
   vec3 r_=vec3(sin(a),-cos(a),0.), p=r_*q.x+vec3(0.,0.,k*q.y);
@@ -88,8 +87,8 @@ vec3 coatAt(float a,float v,vec4 s,bool back,out vec3 out_,out float d){
   // Packed in lobes as broad as his feet are apart, and here and there the dent of a stone.
   vec2 h=hills(p,mat3(1.9,4.3,2.,5.,1.7,1.,1.,.5,0.),1,2);
   p+=out_*min(.3*length(o),.05)*lip*(h.x+.5*h.y);
-  // (Where it has thinned out to nothing it goes under what it lies on.)
-  p-=out_*.03*(1.-smoothstep(.0,.03,t));
+  // (Where there is none it lies under the rind.)
+  p-=out_*.04*(1.-there_);
   sunk=clamp(-.7*h.x-.5*h.y,0.,1.);
   return p;
 }
@@ -116,7 +115,7 @@ void main(){
   const float BROAD[${STUCK.length}]=float[${STUCK.length}](${STUCK.map((b) => f(b[4])).join()});
   int nth=stuck?int(at.z+.5):0;
   vec4 own_=STUCK[nth];
-  float a=stuck?own_.x:at.x*6.2831853, over_=stuck?own_.y:at.y, d=0., t=1., sunk_=0., size=0.;
+  float a=stuck?own_.x:clamp(at.x*6.2831853,ends_.x,ends_.y), over_=stuck?own_.y:at.y, d=0., t=1., sunk_=0., size=0.;
   vec4 s=laid(a);
   vec3 q, out_, dir=normalize(lump?at:vec3(1.)), u_=normalize(cross(dir,vec3(.31,.9,.17))), w_=cross(dir,u_), three[3]=vec3[3](vec3(0.),vec3(0.),vec3(0.));
   if(under||film){
@@ -177,9 +176,7 @@ void main(){
   float high=dot(floor_.xyz,q)+floor_.w, least=.03;
   if(what_<=${WHAT.back}&&high<least) P+=normalize(floor_.xyz*inverse(mat3(wheel)))*(least*exp(max(high,-1.)/least-1.)-high);
   N=mat3(wheel)*M;
-  // The rind is wet only where there is no snow any more.
-  bool gone=film?s.x>.02||s.w<.01:stuck?t<.07:t<.004&&none(a);
-  gl_Position=gone?vec4(2.,2.,2.,1.):vp*vec4(P,1.);
+  gl_Position=stuck&&t<.07?vec4(2.,2.,2.,1.):vp*vec4(P,1.);
 #ifdef GOES
   now_=P-eye; then_=(wheel0*vec4(q,1.)).xyz-eye;
 #endif
@@ -212,7 +209,7 @@ void main(){
   if(what_==${WHAT.film}){
     vec3 b=allRound(Q/.83,m);
     // It dries from the middle in, and last where the snow has been thickest.
-    float wet=smoothstep(.0,.34,H.z-.62*b.g-.2*(1.-H.x))*(1.-smoothstep(.9,1.,H.x));
+    float wet=smoothstep(.0,.34,H.z-.62*b.g-.2*(1.-H.x))*(1.-smoothstep(.9,1.,H.x))*(1.-smoothstep(.0,.03,H.y));
     color=vec4(glow*sunbeam(P,flat_)*pow(max(dot(normalize(flat_+.16*(b-.5)),halfway(way)),0.),70.)*wet*.5+shade*wet*.05,1.-.34*wet);
     return;
   }
@@ -273,13 +270,13 @@ void main(){
 
 /** How finely it is laid out: from each edge to the middle; a grain. In shadows, and where he is small, every second corner does. */
 const NET = { across: 16, ball: 2 } as const
-/** What a piece has to each side of itself to the places round it: as far as its torn end reaches (`torn`). */
-const TORN = 4
+/** From which place round the wheel to which: over the gap there is no net. (Even, for there is one with every second of them.) */
+const FROM = 2 * Math.floor(T.wedge / ((4 * Math.PI) / ROUND)), TO = ROUND - FROM
 
 /** A net of quads, `w` points round the wheel by `h` across it, a row of these after the other, beginning at `first`; every `step`th of them. One strip across the wheel after the other, so that some places of it are a piece of the list. */
 function quads(first: number, w: number, h: number, step = 1): number[] {
   const out: number[] = []
-  for (let i = 0; i + step < w; i += step) for (let j = 0; j + step < h; j += step) {
+  for (let i = FROM; i < TO; i += step) for (let j = 0; j + step < h; j += step) {
     const [a, b, c, d] = [first + j * w + i, first + j * w + i + step, first + (j + step) * w + i, first + (j + step) * w + i + step]
     out.push(a, b, c, c, b, d)
   }
@@ -381,19 +378,21 @@ export function snowed(gl: GL) {
     onWheel(p)
   }
   const onWheel = (p: Pass): void => sits(p, wheel, ground, 0, 1, 1)
-  /** In which frame it is and over which ground, which row of the picture says what it is like, how much of it there is; and whether it is something of his. */
-  function sits(p: Pass, frame: Float32Array, over: readonly number[], row: number, much: number, his: number): void {
+  /** In which frame it is and over which ground, which row of the picture says what it is like, how much of it there is; whether it is something of his; and from where to where round the wheel it goes. */
+  function sits(p: Pass, frame: Float32Array, over: readonly number[], row: number, much: number, his: number, ends: readonly [number, number] = [0, 2 * Math.PI]): void {
     gl.uniformMatrix4fv(p.at('wheel'), false, frame)
     gl.uniform4f(p.at('floor_'), ...(over as [number, number, number, number]))
     gl.uniform2f(p.at('row_'), (row + 0.5) / ROWS, much)
     gl.uniform1f(p.at('his_'), his)
+    gl.uniform2f(p.at('ends_'), ...ends)
   }
   /** What has come off: both sides of it, for it has one where it lay on the cheese. */
   function pieces(p: Pass, cost: Counted, from: 'coat' | 'coarse', each?: (c: Chunk, frame: Float32Array) => void): void {
-    const step = from === 'coarse' ? 2 : 1, strip = made!.spans[from][1] / (ROUND / step), place = (a: number): number => Math.max(0, Math.min(ROUND / step, Math.round((a / (2 * Math.PI)) * ROUND / step)))
+    const step = from === 'coarse' ? 2 : 1, strip = (made!.spans[from][1] * step) / (TO - FROM), each_ = (2 * Math.PI) / ROUND
     for (const { chunk, frame, row, left } of chunks) {
-      const [a, b] = [place(chunk.from) - TORN, place(chunk.to) + TORN].map((v) => Math.max(0, Math.min(ROUND / step, v))) as [number, number], span: Span = [made!.spans[from][0] + a * strip, (b - a) * strip]
-      sits(p, frame, [0, 0, 0, 9], row, left, 0)
+      // From the place before its first one to the one after its last.
+      const [a, b] = [Math.floor((chunk.from / each_ - 1 - FROM) / step), Math.ceil((chunk.to / each_ + 1 - FROM) / step)].map((v) => Math.max(0, Math.min((TO - FROM) / step, v))) as [number, number], span: Span = [made!.spans[from][0] + a * strip, (b - a) * strip]
+      sits(p, frame, [0, 0, 0, 9], row, left, 0, [chunk.from - each_, chunk.to + each_])
       each?.(chunk, frame)
       for (const what of ['coat', 'back'] as const) some(p, what, span, cost)
     }

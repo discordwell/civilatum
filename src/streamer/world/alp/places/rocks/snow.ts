@@ -102,7 +102,7 @@ function drift(s: Sink, part: 'top' | 'lip', points: readonly V3[], lies: Float3
   const ROUND: readonly (readonly [out: number, down: number, along: number, up: number, grey: number])[] = [[0, 0, 0.3, 0.95, 1], [0.1, 0.22, 0.62, 0.78, 0.97], [0.21, 0.55, 0.78, 0.62, 0.9], [0.32, 0.84, 0.6, 0.8, 0.78], [0.47, 1.12, 0.42, 0.9, 0.62]]
   const lip = (a: At, b: At): void => {
     const rings = [a, b].map((q) => {
-      const [x, , z] = q.p, thick = Math.max(q.p[1] - ground(x, z), 0.05), runs = Math.max(0.45, 1 + 0.9 * hills(x / 1.3, z / 1.3, 42) + 0.5 * hills(x / 0.34, z / 0.34, 43))
+      const [x, , z] = q.p, thick = Math.max(q.p[1] - ground(x, z), 0.05), runs = Math.max(0.6, 1 + 0.7 * hills(x / 1.9, z / 1.9, 42) + 0.12 * hills(x / 0.7, z / 0.7, 43))
       return ROUND.map(([o, d, along, up, grey], i): { p: V3; n: V3; c: RGB } => {
         const [u, v] = [x + q.out[0] * o * runs, z + q.out[1] * o * runs]
         // (As the ground goes there, or on a slope it would end in the air or under it.)
