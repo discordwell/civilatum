@@ -1,6 +1,6 @@
 // node node_modules/tsx/dist/cli.mjs src/streamer/world/hero/outline.check.ts <folder> <what>...      SEED=1  HIGH=200 (he, from his ears to his soles)  GO=<ticks between two of a strip>  KEEP=<file>
 // His outline, without the graphics card and in a second: what one reads of him when nothing else is there. For each picture two, one over the other: black on white, and the same with every limb in a colour of its own (his left arm blue, his right one green, his left leg red, his right one
-// orange), as he is drawn in that very picture, through the lens of the game. `what`: `14` is picture 14 of a tour of the ride by itself (tick 360 n), `14.5` the one half way to the next; `14x8` eight of them from there on, every GO ticks; `meadow.view:w:120x12` from a spot with these keys held, from tick 120 on.
+// orange), as he is drawn in that very picture, through the lens of the game. `what`: `14` is picture 14 of a tour of the ride by itself (tick 360 n), `14.5` the one half way to the next; `14x8` eight of them from there on, every GO ticks; `meadow.view:w:120x12` from a spot with these keys held (`w120,w_30,w`: one after the other), from tick 120 on.
 // With KEEP the states it rode to are written down the first time, and from then on it only draws them, in five seconds: whoever changes a pose changes none of the ride.
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -61,6 +61,15 @@ function picture(all: readonly Corner[], shot: Shot, high: number): Picture {
 
 const [folder, ...whats] = process.argv.slice(2), w: World = buildNow(game.map), HIGH = Number(process.env.HIGH ?? 200), GO = Number(process.env.GO ?? 6), sink = new Sink()
 mkdirSync(folder!, { recursive: true })
+/** `w` held all the time, or one after the other: `w120,w_30,w` for 120 ticks, for 30, and from then on. */
+function held(keys: string, t: number): string {
+  let left = t
+  for (const part of keys.split(',')) {
+    const [, k, n] = /^([wasd_-]+)(\d*)$/.exec(part)!
+    if (!n || (left -= Number(n)) <= 0) return k!
+  }
+  return ''
+}
 function go(s: State, keys: string | null): void {
   const r = s.game as Rules, has = (c: string) => Number(keys!.includes(c))
   const k = game.input!(r, s, w, keys === null ? game.bot(r, s, w) : { drive: has('w') - has('s'), lean: has('d') - has('a'), jump: !!has('_'), squeak: false })
@@ -94,7 +103,7 @@ else for (const { at, keys, takes } of rides.values()) {
   const s = create(w, { seed: Number(process.env.SEED ?? 1), ride: 'wheel', ...(at && { at: w.spots[at]! }) }), last = Math.max(...takes.keys())
   s.game = game.begin(s, w, 0)
   for (let t = 1; t <= last; t++) {
-    go(s, keys)
+    go(s, keys && held(keys, t))
     const name = takes.get(t), soon = name || [1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24].some((k) => takes.has(t + k))
     if (!soon) { if (t % 2) eye(s); continue }
     const k: Kept = { s, e: eye(s), ...(name && { name }) }

@@ -34,7 +34,7 @@ import { afoot, cubeHigh, giant, GIANT, sign, tumbled } from './odd'
 import { eachFrame, type HeroFrames } from './props'
 import { gives, groundIn, highSeen, turnSeen } from './rolls'
 import { snowOn, standsIn } from './snowed'
-import { needs, overGap, reaches, turnsOut } from './over'
+import { needs, overGap, props, reaches, turnsOut } from './over'
 import { slowly, turnsSlowly } from './springs'
 import { spread, squash, stride } from './stride'
 import { buoy } from './water'
@@ -257,7 +257,10 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   turnsSlowly(m, s, p)
   levels(p, upright, foot)
   if (level && !r.air && !steps) turnsOut(p)
-  const his = scale(foot, size * grown(s))
+  const mine = size * grown(s), paw = level && !r.wet && !r.ring && !s.gifts?.in && !s.act && !planted ? props(r, mine, (r.radius / mine) * (1 - Math.cos(dipsAt(r.turn) * 0.68)), eye < 0 ? 1 : 0) : null
+  // (For it he bends down a little further, from the hips.)
+  if (paw) p.roll -= 0.22 * paw.much
+  const his = scale(foot, mine)
   if (planted) p.hands = [0, 1].map((i) => mix3(p.hands[i]!, relative(bodyOf(his, p), atIn(his, planted.paws[i]!)), planted.u)) as Pose['hands']
   // First where they should be, then on their way there: neither lies before his face.
   const acts = !!s.act && !over(s.act, s.tick), free = !acts && !planted
@@ -266,6 +269,7 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   const goal = p.hands
   trails(m, s, his, p, acts ? 0 : 1 - (planted?.u ?? 0))
   if (free) clears(p, his, shot.at, goal)
+  if (paw) p.hands[paw.paw] = mix3(p.hands[paw.paw], relative(bodyOf(his, p), atIn(his, paw.at)), paw.much)
   seen(m, his, p)
   if (s.lead) {
     // Round by the shorter way.
