@@ -355,10 +355,11 @@ export const PEAKED = `
 uniform highp sampler2DArray around, sunlit; // the picture that goes round, and which suns get there
 uniform sampler2DArray grown, crowns;        // what wood there is, and a tile of it
 ${LIES}
-/** The crowns in this direction if that wood goes \`often\` times round the horizon: a whole number, or there is a seam in the east. Nothing of it moves, for nothing there does: it lies on the sky. (It is read nearly once coarser than it could be: the lens out there takes that away in any case, and as the eye turns it is calm.) */
+/** The crowns in this direction if that wood goes \`often\` times round the horizon: a whole number, or there is a seam in the east. Nothing of it moves, for nothing there does: it lies on the sky. (It is read nearly once coarser than it could be: the lens out there takes that away in any case, and as the eye turns it is calm. The plainest picture has no such lens, and fewer points: read as coarse as that its wood was a sponge, two art directors, 2027-01-02.) */
+#define SOFT_ (again.z>.5?.9:.2)
 vec4 crowned(float round_, float t, float often, float kind, float px){
   vec2 p=vec2(round_,t*${((CROWNS.across / (CROWNS.rows * CROWNS.rise)) / (2 * Math.PI)).toFixed(6)})*often;
-  return textureLod(crowns,vec3(p+often*vec2(.371,.617),kind),max(log2(px*often*float(textureSize(crowns,0).x)*${(1 / (2 * Math.PI)).toFixed(6)})+0.9,0.));
+  return textureLod(crowns,vec3(p+often*vec2(.371,.617),kind),max(log2(px*often*float(textureSize(crowns,0).x)*${(1 / (2 * Math.PI)).toFixed(6)})+SOFT_,0.));
 }
 vec3 peaked(vec3 c, vec3 d, float px){
   float flat_=max(length(d.xz),1e-3), t=d.y/flat_, a=atan(d.z,d.x); if(a<0.) a+=2.*PI_;
@@ -394,7 +395,7 @@ vec3 peaked(vec3 c, vec3 d, float px){
     // (Half of the way there is only one of them, and that costs one look.)
     vec4 crown=crowned(a/6.283185,t,goes_<.72?often:often*2.,kind,px);
     if(goes_>.28&&goes_<.72){ vec4 b_=crowned(a/6.283185,t,often*2.,kind,px); crown=mix(crown,b_,smoothstep(-.12,.12,b_.g-crown.g+(goes_-.5)*5.1)); }
-    float fine_=px*often*${(CROWNS.across / (2 * Math.PI)).toFixed(3)};
+    float fine_=px*(again.z>.5?1.:.62)*often*${(CROWNS.across / (2 * Math.PI)).toFixed(3)};
     // Towards its edge only some of them stand.
     float there_=clamp((w.r*1.12-.03-crown.b)/mix(.07,1.,smoothstep(.15,.9,fine_))+.5*smoothstep(.0,.2,w.r),0.,1.);
     vec3 leaf_=w.g<.5?mix(vec3(.06,.108,.05),vec3(.05,.083,.043),smoothstep(.1,.42,w.g)):mix(vec3(.05,.083,.043),vec3(.108,.134,.06),smoothstep(.58,.9,w.g));
