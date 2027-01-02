@@ -83,15 +83,17 @@ const [HIGH, ...SIDES] = ((): readonly [Float32Array, Float32Array, Float32Array
 })()
 
 const has = new WeakMap<State, Coat>()
+/** Of all the pieces there are so many left when there is such a part of the snow; and so thick is each of them then. */
+const stays = (part: number): number => clamp(Math.ceil(part * (PIECES + 0.25) - 0.6), 0, PIECES), thawed = (snow: number, most: number): number => most * mix(LEFT_OVER, 1, snow / most)
 /** What lies on his cheese at this tick, or null: it goes on from the last picture of the same run. Also where there is none any more and the rind is still wet. */
 export function snowOn(s: State): Coat | null {
   const r = s.ride.kind === 'wheel' ? s.ride : null, snow = r?.snow ?? 0, turn = r?.turn ?? 0
   let it = has.get(s)
   if (!it && !snow) return null
   if (!it || s.tick < it.tick) {
-    has.set(s, (it = { data: new Float32Array(ROUND * OF), on: new Uint8Array(ROUND), here: new Float32Array(ROUND), damp: new Float32Array(ROUND), tick: s.tick - 1, turn, snow: 0, most: snow, thick: snow, thaws: 0, shed: [] }))
-    // Whoever looks in the middle of it, a film for one, finds it on him.
-    if (snow > THICKEST * 0.5) { for (let i = 0; i < ROUND; i++) it.on[i] = it.here[i] = +(PIECE[i]! >= 0); it.snow = snow }
+    // Whoever looks in the middle of it, a film for one, finds as many pieces on him as there would be.
+    const has_ = stays(snow / THICKEST), most = has_ ? THICKEST : snow, on = Uint8Array.from(PIECE, (p) => +(p >= PIECES - has_))
+    has.set(s, (it = { data: new Float32Array(ROUND * OF), on, here: Float32Array.from(on), damp: new Float32Array(ROUND), tick: s.tick - 1, turn, snow: has_ ? snow : 0, most, thick: has_ ? thawed(snow, most) : snow, thaws: 0, shed: [] }))
   }
   const past = s.tick - it.tick
   if (!past) return there(it)
@@ -104,8 +106,8 @@ export function snowOn(s: State): Coat | null {
   }
   it.thaws = clamp(it.thaws + (grows ? -past / TAKES.fresh : falls ? past / TAKES.thaws : 0))
   // There are as many pieces left as there is snow. (When the ride takes all of it off him at once, as it does where he falls, that is every one of them.)
-  if (falls) while (left(it) > Math.ceil((snow / it.most) * (PIECES + 0.25) - 0.6)) comesOff(it, next(it, turn, Math.sign(r?.v ?? 1) || 1), s.tick)
-  const to = grows ? snow : it.most * mix(LEFT_OVER, 1, snow / it.most)
+  if (falls) while (left(it) > stays(snow / it.most)) comesOff(it, next(it, turn, Math.sign(r?.v ?? 1) || 1), s.tick)
+  const to = grows ? snow : thawed(snow, it.most)
   it.thick = snow ? it.thick + clamp(to - it.thick, -AFTER * past, AFTER * past) : 0
   for (let i = 0; i < ROUND; i++) {
     it.here[i] = it.on[i] ? Math.min(1, it.here[i]! + past / TAKES.on) : 0

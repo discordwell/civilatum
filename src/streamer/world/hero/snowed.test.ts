@@ -39,3 +39,18 @@ it('tells of every piece that comes off, also when the ride takes all of it at o
   expect(gone.reduce((sum, it) => sum + it.to - it.from, 0)).toBeGreaterThan(4.5)
   expect(there(s)).toBe(0)
 })
+
+it('whoever looks at him only in the middle of it, as a film does, finds as much on him as somebody who has looked all the time', () => {
+  const s = begins(), later: number[] = []
+  let most = 0
+  for (let i = 0; i < 60 * 20 && !(most > THICKEST - 0.001 && !s.ride.snow); i++) {
+    step(w, s, { drive: 1 })
+    most = Math.max(most, s.ride.snow ?? 0)
+    const seen = there(s)
+    // The same moment, and nobody has looked before.
+    if (most > THICKEST - 0.001 && s.ride.floor !== 'snow' && i % 20 === 0) later.push(Math.abs(seen - there({ ...s })))
+  }
+  // A lobe is a sixth of the round, and no two are of one length.
+  expect(later.length).toBeGreaterThan(8)
+  expect(Math.max(...later)).toBeLessThan(0.1)
+})
