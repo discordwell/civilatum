@@ -1,6 +1,7 @@
 import { add, cross, dice, dot, len, mix3, mul, sub, unit, WORLD, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { mix, rise } from '../../../land/noise'
 import type { Many, Prop, Site } from '../../../types'
+import { leans } from '../../foot'
 import { sheet } from '../../grown'
 import { place, twelve } from '../hut/timber'
 import { GROUND, HOUSE } from './plan'
@@ -44,16 +45,17 @@ function feather(s: Sink, f: Frame, long: number, seed: number, [c, tip]: readon
   sheet(s, (i, v) => { const o = shaft(v), r = long * 0.0125 * (v < 0.06 ? 0.55 + 7.5 * v : 1 - 0.82 * v ** 0.8), a = i * Math.PI; return place(f, [o[0], o[1] + Math.sin(a) * r + 0.004, o[2] + Math.cos(a) * r]) }, { kind: 'stalk', net: [near ? 3 : 6, [12, 6, 3][near]!], round: true, c: (_, v) => mix3(QUILL, c, v) })
 }
 
-/** Two of each hen. */
+/** Two of each hen, one that lies on its belly and a smaller one on its back; each touches the ground (y = 0) and goes nowhere below it. */
 export const LOST: readonly Prop[] = [0, 1, 2, 0, 1, 2].map((coat, i) => {
-  const draw = (near: 0 | 1 | 2) => (s: Sink): void => feather(s, WORLD, LONGEST * (i < 3 ? 1 : 0.8), i + 1, COATS[coat]!, near)
+  const back = i > 2, f: Frame = back ? { o: [0, 0.17, 0], x: [1, 0, 0], y: [0, -1, 0], z: [0, 0, -1] } : { ...WORLD, o: [0, 0.11, 0] }
+  const draw = (near: 0 | 1 | 2) => (s: Sink): void => feather(s, f, LONGEST * (back ? 0.8 : 1), i + 1, COATS[coat]!, near)
   return { id: `hens.feather${i}`, plain: 12, seen: 90, between: { upto: 34, draw: draw(1) }, draw: draw(0), far: draw(2) }
 })
-/** Those that lie about: in the yard where the straw has been carried to, and in the house. On their backs as often as not, and never quite flat. */
+/** Those that lie about: in the yard where the straw has been carried to, and in the house. */
 export function lost(site: Site, strewn: (i: number) => readonly [x: number, z: number] | null): void {
-  const lain = (i: number): readonly [number, number] => [(i % 2 ? Math.PI : 0) + 0.24 * (dice(i * 1.7) - 0.5), 0.2 * (dice(i * 2.9) - 0.5)]
-  for (let i = 0; i < 44; i++) { const p = strewn(i + 500); if (p) site.put(LOST[i % LOST.length]!, p[0], p[1], { yaw: i * 2.3, size: 0.72 + 0.28 * dice(i + 3), y: strawAt(p[0], p[1]) + 0.07, tilt: lain(i) }) }
-  for (let i = 0; i < 12; i++) site.put(LOST[i % LOST.length]!, HOUSE.x + (dice(i + 5) * 2 - 1) * 14, HOUSE.z + (dice(i + 15) * 2 - 0.8) * 8, { yaw: i * 2.3, y: HOUSE.floor + 0.2, abs: true, size: 0.9, tilt: lain(i + 50) })
+  const ground = (x: number, z: number): number => site.land(x, z) + strawAt(x, z)
+  for (let i = 0; i < 44; i++) { const p = strewn(i + 500), yaw = i * 2.3; if (p) site.put(LOST[i % LOST.length]!, p[0], p[1], { yaw, size: 0.72 + 0.28 * dice(i + 3), y: ground(...p) + 0.01, abs: true, tilt: leans(ground, p[0], p[1], yaw, 0.55) }) }
+  for (let i = 0; i < 12; i++) site.put(LOST[i % LOST.length]!, HOUSE.x + (dice(i + 5) * 2 - 1) * 14, HOUSE.z + (dice(i + 15) * 2 - 0.8) * 8, { yaw: i * 2.3, y: HOUSE.floor + 0.14, abs: true, size: 0.9 })
 }
 
 // ---- how one comes down
@@ -65,7 +67,7 @@ export const STAYS = 16
 /** What was thrown up: from where, how fast, and which. */
 export interface Flying { at: V3; v: V3; seed: number }
 /** The floor under a point: of the house for whoever is in it, or else the yard with its straw. */
-const floorAt = (x: number, y: number, z: number): number => (y > HOUSE.floor - 0.4 && Math.abs(x - HOUSE.x) < HOUSE.hx && Math.abs(z - HOUSE.z) < HOUSE.hz ? HOUSE.floor + 0.14 : GROUND + strawAt(x, z)) + 0.07
+const floorAt = (x: number, y: number, z: number): number => (y > HOUSE.floor - 0.4 && Math.abs(x - HOUSE.x) < HOUSE.hx && Math.abs(z - HOUSE.z) < HOUSE.hz ? HOUSE.floor + 0.14 : GROUND + strawAt(x, z)) + 0.02
 /** Where it is so many seconds after that, and how it lies in the air: thrown out first, and then from side to side like a boat on the water, its high side always the one it is going to. Once it is down it stays there. */
 export function falls({ at, v, seed }: Flying, t: number): Frame {
   const out = (q: number): number => 1 - Math.exp(-q * 2.6), high = (q: number): number => at[1] + v[1] * 0.55 * out(q) - FALLS * (q - (1 - Math.exp(-q * 3)) / 3), end = floorAt(at[0] + v[0] * 0.7, at[1], at[2] + v[2] * 0.7)
