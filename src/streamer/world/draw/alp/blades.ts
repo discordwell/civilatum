@@ -237,9 +237,9 @@ void main(){
   // In the quiet no blade throws its shadow on the next: one even light from foot to tip.
   // (Less of it where one looks into the sun, for there it comes through them.)
   float into_=max(dot(normalize(P-eye),key),0.);
-  sun=mix(sun*patchy(lies),past_*mix(.14,.42,up)*(1.-.5*into_*into_),calm);
+  sun=mix(sun*patchy(lies),past_*mix(.14,.42,up)/(1.+3.*into_*into_*into_),calm);
   // And the dark side of a clump has less of the sky.
-  open_*=mix(mix(.74,1.,lies.x),.9,calm);
+  open_*=mix(mix(.74,1.,lies.x),.9-.25*into_*into_*into_,calm);
   // Fresh or parched, blue or yellow in its green, straw of last year. All of it close together: what is bright in a picture is he, and a flower (the art director, 2027-01-01).
   float dry=(1.-smoothstep(.2,.62,g.z))*.5+(big.r-.5)*.7, own=fract(k.z*7.3+r.x*3.1);
 #ifdef HIGH
