@@ -55,7 +55,7 @@ function courses(site: Site, { at, out, high, from, to, seed, free, fine }: Laid
         const d = (k: number): number => hash(i * 7 + k, row, seed + 31), lime = 0.025 + 0.055 * d(1), far = 0.12 + 0.19 * d(2), tilt = [0.2 * (d(3) - 0.5), 0.15 * (d(4) - 0.5)] as const, p = 4.4 + 9 * d(5) ** 1.5, lean = 0.5 * (d(6) - 0.5)
         // What has broken off it: two planes that go over a corner and an edge.
         const off = [7, 11].map((k) => { const w = d(k) * 6.2832; return { x: Math.cos(w), y: Math.sin(w), from: 0.5 + 0.45 * d(k + 1), fall: 0.16 + 0.34 * d(k + 2) } })
-        const c = mix3(mix3([0.68, 0.62, 0.525], [0.61, 0.575, 0.49], d(20)), [0.64, 0.52, 0.38], d(21) > 0.82 ? 0.6 : 0), own = 0.84 + 0.3 * d(22)
+        const c = mix3(mix3([0.6, 0.545, 0.46], [0.54, 0.505, 0.43], d(20)), [0.58, 0.47, 0.34], d(21) > 0.82 ? 0.6 : 0), own = 0.84 + 0.3 * d(22)
         // Its rows lie close at the rim, for there it turns; the outermost goes back into the wall.
         const ring = (u: number, m: number): number => { const k = Math.round(u * m), q = [0, 0.01, 0.1]; return k < 3 ? q[k]! : m - k < 3 ? 1 - q[m - k]! : 0.1 + (0.8 * (k - 2)) / (m - 4) }
         const m = n > 5 ? 7 : 5, w = n > 5 ? 6 : 5
@@ -127,7 +127,7 @@ export function* walls(site: Site): Generator<void, void, void> {
   // The way through it: its sides and what is over one's head, white, rubbed grey at the height of a hip and a milk can.
   site.draw((s) => {
     const deep = (u: number): number => DOOR.out + 0.3 + (DOOR.in - DOOR.out - 0.6) * u, rubbed = (y: number): number => 1 - 0.2 * Math.exp(-(((y - 27) / 2.6) ** 2))
-    const side = (x: number, k: 1 | -1): void => skin(s, 2, 8, (u, v) => [x, 21.5 + (DOOR.side - 21.5) * v, deep(u)], { c: (_u, _v, p) => mix3([0.5, 0.445, 0.36], [0.64, 0.62, 0.57], limeAt(p)), stuff: LIMEWASH, flip: k < 0 })
+    const side = (x: number, k: 1 | -1): void => skin(s, 2, 8, (u, v) => [x, 21.5 + (DOOR.side - 21.5) * v, deep(u)], { c: (_u, _v, p) => mix3([0.36, 0.315, 0.25], [0.52, 0.5, 0.455], limeAt(p)), stuff: LIMEWASH, flip: k < 0 })
     side(DOOR.from, 1)
     side(DOOR.to, -1)
     skin(s, 10, 22, (u, v) => { const a = Math.PI * v; return [midX - Math.cos(a) * halfX, DOOR.side + Math.sin(a) * (DOOR.top - DOOR.side), deep(u)] }, { c: (_u, _v, p) => mul(LIME, limed(p[2], p[0] * 1.4, 15).light * 0.94), stuff: LIMEWASH })
@@ -177,7 +177,7 @@ export function* cellar(site: Site): Generator<void, void, void> {
     const [a, b] = [over[i]!, over[i + 1]!], [x, y] = [b[0] - a[0], b[1] - a[1]], l = Math.hypot(x, y) || 1
     return { p: mix3(a, b, (d - far[i]!) / l), n: [y / l, -x / l, 0] }
   }
-  const mortar = (_u: number, _v: number, p: V3): RGB => mix3([0.5, 0.445, 0.36], [0.64, 0.62, 0.57], limeAt(p))
+  const mortar = (_u: number, _v: number, p: V3): RGB => mix3([0.36, 0.315, 0.25], [0.52, 0.5, 0.455], limeAt(p))
   for (let i = 0; i < 4; i++) site.draw((s) => skin(s, 42, 3, (u, v) => { const { p } = along(round * u); return [p[0], p[1], z0 + ((z1 - z0) * (i + v)) / 4] }, { c: mortar, stuff: LIMEWASH, flip: true }), { floor: 'stone', seen: 95 })
   courses(site, { at: (up, z) => { const { p } = along(up); return [p[0], p[1], z] }, out: (up) => along(up).n, high: round, from: z0, to: z1, seed: 3, fine: (up) => (up < 12 || up > round - 12 ? 6 : 4) })
   yield
