@@ -7,6 +7,7 @@ import { pantry } from './combo'
 import { CREATURES, creature } from './cast'
 import { loopOf, skid } from './engines'
 import { FLOOR_IDS, stripOf, THUNKS, thunkOn } from './floors'
+import { slapOn } from './slap'
 import { honk } from './horn'
 import { knock, THING_IDS } from './knocks'
 import { pantry as linePantry } from './line'
@@ -70,7 +71,7 @@ function* jobs(band: BandId): Generator<() => void> {
 }
 /** The first minute of the finished game first: he comes out over flagstones and grass and rolls on earth. */
 function* alp(): Generator<() => void> {
-  const under = (f: (typeof ALP_FLOOR_IDS)[number]) => () => { stripOf(f); treads(f); for (let n = 0; n < THUNKS; n++) thunkOn(f, n) }
+  const under = (f: (typeof ALP_FLOOR_IDS)[number]) => () => { stripOf(f); treads(f); for (let n = 0; n < THUNKS; n++) { slapOn(f, n); thunkOn(f, n) } }
   for (const f of ['turf', 'flag', 'earth'] as const) yield under(f)
   const [tune, place] = [alpTune(), alpPantry()]
   for (let n = 0; n < 7; n++) { const job = place.next().value; if (job) yield job }

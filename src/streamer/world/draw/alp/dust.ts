@@ -138,7 +138,7 @@ void main(){
     X=right; Y=up;
     P=p+(right*u+up*v)*r+vec3(0.,size_*.45,0.);
     N=-normalize(p-eye);
-    A=vec4(what.y,own+turns*.0,sunny(p+vec3(0.,.12,0.)),r/(DRAWN*max(far,.1)));
+    A=vec4(what.y,what.y==2.?own+turns*(.9+own):own,sunny(p+vec3(0.,.12,0.)),r/(DRAWN*max(far,.1)));
   }
   C=tint.rgb;
   gl_Position=size_<=0.?GONE:vp*vec4(P,1.);
@@ -174,6 +174,21 @@ void main(){
     if(A.x<4.5) c*=(.72+.34*smoothstep(.0,.35,abs(q.x)))*mix(1.25,.85,smoothstep(-1.,.4,q.y));
     // The sun comes through a leaf from behind, greener than it went in.
     light=c*(glow*A.z*(max(l,0.)*.85+.1)+round_*(.7+.3*n.y))+c*vec3(1.05,1.15,.5)*glow*A.z*max(-l,0.)*(A.x>4.5&&A.x<5.5?.25:.5);
+  }else if(A.x>1.5&&A.x<2.5){
+    // A shaving of wax: a narrow strip that has curled up, broad where it came off and thin where it began. One sees its edge, and the light runs along it.
+    float w=A.y*6.283, cs=cos(w), sn=sin(w), soft_=1.1/max(A.w,.8);
+    vec2 o=vec2(cs*q.x-sn*q.y,sn*q.x+cs*q.y);
+    float r=length(o);
+    // (Right in its middle there is no direction to ask for.)
+    if(r<.05) discard;
+    // Round once and a half, as a shaving does: with one turn and a hole in it it was a small red letter.
+    float u=atan(o.y,o.x)/6.2832+.5, turn_=u+clamp(floor((r-.08)/.35-u+.5),0.,1.), half_=mix(.13,.19,turn_*.6), d=(r-.08-.35*turn_)/half_;
+    a=(1.-smoothstep(1.-soft_*2.,1.+soft_,abs(d)))*smoothstep(.1,.25,turn_)*(1.-smoothstep(1.45,1.6,turn_));
+    if(a<.02) discard;
+    vec3 m=normalize((X*q.x+Y*q.y)/max(r,.05)*clamp(d,-1.,1.)-way*.75);
+    float l=dot(m,key);
+    c*=(d<0.?.6:1.)*mix(.7,1.,smoothstep(.3,1.,turn_));
+    light=c*(glow*A.z*(.15+.85*smoothstep(-.2,1.,l))+round_*(.6+.4*m.y))+glow*A.z*pow(max(dot(m,normalize(key-way+1e-5)),0.),30.)*.25;
   }else{
     // A lump: a ball pressed in here and out there.
     vec2 o=vec2(fract(A.y*5.7),fract(A.y*3.3));

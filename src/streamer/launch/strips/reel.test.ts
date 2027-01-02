@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+import { game } from '../../world/games/alp'
+import { create } from '../../world/ride'
+import { buildNow } from '../../world/land/build'
+import type { Wheel } from '../../world/types'
 import { FRAMES, pictureOf, type Feed } from './reel'
+import { stands } from './scene'
 
 const FEEDS = Object.keys(FRAMES) as Feed[]
 /** How many points a webp file is across, by its head. */
@@ -21,4 +26,12 @@ test.each(FEEDS)('%s never asks for a picture that is not there', (feed) => {
     const i = pictureOf(feed, at, turn)
     expect(i >= 0 && i < FRAMES[feed], `${feed} at ${at.toFixed(2)}, turn ${turn.toFixed(2)}: ${i}`).toBe(true)
   }
+})
+
+// He is put onto a new wheel for each picture, and in five of the six clips that had a piece missing (an agent, 2027-01-02).
+test('whoever is put somewhere for a clip on the alp has a whole cheese under him', () => {
+  const s = create(buildNow(game.map), { seed: 3, ride: 'wheel' })
+  stands(s, [0, 30, 0], 0, { v: 2 })
+  const { whole, tab, v } = s.ride as Wheel
+  expect({ whole, tab, v }).toEqual({ whole: true, tab: true, v: 2 })
 })

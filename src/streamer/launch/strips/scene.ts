@@ -2,7 +2,7 @@ import { cross, sub, unit, type Frame, type Sink, type V3 } from '../../deadwatc
 import type { BuildId } from '../../builds/types'
 import type { Loaded } from '../../builds/worldGame'
 import { newWheel } from '../../world/ride/state'
-import type { Actor, Eye, Look, Shot, Spot, State, World } from '../../world/types'
+import type { Actor, Eye, Look, Shot, Spot, State, Wheel, World } from '../../world/types'
 
 // What one of the seven is doing in his game, as Strip.tsx plays it and shoot.mjs takes it. `i` is which picture it is; between two of them go EVERY ticks.
 
@@ -55,7 +55,7 @@ export const lying = ({ at, aim }: Shot): Frame => {
   const z = unit(sub(at, aim)), x = unit(cross([0, 1, 0], z))
   return { o: aim, x, y: cross(z, x), z }
 }
-/** He stands where he is put, and nobody but him holds him. */
+/** He stands where he is put, and nobody but him holds him. Where his cheese is whole it stays so. */
 export const stands = (s: State, at: V3, yaw: number, more: Partial<ReturnType<typeof newWheel>> = {}): void => {
   s.held = 'strip'
   // (The wheel stays the one he had: a whole one on the alp.)

@@ -61,6 +61,8 @@ const ROWS: Readonly<Record<AlpStuff, Row>> = {
   duff: ['straw', 0.8, 'fibre', 0.6, 'round', 1, 0.8, [0.03, 8, 0.3, 0.2]],
   lime: ['rock', 1.3, 'grit', 1, 'round', 0.3, 0.6, [0.03, 8, 0.12, 0]],
   crust: ['patina', 0.8, 'grit', 0.7, 'round', 0.8, 0.8, [0.05, 9, 0.34, 0.04]],
+  // (So little gloss, for in the cellar all it would have in it is the sky outside: milk over the red.)
+  wax: ['patina', 1.4, 'grit', 0.7, 'round', 0.22, 0.14, [0.045, 15, 0.02, 0.06]],
 }
 // (`grown` has a number far off the others and is in no table: it is painted before anybody asks for one.)
 const HERE = Object.values(ALP).filter((n) => n !== ALP.grown), FIRST = Math.min(...HERE), NAMES = Object.keys(ALP) as AlpStuff[], COUNT = Math.max(...HERE) - FIRST + 1
@@ -446,6 +448,10 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     col=mix(col,vec3(bright(col))*.5+vec3(.285,.29,.27),.66*mould_);
     open_*=mix(.62,1.,smoothstep(.2,.62,t.a));
     c=col;
+  }else if(MAY_STONE&&k==A_WAX){
+    // Handled: dull in places, and dust in what is a little lower.
+    c*=1.+.12*(t.b-.5)+.1*(mid.g-.5);
+    how.x*=.55+.9*t.b;
   }else if(stone_){
     vec3 col=c, who=id;
     float d=t.b;

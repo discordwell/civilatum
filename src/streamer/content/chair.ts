@@ -20,7 +20,7 @@ export const CHAIR: readonly ChairTalk[] = [
   { ask: 'you wanna do something', says: 'I am doing something. I am lying down. It takes all of me.' },
   { ask: 'make the mouse bigger', says: 'I asked him. He is happy with his size.' },
   { ask: 'delete something', says: 'I deleted my plans for today. There was one.' },
-  { ask: 'what are you thinking about', says: 'The cheese. It has eleven holes. I would not add one.' },
+  { ask: 'what are you thinking about', says: 'The cheese. It is round now. I would leave it round.' },
   { ask: 'are you on vacation', says: 'I have packed. I am not sure what from.' },
   { ask: 'say something nice', says: 'Your desk is level. I checked while you were out.' },
   { ask: 'you want a drink', says: 'Yes please. I will hold it. That is what it is for here.' },

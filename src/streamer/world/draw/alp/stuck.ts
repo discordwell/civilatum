@@ -1,7 +1,6 @@
 // Crumbs along the tear, grit from the road and the occasional blade or petal.
 // Positions are in the wheel's frame, measured around from the tab and across the tread.
 import { unit, type V3 } from '../../../deadwatch/ending/mesh'
-import { T } from '../../../roll/tuning'
 import type { State, Wheel } from '../../types'
 import type { GL, Pass } from '../gpu'
 import { AIR } from '../light'
@@ -147,7 +146,7 @@ function lies(z: number, r: number, large: number): boolean {
 
 export function places(): Float32Array {
   let seed = 4711
-  const rnd = () => (seed = Math.imul(48271, seed) >>> 0) / 4294967296, out = new Float32Array(ALL * 8), gap = T.wedge
+  const rnd = () => (seed = Math.imul(48271, seed) >>> 0) / 4294967296, out = new Float32Array(ALL * 8)
   let i = 0
   for (const [n, kind] of KINDS.entries()) for (let k = 0; k < MANY[kind]; k++, i++) {
     let [a, z, r, large] = [0, 0, 1, 0]
@@ -164,10 +163,10 @@ export function places(): Float32Array {
       large = 0.003 + 0.007 * rnd() ** 2
     } else {
       large = kind === 'blade' ? 0.07 + 0.12 * rnd() : 0.042 + 0.022 * rnd()
-      // (Most on the tread and over the red edge, where the grass has been: one on a flat side is easily taken for a green line in the cheese.)
+      // (Most on the tread and over the red edge, where the grass has been: one on a flat side is easily taken for a green line on the wax.)
       const flat = rnd() < (kind === 'petal' ? 0.5 : 0.12)
       for (let tries = 0; tries < 40; tries++) {
-        a = gap + 0.25 + rnd() * (2 * Math.PI - 2 * gap - 0.5)
+        a = rnd() * 2 * Math.PI
         if (flat) { r = 0.4 + 0.42 * rnd(); z = (rnd() < 0.5 ? -1 : 1) * HALF } else { z = (rnd() * 2 - 1) * 0.43; r = Math.abs(z) > 0.33 ? 1.012 : 0.998 }
         if (lies(z, r, large * 0.8)) break
       }

@@ -12,7 +12,7 @@ import { buildNow, grown } from '../../world/land/build'
 import { create } from '../../world/ride'
 import { asks } from '../../world/games/alp/wake'
 import { eyeOf } from '../../world/ride/eye'
-import type { Place, State, World } from '../../world/types'
+import type { Place, State, Wheel, World } from '../../world/types'
 import { ticked as ticks } from '../clock'
 import { free } from '../hands'
 import { inParts } from '../parts'
@@ -111,6 +111,7 @@ it('whoever runs into the bin once makes a noise, and who goes on at it is in it
   run(s, CLATTERS + 1)
   expect(through(s)).toBe(true)
   climbsOut(s)
+  expect([(s.ride as Wheel).whole, (s.ride as Wheel).tab]).toEqual([true, true])
   run(s, 60)
   expect([through(s), s.held, Math.hypot(s.ride.at[0] - at[0], s.ride.at[2] - at[2]) > 2]).toEqual([false, null, true])
 })

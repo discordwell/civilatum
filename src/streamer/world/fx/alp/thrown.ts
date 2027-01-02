@@ -24,14 +24,14 @@ export class Row {
   clear(): void { [this.n, this.till, this.turns] = [0, -1, this.turns + 1] }
 }
 
-/** A drop is round and clear; a thread is water that has just torn off and draws together into beads; a spark glows; dew only glints; gold is melted cheese. */
-export const DROP = { gold: -1, bead: 0, thread: 1, spark: 2, dew: 3 } as const
+/** A drop is round and clear; a thread is water that has just torn off and draws together into beads; a spark glows; dew only glints. */
+export const DROP = { bead: 0, thread: 1, spark: 2, dew: 3 } as const
 /** Dust, spray that hangs, snow that glitters, pollen; and the old dust of a cellar, which one sees only in the sun. */
 export const SOFT = { dust: 0, mist: 1, powder: 2, pollen: 3, old: 4 } as const
-/** What falls and lies there: a grain of the ground, a clot of wet earth, a crumb of cheese, one of snow; a blade of grass, a stalk of straw, a petal. */
-export const BIT = { grain: 0, clot: 1, crumb: 2, snow: 3, blade: 4, straw: 5, petal: 6 } as const
-/** What lies flat: wet on the ground, the ring a drop makes on water, cheese that has run, and the rut his wheel leaves in snow. */
-export const MARK = { wet: 0, ring: 1, melt: 2, rut: 3 } as const
+/** What falls and lies there: a grain of the ground, a clot of wet earth, a curl of red wax, a crumb of snow; a blade of grass, a stalk of straw, a petal. */
+export const BIT = { grain: 0, clot: 1, curl: 2, snow: 3, blade: 4, straw: 5, petal: 6 } as const
+/** What lies flat: wet on the ground, the ring a drop makes on water, and the rut his wheel leaves in snow. */
+export const MARK = { wet: 0, ring: 1, rut: 2 } as const
 
 /** Grains of the snow that has come off his wheel (sheds.ts): so many numbers each, and so many at once. */
 export const LUMP = { each: 12, most: 40 } as const
@@ -39,7 +39,7 @@ export const LUMP = { each: 12, most: 40 } as const
  * from then on, three numbers each, and where it is at last it lies. `spin`: how fast the wheel turned, in radians a second, and `turns`: it, in the air; after `down` ticks it lies on its broad side, and `rests` is up there. `lives`: seconds until nothing of it is left. */
 export interface Chunk { tick: number; row: Float32Array; from: number; to: number; x: V3; y: V3; z: V3; mid: V3; path: Float32Array; spin: number; turns: number; down: number; rests: V3; lives: number }
 /** So many of them lie about at most. Ticks until one is all the way off the wheel. */
-export const CHUNKS = 6, OFF = 18
+export const CHUNKS = 7, OFF = 18
 /** Before it is down it turns to how it will lie, for so many ticks; and for so many seconds it melts away at the end. */
 const TIPS = 17, MELTS = 3
 const turned = (v: V3, axis: V3, a: number): V3 => { const c = Math.cos(a), n = Math.sin(a), k = dot(axis, v) * (1 - c), w = cross(axis, v); return [v[0] * c + w[0] * n + axis[0] * k, v[1] * c + w[1] * n + axis[1] * k, v[2] * c + w[2] * n + axis[2] * k] }

@@ -84,7 +84,6 @@ export function spray(gl: GL): ReturnType<typeof Spray.spray> {
 }
 export const throwsOn: typeof Thrown.throwsOn = (...how) => thrown?.throwsOn(...how)
 export const shaking: typeof Thrown.shaking = (s) => thrown?.shaking(s) ?? null
-export const warmOf: typeof Thrown.warmOf = (s) => thrown?.warmOf(s) ?? 0
 /** Where the flowers stand: worked out as the meadow is laid, and that is one of those who wait. */
 export const fields: typeof Fields.fields = function* (...of) {
   while (!painted) yield

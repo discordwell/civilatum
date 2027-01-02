@@ -70,7 +70,9 @@ async function inChrome(): Promise<void> {
     page.on('pageerror', (e) => console.log('page error', String(e)))
     // Without its helpers: everything is made when it is wanted, and nobody comes in late.
     await page.addInitScript('delete window.Worker')
-    await page.goto('about:blank')
+    // (Some of it asks where it lies, and on a blank page there is no answer to that.)
+    await page.route('http://ear/', (r) => r.fulfill({ contentType: 'text/html', body: '' }))
+    await page.goto('http://ear/')
     await page.addScriptTag({ content: `const __name = (f) => f;\n${code.type === 'chunk' ? code.code : ''}\n${draw.toString()}\nwindow.draw = draw; window.stage = stage` })
     const names = await page.evaluate((of) => (window as unknown as { stage: Stage }).stage.TAKES.map((t) => t.name).filter((n) => new RegExp(of).test(n)), only)
     for (const name of names) {

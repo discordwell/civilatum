@@ -607,19 +607,15 @@ vec3 ashen(vec3 lit, float sun, vec3 p){
 }
 #endif
 #if AS_ALP
-/** How dark it is right where his cheese stands: under the end that carries it, and a little already under the one that comes down (hero/rolls.ts). Without that it stood on nothing, or hovered (an art director, 2027-01-01). */
+/** How dark it is right where his cheese stands (hero/rolls.ts). Without that it stood on nothing, or hovered (an art director, 2027-01-01). */
 float pressed(vec3 p, vec2 to){
   // All the rest of the land has nothing of it.
   vec2 far_=p.xz-touch.xz;
   if(dot(far_,far_)>9.) return 0.;
-  float dark=0., wide=alpSize.z;
-  for(int i=0;i<2;i++){
-    vec4 s=alpStands[i];
-    vec2 q=p.xz-s.xy;
-    float a=dot(q,to)/s.z, c=abs(dot(q,vec2(-to.y,to.x)));
-    // Short, and soft at its edge: with the gap down one sees two of them and light between.
-    dark=max(dark,s.w*(.8*exp(-a*a*1.3)+.2*exp(-a*a*.45))*(1.-smoothstep(wide*.6,wide+.35,c)));
-  }
+  vec2 q=p.xz-alpStands.xy;
+  float wide=alpSize.z, a=dot(q,to)/alpStands.z, c=abs(dot(q,vec2(-to.y,to.x)));
+  // Short, and soft at its edge.
+  float dark=alpStands.w*(.8*exp(-a*a*1.3)+.2*exp(-a*a*.45))*(1.-smoothstep(wide*.6,wide+.35,c));
   return dark*(1.-smoothstep(.1,.6,abs(p.y-touch.y)));
 }
 #endif
@@ -632,10 +628,10 @@ float underHim(vec3 p){
   float k=max(1.-dot(o,o),0.), d=dot(q,q)/(lay.w*lay.w);
   float dark=1.-(touch.w*mix(k*k,smoothstep(0.,.8,k),.55)+.22*exp(-.8*d)*foot.w)*smoothstep(-.5,.04,down)*(1.-smoothstep(.45,1.4,down));
 #if AS_ALP
-  // Where it stands that oval is hardly anything, for the wheel takes the sun from there as it is: together they were ink, and flowers shone in a black hole (an art director, 2027-01-01). Dark are the two spots on which it stands.
+  // Where it stands that oval is hardly anything, for the wheel takes the sun from there as it is: together they were ink, and flowers shone in a black hole (an art director, 2027-01-01). Dark is the spot on which it stands.
   // In the air and in a fall the oval says where he comes down: half as strong, for
   // there it had been a black patch under him (a stranger, 2027-01-01).
-  dark=1.-(1.-dark)*mix(.5,.15,max(alpStands[0].w,alpStands[1].w));
+  dark=1.-(1.-dark)*mix(.5,.15,alpStands.w);
   dark*=1.-.64*pressed(p,to);
 #endif
   return dark;
