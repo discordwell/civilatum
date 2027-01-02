@@ -148,13 +148,22 @@ function spun(p: Plant, near: Near, at: number, way: (v: number) => P3, r: numbe
 }
 const WHITE: RGB = [0.84, 0.84, 0.81], IVORY: RGB = [0.87, 0.84, 0.76], YOLK: RGB = [0.86, 0.6, 0.06], BUTTER: RGB = [0.93, 0.8, 0.17], THREAD: RGB = [0.56, 0.54, 0.35], HUSK: RGB = [0.76, 0.69, 0.52], UNRIPE: RGB = [0.62, 0.62, 0.42]
 
-/** Clover leaves: three hearts with a pale arrow on them, on a stalk, each folded along its rib and its rim bent down. The arrow is the shader's. `soon`: the plainest net is drawn from near by already, and needs a broad end to each of them: of a heart without its middle a star was left. */
-function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: number, tilt = 0.12, soon = false): void {
+/** How broad a leaf of clover is, `v` of its way out, of its length: from a wedge it swells to two round shoulders. */
+const heart = (v: number): number => 0.62 * Math.sin(Math.PI * Math.min(0.5, 0.05 + v * 0.7)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.62) / 0.39) ** 2))
+/**
+ * Clover leaves: three hearts with a pale arrow on them, on a stalk. Each is a shallow cup with its rim bent down at the end, and one of the three hangs twenty degrees lower than the others: folded along a straight rib and cut out of a handful of triangles they had been punched out of card (two art directors, 2027-01-02). The arrow is
+ * the shader's. All three nets have the notch, and the same hearts.
+ */
+function trefoil(p: Plant, near: Near, at: number, from: P3, r: number, turn: number, tilt = 0.12): void {
+  const low = Math.floor(Math.abs(turn) * 2.7) % 3
   for (let i = 0; i < 3; i++) {
-    // (Each is a small cup of its own and tipped another way than the next one, twelve to twenty-five degrees: flat and all three in one plane it was a star of green paper, two art directors, 2027-01-02.)
-    const own = tilt + [0.34, -0.1, 0.14][(i + Math.round(turn * 2)) % 3]!, f = outward({ turn: turn + (i / 3) * TAU + 0.16 * Math.sin(turn * 7 + i * 2.1), from, fold: 0.52, along: (v) => [r * v * (1 - 0.1 * v), r * (own * v + 0.24 * v - 0.46 * v * v)], wide: near === 2 || (near && !soon) ? (v) => r * (v < 0.3 ? 0.12 : v < 0.8 ? 0.56 : 0.4) : (v) => r * 0.6 * Math.sin(Math.PI * Math.min(0.5, 0.06 + v * 0.7)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (v - 0.62) / 0.385) ** 2)) })
-    p.sheet(near ? f : (u, v) => f(u, endwards(v, 1.4) * (1 - 0.13 * (1 - Math.abs(u)) ** 1.5 * step(0.55, 1, v))), {
-      part: 'leaf', net: [near ? 2 : 4, [5, 2, 1][near]!], colour: (u, v) => blend(blend([0.34, 0.49, 0.16], [0.42, 0.56, 0.2], v), [0.52, 0.64, 0.4], near === 2 ? 0.15 : Math.max(0.55 * Math.max(0, 1 - Math.abs(v - 0.62 + Math.abs(u) * 0.22) * 9), 0.4 * Math.max(0, 1 - 3 * Math.abs(u)))), at, /* (It glows as the turf round it does: darker than that it had been dark scraps over the grass against the sun.) */ thin: 1 })
+    const own = tilt + [-0.3, 0.3, 0.14][(i + low) % 3]!, a = turn + (i / 3) * TAU + 0.16 * Math.sin(turn * 7 + i * 2.1), long = r * (1 + 0.1 * Math.sin(turn * 5 + i * 1.7)), [c, s] = [Math.cos(a), Math.sin(a)]
+    p.sheet((u, k) => {
+      const e = near === 2 ? [0, 0.6, 1][Math.round(k * 2)]! : endwards(k, 1.4), v = e * (1 - 0.2 * (1 - Math.abs(u)) ** 1.6 * step(0.5, 1, e)), w = long * (near === 2 ? [0.07, 0.62, 0.4][Math.round(k * 2)]! : heart(e)) * u
+      const out = long * v * (1 - 0.1 * v), up = long * (own * v + 0.3 * v - 0.5 * v * v + 0.3 * heart(e) * (1 - Math.cos(u * 1.9)))
+      return [from[0] + c * out - s * w, from[1] + up, from[2] + s * out + c * w]
+    }, {
+      part: 'leaf', net: ([[6, 7], [4, 4], [2, 2]] as const)[near], colour: (u, v) => blend(blend([0.33, 0.48, 0.16], [0.42, 0.56, 0.2], v), [0.52, 0.64, 0.4], near === 2 ? 0.12 : Math.max(0.5 * Math.max(0, 1 - Math.abs(v - 0.62 + Math.abs(u) * 0.22) * 6), 0.3 * Math.max(0, 1 - 3 * Math.abs(u)))), at, /* (It glows as the turf round it does: darker than that it had been dark scraps over the grass against the sun.) */ thin: 1 })
   }
 }
 
@@ -420,12 +429,12 @@ const EARS: Record<Other, (p: Plant, near: Near, soon?: boolean) => void> = {
     if (near < 2) for (let i = 0; i < 6; i++) leaf(p, near, 0.06 + 0.11 * i, i * 2.4, 0.95 - 0.1 * i, 0.07, { rise: 0.75, hang: 0.4, teeth: near ? 0 : 0.5 })
   },
   // White clover's leaves, a handful here and there in the turf: as a sheet over it they had been a dark stain.
-  trefoil(p, near, soon) {
+  trefoil(p, near) {
     const roll = dice(5)
     for (let i = 0; i < [5, 3, 2][near]!; i++) {
       const a = i * 1.4 + roll(), r = 0.1 + 0.32 * roll(), y = 0.26 + 0.3 * roll(), to: P3 = [Math.cos(a) * r, y, Math.sin(a) * r]
       if (near < 2) branch(p, near, 0, to, 0.008, [0.38, 0.47, 0.22])
-      trefoil(p, near, 0, to, 0.1 + 0.05 * roll(), roll() * TAU, 0.9 * roll() - 0.25, soon)
+      trefoil(p, near, 0, to, 0.1 + 0.05 * roll(), roll() * TAU, 0.7 * roll() - 0.15)
     }
   },
   // As small as his nose: five round petals of a blue one only sees when one looks, and a yellow eye, over a mat of leaves. No two are as large, each looks a way of its own, and one in five is still shut and pink. (Four petals of it had been blue crosses, one shape a hundred times: an art director, 2027-01-01.)
@@ -480,4 +489,4 @@ export const KINDS: readonly Kind[] = [
 ]
 /** Up to thirty wheels all of them are there; then one after the other is gone, and the stand's own tips are its outline. */
 const HAZE = 0.8
-export const EARED: readonly Kind[] = [{ ...other('panicle', 0.72, [5, 9], 1.2), ends: HAZE }, { ...other('timothy', 1.35, [4.6, 7.8], 0.9), ends: HAZE }, { ...other('quaking', 1.5, [3, 5], 1.2), ends: HAZE }, { ...other('straw', 3, [4, 7], 0.8), ends: HAZE }, { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true, ends: HAZE }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true, folds: [0.16, 0.95] }, { ...other('trefoil', 0.5, [1, 1], 0), groups: true }, { ...other('forgetmenot', 1.8, [1, 1], 0), groups: true, fine: 2.2, gone: 0.45 }, { ...other('wisp', 1.5, [1, 1], 0), fine: 2, gone: 0.6 }, other('tuft', 1.9, [1, 1], 0)]
+export const EARED: readonly Kind[] = [{ ...other('panicle', 0.72, [5, 9], 1.2), ends: HAZE }, { ...other('timothy', 1.35, [4.6, 7.8], 0.9), ends: HAZE }, { ...other('quaking', 1.5, [3, 5], 1.2), ends: HAZE }, { ...other('straw', 3, [4, 7], 0.8), ends: HAZE }, { ...other('sorrel', 1.3, [5.5, 8.5], 0.9), groups: true, ends: HAZE }, { ...other('oxeye', 1.15, [5, 7.6], 1), looks: [1, 0.8, 0.5], groups: true, folds: [0.16, 0.95] }, { ...other('trefoil', 0.5, [1, 1], 0), groups: true, gone: 0.6 }, { ...other('forgetmenot', 1.8, [1, 1], 0), groups: true, fine: 2.2, gone: 0.45 }, { ...other('wisp', 1.5, [1, 1], 0), fine: 2, gone: 0.6 }, other('tuft', 1.9, [1, 1], 0)]
