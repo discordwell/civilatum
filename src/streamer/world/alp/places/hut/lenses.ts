@@ -2,7 +2,7 @@ import { clamp } from '../../../../deadwatch/ending/mesh'
 import { rise } from '../../../land/noise'
 import { DT } from '../../../ride/tuning'
 import type { Eye, Site, State, V3, Wheel } from '../../../types'
-import { BALCONY, BARREL, DECK, HOIST, ROOF, roofAt, WEDGE } from './plan'
+import { BALCONY, BARREL, DECK, HOIST, LANES, laneOn, laneUp, PILE, ROOF, roofAt, WEDGE } from './plan'
 import { RAIL } from './run'
 
 // From where one looks at it, where his own eye would see less: over the head of the wedge the roof lies there like a hill, down the run one flies behind him, and in the wood the eye keeps close.
@@ -71,9 +71,27 @@ function rides(site: Site): void {
     },
   })
 }
+/** In the wood the eye goes in the lane itself, behind him and well over his head, and looks down onto the lit steps: farther out the pole at its side had been before him, and as low as he is the ends of the logs and the stones fill the picture from both sides, and nobody knows where he is (a stranger, 2027-01-02). */
+function inWood(site: Site): void {
+  const { wall, out, nest, turn, from } = LANES, mid = (wall + out) / 2
+  site.lens({
+    id: 'hut.wood', at: [mid, 36, (PILE.north + from) / 2], half: [3.4, 14, (from - PILE.north) / 2 + 1], blend: 0.7,
+    eye(s, _shape, own): Eye | null {
+      const r = s.ride, [x, y, z] = r.at
+      if (r.kind !== 'wheel' || s.fall || s.held) return null
+      // Which of the two he is in; at the nest they are one.
+      const upper = Math.abs(y - laneOn(z)) < Math.abs(y - laneUp(z)) && z > turn, lane = z < turn + 2 ? clamp(x, out, wall) : upper ? out : wall, floor = (at: number): number => (at < turn ? nest : upper ? laneOn(at) : laneUp(at))
+      const go = Math.sin(r.yaw) >= 0 ? -1 : 1, ez = clamp(z - go * 6.2, PILE.north + 2.6, from - 0.6), near = Math.abs(ez - z)
+      // Where the two are one it stands in the middle, or the nearest stone is half of the picture.
+      const ex = lane + (mid - lane) * (ez < turn ? 0.6 : -0.1)
+      return { ...own, at: [ex, Math.max(floor(ez), y - 1.6) + 5.6 + Math.max(0, 5 - near) * 0.4, ez], aim: [x * 0.7 + lane * 0.3, y + 1.7, z + go * 1.6], wide: 0.92 }
+    },
+  })
+}
 export function lenses(site: Site): void {
   postcard(site)
   chase(site)
   along(site)
   rides(site)
+  inWood(site)
 }

@@ -44,7 +44,7 @@ const Hung: FC<{ wood?: boolean }> = ({ wood }) => <>
   {wood ? <path d="M-1.5 3C-3 12 -3.4 22 -4.6 33M4.6 4.2C5.6 13 6 23 9 33M-6.4 7C-7.4 17 -7.6 24 -10.4 32.6M-3.6 10L-3.2 15M1 17L1.6 24M7 21L8 26" fill="none" stroke="#6a4322" strokeWidth="0.8" opacity="0.7" /> : <path d="M-9.9 15.5Q0 17.6 9.9 15.5M-11.6 25.6Q0 28.2 11.6 25.6" fill="none" stroke="#6d4c16" strokeWidth="1.1" />}
 </>
 const Strap: FC<{ r: Rules; s: State; t: number }> = ({ r, s, t }) => {
-  // In the pause it hangs there from above. When one has rung it comes up at the lower edge for three seconds, and the newest turns from wood to brass (the lead, 2027-01-01: nobody had known how many there are).
+  // In the pause it hangs there from above. When one has rung it comes up at the lower edge for two seconds, and the newest turns from wood to brass (the lead, 2027-01-01: nobody had known how many there are). It is small and hangs right at the edge: larger and higher up it lay over what he stands on (an art director, 2027-01-01).
   const u = r.pause ? soft(Math.min(1, t / 16)) : soft(shown(t, STRAP, 16, 26)), last = r.struck?.first ? r.struck.id : null
   return <svg className="alp-strap" data-rings={!r.pause || undefined} viewBox={`0 0 ${LONG} 92`} aria-hidden style={{ transform: `translate(-50%, ${(r.pause ? u - 1 : 1 - u) * 104}%)` }}>
     <defs>

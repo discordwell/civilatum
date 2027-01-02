@@ -73,7 +73,8 @@ void alpineFloor(float id, vec2 q, vec3 p, vec3 way, float far, float edge, floa
     float sand_=smoothstep(.55,.8,small_.g*.5+mid.r*.5);
     n=tilted(n,leans(t,T_PEBBLES)*(1.-.75*sand_)*mix(.6,1.,near_),wx,wy,px,py);
     n=tilted(n,leans(f,T_GRIT)*.5*near_,qx,qy,px,py);
-    float in_=smoothstep(.12,.5,t.a);
+    // (Out of a steep bank most of them have fallen, as out of one of earth, below: all there, they were the scales of a fish.)
+    float in_=smoothstep(.12,.5,t.a)*max(step(who.y,.34),smoothstep(.8,.94,N0.y));
     kind_*=(.75+.5*who.y)*(1.+.8*fine);
     // What lies between them is sand and grit, and only the deepest of it is dark.
     c=mix(vec3(.4,.35,.29)*(1.+1.3*fine)*(.75+.5*small_.r),kind_,in_);

@@ -113,8 +113,8 @@ const NEST: Prop = {
 }
 /** Where the egg of a nest lies: which nest, which one of its eggs. */
 export const eggAt = (nest: number, k: number): V3 => { const [x] = NESTS[nest]!; return [x + (k ? 0.75 : -0.62), HOUSE.floor + 0.35 + 0.62, NEST_Z + (k ? 0.35 : -0.3)] }
-/** The sixth: lower than the others and right by the warm wall, for whoever cannot get up to one yet. */
-export const CHICKS: V3 = [-134.9, HOUSE.floor + 0.2, NEST_Z + 0.2]
+/** The sixth: lower than the others and right by the warm wall, for whoever cannot get up to one yet. Three sit in it (brood.ts). */
+export const CHICKS: V3 = [-135.1, HOUSE.floor + 0.2, NEST_Z + 1.5]
 
 /** What lies on the floor in there, and the nests along the back. */
 function* inside(site: Site): Generator<void, void, void> {
@@ -143,15 +143,15 @@ function* inside(site: Site): Generator<void, void, void> {
   for (const [i, [a, b]] of ([[-1, -1], [1, -1], [-1, 1], [1, 1]] as const).entries()) for (let k = 0; k < 2; k++) { const u = x + a * (hx - 1.7 - 1.5 * k), w = z + b * (hz - 1.7 - 0.3 * k); site.put(SHOCK[(i + k) % 4]!, u, w, { y: y(u, w), abs: true, yaw: i * 1.7 + k, size: 0.7 }) }
   site.put(SHOCK[1]!, TRUNK[0][0] - 0.6, TRUNK[0][2] + 0.3, { y: floor + 0.1, abs: true, yaw: 1, size: 0.6 })
   yield
-  // Boards between them, one along the front, one along the back.
+  // Boards between them, one along the front, one along the back. The last one is low: behind it sit the three whom one shall see from the whole room.
   const front = NEST_Z + 2.35, wood = mix3(HONEY, [0.5, 0.46, 0.4], 0.5)
   site.draw((s) => {
-    for (let i = 0; i <= NESTS.length; i++) board(s, { o: [NESTS[0]![0] - 2.75 + i * 5.5, floor + 1.6, NEST_Z - 0.1], x: [0, 0, 1], y: [1, 0, 0], z: [0, 1, 0] }, { half: [2.5, 0.14, 1.5 - 0.1 * dice(i)], seed: i + 600, c: wood, every: 1.6 })
+    for (let i = 0; i <= NESTS.length; i++) { const low = i === NESTS.length ? 0.9 : 0; board(s, { o: [NESTS[0]![0] - 2.75 + i * 5.5, floor + 1.6 - low, NEST_Z - 0.1], x: [0, 0, 1], y: [1, 0, 0], z: [0, 1, 0] }, { half: [2.5, 0.14, 1.5 - 0.1 * dice(i) - low], seed: i + 600, c: wood, every: 1.6 }) }
     for (let i = 0; i < 3; i++) board(s, { o: [NESTS[0]![0] + 1.4 + i * 8.7, floor + 0.62, front + 0.06 * i], x: [1, 0, 0], y: [0, 0, 1], z: [0, -1, 0] }, { half: [4.32, 0.14, 0.55], seed: i + 610, c: wood, every: 1.6 })
     board(s, { o: [x - 1, floor + 3.35, NEST_Z - 1.1], x: [1, 0, 0], y: [0, 0.94, 0.34], z: [0, 0.34, -0.94] }, { half: [14.6, 0.16, 1.7], seed: 620, c: wood, every: 2 })
   }, { solid: true, floor: 'wood', seen: 160 })
   for (const [i, [a]] of NESTS.entries()) site.put(NEST, a, NEST_Z, { y: floor + 0.3, abs: true, yaw: i * 1.3 })
-  site.put(NEST, CHICKS[0], CHICKS[2], { y: CHICKS[1], abs: true, yaw: 0.7, size: 0.95 })
+  site.put(NEST, CHICKS[0], CHICKS[2], { y: CHICKS[1], abs: true, yaw: 0.7, size: 1 })
 }
 
 export function* straw(site: Site, strewn: (i: number) => readonly [x: number, z: number] | null): Generator<void, void, void> {

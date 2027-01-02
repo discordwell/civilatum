@@ -89,14 +89,14 @@ export function* bench(site: Site): Generator<void, void, void> {
   thing(site, 'basket.cloths', [BASKET.x, 22.1, BASKET.z], 0.4, { draw: (s) => skin(s, 40, 12, heap, { c: (_u, v, p) => mul([0.72, 0.68, 0.58], (0.86 + 0.14 * v) * (1 + 0.08 * hills(p[0] * 1.6, p[2] * 1.6, 58))), stuff: STUFF.cloth }), solid: (s) => skin(s, 14, 5, (u, v) => (v === 1 ? [Math.cos(u * 6.2832) * BASKET.r, BASKET.high - 0.3, Math.sin(u * 6.2832) * BASKET.r] : [heap(u, v)[0], BASKET.high - 0.5 + 1.5 * (1 - v * v), heap(u, v)[2]]), { c: GREY, stuff: 0 }), floor: 'cloth', seen: 300 })
   site.draw((s) => skin(s, 14, 1, (u, v) => [BASKET.x + Math.cos(u * 6.2832) * BASKET.r * (0.82 + 0.18 * v), 22 + BASKET.high * v, BASKET.z + Math.sin(u * 6.2832) * BASKET.r * (0.82 + 0.18 * v)], { c: GREY, stuff: 0, flip: true }), { solid: 'only', floor: 'wood' })
   site.actor(falls)
-  // The broom leans at the wall: a stick, and birch twigs tied to it.
-  const foot: V3 = [24.6, 22.4, 53.2], top: V3 = [25.8, 44.6, 48.9]
-  site.draw((s) => {
+  // The broom leans at the wall: a stick, and birch twigs tied to it. Behind the cans, where nobody looks along the wall: beside the lantern one had looked at him through all its twigs, and it is too large to go from before him.
+  const foot: V3 = [0, 0, 0], top: V3 = [1.2, 22.2, -4.3]
+  thing(site, 'broom', [38.9, 22.4, 53.2], 0, { seen: 300, draw: (s) => {
     cord(s, flowing([mix3(foot, top, 0.12), mix3(foot, top, 0.5), top], 5), (u) => 0.36 - 0.06 * u, [0.48, 0.37, 0.24], ALP.beam, 9)
     for (let i = 0; i < 90; i++) {
       const g = i * 2.4, r = 0.55 * Math.sqrt(dice(i)), w = 1.1 + 1.5 * dice(i + 7), from = add(mix3(foot, top, 0.22), [Math.cos(g) * r * 0.7, 0, Math.sin(g) * r * 0.7])
       cord(s, flowing([from, add(mix3(foot, top, 0.1), [Math.cos(g) * r * 1.3, 0, Math.sin(g) * r * 1.1]), add(foot, [Math.cos(g) * r * w * 1.5 - 0.5, 0.05 + 0.5 * dice(i + 9), Math.sin(g) * r * w])], 3), (u) => 0.075 - 0.045 * u, mul([0.3, 0.2, 0.12], 0.8 + 0.6 * dice(i + 3)), ALP.bark, 4)
     }
     for (const u of [0.14, 0.19]) { const o = mix3(foot, top, u); cord(s, Array.from({ length: 13 }, (_, i) => { const g = (i / 12) * 2 * Math.PI; return add(o, [Math.cos(g) * 0.78, 0.08 * Math.sin(g * 2), Math.sin(g) * 0.72]) }), 0.12, [0.5, 0.42, 0.26], ALP.rope, 5) }
-  }, { solid: false, floor: 'wood', seen: 300 })
+  } })
 }
