@@ -733,7 +733,7 @@ function sides(c: Cam, w: World, s: State, see: Sight): void {
   if (best) goes(best.i)
 }
 const LEFT = 2
-/** Behind him to his right, where it is at home, and to his left; and at each side two that are farther round: 34, 48 and 62 degrees. So much more one likes the first. */
+/** Behind him to his right, where it is at home, and to his left; and at each side two that are farther round: 40, 54 and 69 degrees beside his way on the right, 36, 50 and 64 on the left. So much more one likes the first. */
 const SHOULDERS = [{ view: 0, more: 0, cost: 0 }, { view: 0, more: 0.25, cost: 0.04 }, { view: 0, more: 0.5, cost: 0.1 }, { view: LEFT, more: 0, cost: 0.04 }, { view: LEFT, more: 0.25, cost: 0.06 }, { view: LEFT, more: 0.5, cost: 0.12 }] as const
 /** The moments it asks about, in seconds from now; how soon it believes what it sees; from so much on it looks for another place, and that has to be better by so much; going round behind him to his other side counts as much as that, for there one sees his back; what may stand beside him there; and so many ticks it stays, and stays away from home. */
 const SHOULDER = { ahead: [0.25, 0.55, 0.85, 1.15], learns: 0.3, bad: 0.34, better: 0.2, over: 0.1, lets: 0.16, stays: 78, home: 210, /** Where no place is free the lens opens by as much as that, three times as far as on the way: a beam behind him is a soft dark then, and no bar. */ softer: 0.62 } as const
