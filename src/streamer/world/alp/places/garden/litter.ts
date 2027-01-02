@@ -58,10 +58,10 @@ const fallen = (n: number): Prop => {
       const own = n * 31, long = 1.5 + 0.2 * dice(own), side = n > 1 ? 1 : -1, [c, q] = [Math.cos(n * 1.9), Math.sin(n * 1.9)]
       sheet(s, (u, v) => {
         // A heart with a drawn-out tip, all of its outline one bent line.
-        const a = Math.abs(u), w = 0.64 * long * 0.62 * (Math.sin(Math.PI * Math.min(1, 0.04 + 0.96 * v ** 0.62)) ** 0.78) * (1 + 0.04 * Math.sin(v * 13 + own + u) + 0.025 * Math.sin(v * 29 + u * 3)), rolled = rise(0.55, 1, a) ** 1.5 * (u * side > 0 ? 0.3 : 0.14) + 0.03 * Math.sin(v * 9 + u * 4 + own) * a
+        const a = Math.abs(u), w = 0.64 * long * 0.62 * (Math.sin(Math.PI * Math.min(1, 0.04 + 0.96 * v ** 0.62)) ** 0.78) * (1 + 0.05 * Math.sin(v * 9 + own + u)), rolled = rise(0.55, 1, a) ** 1.5 * (u * side > 0 ? 0.3 : 0.14) + 0.03 * Math.sin(v * 9 + u * 4 + own) * a
         const x = long * (v - 0.5) * (1 - 0.1 * v * v) - 0.1 * a * a * (1 - v) * long, y = 0.05 + 0.1 * Math.sin(Math.PI * v) + 0.34 * rise(0.66, 1, v) ** 1.7 + a * w * 0.34 + rolled, z = u * w * (1 - 0.5 * rolled) + side * 0.12 * v * v
         return [0.2 + x * c - z * q, y, -0.5 + x * q + z * c]
-      }, { kind: 'bean', net: far ? [6, 9] : [14, 24], c: (u, v) => mix3(mix3([0.66, 0.52, 0.14], [0.52, 0.47, 0.16], rise(0.3, 0.7, dice(own + 3) + 0.5 * Math.sin(v * 4 + u * 2))), [0.4, 0.25, 0.1], clamp(0.75 * rise(0.7, 1, Math.abs(u)) * (0.5 + 0.5 * Math.sin(v * 11 + own)) + 0.7 * rise(0.86, 1, v))) })
+      }, { kind: 'bean', net: far ? [6, 11] : [14, 30], c: (u, v) => mix3(mix3([0.66, 0.52, 0.14], [0.52, 0.47, 0.16], rise(0.3, 0.7, dice(own + 3) + 0.5 * Math.sin(v * 4 + u * 2))), [0.4, 0.25, 0.1], clamp(0.75 * rise(0.7, 1, Math.abs(u)) * (0.5 + 0.5 * Math.sin(v * 11 + own)) + 0.7 * rise(0.86, 1, v))) })
       // The stalk it hung on.
       stalk(s, [[0.2 - 0.52 * long * c, 0.06, -0.5 - 0.52 * long * q], [0.2 - 0.75 * long * c, 0.1, -0.5 - 0.75 * long * q], [0.2 - 0.95 * long * c + 0.1, 0.05, -0.5 - 0.95 * long * q]], (u) => 0.03 + 0.012 * u, [0.5, 0.42, 0.18], { round: far ? 3 : 6, bits: far ? 1 : 3 })
     }
