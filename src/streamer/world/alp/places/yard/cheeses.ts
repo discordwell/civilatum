@@ -57,7 +57,7 @@ export const LEANS = 0.11
 /** Its middle, as it leans there: z out of the side that is to the front, which is along x. */
 export const standsSo = (o: V3, lean = LEANS): Frame => { const f = turned([0, 0, 0], Math.PI / 2, -lean); return { ...f, o: add(add(add(o, [-HALF, 0, 0]), f.y, 1), f.z, HALF) } }
 function small(s: Sink, f: Frame, coat: Coat, n: number, fine: 0 | 1 | 2): void {
-  const rows = [...ROUND, ...ROUND.slice(0, -1).reverse().map(([w, h]) => [w, -h] as const)].filter((_, i) => fine > 1 || (fine ? i % 9 !== 1 && i % 9 !== 4 : [0, 3, 6, 12, 15, 18].includes(i))), segs = [12, 26, 52][fine]!
+  const rows = [...ROUND, ...ROUND.slice(0, -1).reverse().map(([w, h]) => [w, -h] as const)].filter((_, i) => fine > 1 || (fine ? [0, 2, 4, 5, 7, 11, 13, 14, 16, 18] : [0, 4, 6, 12, 14]).includes(i)), segs = [10, 20, 48][fine]!
   // Where the strip is gone: from here on, and about a fifth of the way round.
   const from = n * 1.9, gone = (a: number): boolean => { const u = ((a - from) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); return coat === 'begun' && u < 2.3 }
   const at = (u: number, v: number): V3 => {
@@ -73,12 +73,13 @@ function small(s: Sink, f: Frame, coat: Coat, n: number, fine: 0 | 1 | 2): void 
     // Thinner on its shoulder and on the strip, where hands have been; a bloom of dust on whatever looks up.
     return mix3(mix3(WAX, DARKER, clamp(0.3 - 0.45 * big)), [0.5, 0.2, 0.16], 0.1 * rise(0.2, 0.8, hills(c * 3 + n, d * 3, n + 9)))
   } })
-  for (const k of [1, -1]) label(s, side(atIn(f, [0, 0, k * (HALF - 0.007)]), mul(f.z, k), (dice(n * 7 + k) - 0.5) * 0.5), fine)
+  // (It has one on its other side too, but that looks at the wall: nobody sees it, and it was half of all there is to a cheese.)
+  label(s, side(atIn(f, [0, 0, HALF - 0.007]), f.z, (dice(n * 7 + 1) - 0.5) * 0.5), fine)
 }
 /** One way a small one is there, in three sizes of corners. */
 const kept = (id: string, how: (n: number) => Frame, coat: Coat, more: number, also?: (s: Sink, n: number) => void): Prop[] => Array.from({ length: more }, (_, i): Prop => {
   const n = i + 1 + id.length, draws = (fine: 0 | 1 | 2) => (s: Sink): void => { small(s, how(n), coat, n, fine); if (fine) also?.(s, n) }
-  return { id: `alp.small.${id}.${n}`, draw: draws(2), between: { upto: 30, draw: draws(1) }, far: draws(0), plain: 11, seen: 95 }
+  return { id: `alp.small.${id}.${n}`, draw: draws(2), between: { upto: 21, draw: draws(1) }, far: draws(0), plain: 9, seen: 95 }
 })
 const FRONT = (): Frame => standsSo([0, 0, 0]), FLAT = (): Frame => turned([0, HALF, 0], 0, -Math.PI / 2)
 /** Those beside his own are the very wheel he rides (draw/dairy.ts, draw/alp/wheel.ts), or one would know at once which of them is his. `o`: where it stands, as `standsSo` has it; `turn`: how its picture hangs. */
@@ -100,7 +101,7 @@ const SMALL = { front: kept('front', FRONT, 'wax', 4), paper: kept('paper', FRON
 /** Metres from one post to the next, how high the shelves lie over the floor, and how deep they are. */
 const BAY = 10.9, SHELVES = [1.15, 4.35, 7.55, 10.75, 13.95] as const, DEEP = 1.45
 /** His own place: which bay of the western rack, from the back, and which of the four there. */
-export const HIS = { x: 0.55, y: FLOOR + SHELVES[0] + 0.2, z: ROOM.z0 + 4 + BAY * 0 + 3.9 } as const
+export const HIS = { x: 0.55, y: FLOOR + SHELVES[0] + 0.15, z: ROOM.z0 + 4 + BAY * 0 + 3.9 } as const
 
 /** One rack: its middle in x, from where to where along z in bays, which side is the front, and how many shelves are full. */
 function rack(site: Site, x: number, from: number, bays: number, front: 1 | -1, seed: number, near = true): void {

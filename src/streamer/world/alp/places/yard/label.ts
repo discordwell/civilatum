@@ -73,7 +73,7 @@ function strips({ lines }: Flat, grid: number): [number, number, number, number,
 }
 
 /** For each of three sizes: pieces to a curve; how low a strip may be and how small a shape, in thousandths; and how high one layer of print lies over the next: from thirty metres away two that lie closer fight for the same point. */
-const FINE = [{ k: 1, grid: 30, least: 9, over: 0.004 }, { k: 2, grid: 7, least: 0.4, over: 0.0012 }, { k: 3, grid: 4, least: 0, over: 0.0006 }] as const
+const FINE = [{ k: 1, grid: 42, least: 9, over: 0.004 }, { k: 2, grid: 11, least: 0.8, over: 0.0012 }, { k: 3, grid: 4, least: 0, over: 0.0006 }] as const
 const cut: (undefined | { c: RGB; all: ReturnType<typeof strips> }[])[] = []
 /** `f`: the middle of a flat side, x to the right and y up as one reads it, z to whoever does, in measures of the cheese. `fine` 2: from so near that one reads it; 0: from the other end of the cellar. */
 export function label(s: Sink, f: Frame, fine: 0 | 1 | 2): void {
