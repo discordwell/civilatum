@@ -20,7 +20,7 @@ vec3 allRound(vec3 p, vec3 m){
 export const WHITED = `
 vec3 whited(vec3 lit, vec3 c, float sun_){
   float b=max(bright(lit),1e-4), m=max(c.r,max(c.g,c.b)), white_=1.-smoothstep(.16,.4,(m-min(c.r,min(c.g,c.b)))/max(m,.01));
-  return mix(mix(lit,b*vec3(.87,1.1,1.5),.74)*1.44,lit,max(sun_,1.-white_))+c*glow*vec3(.8,.84,1.)*.08;
+  return mix(mix(lit,b*vec3(.92,1.,1.4),.74)*1.3,lit,max(sun_,1.-white_))+c*glow*vec3(.8,.84,1.)*.08;
 }
 `
 export const EMBOSSED = `
