@@ -270,6 +270,8 @@ void main(){
   float into_=max(dot(normalize(P-eye),key),0.);
   into_*=into_*into_;
   sun=mix(sun*patchy(lies),past_*mix(.21,.42,up)/(1.+2.6*into_),calm);
+  // When the sun has gone the grass goes out, and he does not: by the moon only one tuft in five still has silver on its tips, and behind him none.
+  if(discNight.w>.02) sun*=1.-GRASS_DUSK*afterglow-moonlight*(1.-mix(GRASS_MOON.x,GRASS_MOON.y,step(.8,fract(r.x*7.3+r.w*3.9))*(1.-min(calm*1.6,1.))));
   // And the dark side of a clump has less of the sky.
   open_=mix(open_*mix(.78,1.,lies.x),.84-.2*into_,calm);
   // Fresh or parched, blue or yellow in its green, straw of last year. All of it close together: what is bright in a picture is he, and a flower (the art director, 2027-01-01).

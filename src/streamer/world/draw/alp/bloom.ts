@@ -163,6 +163,7 @@ void main(){
   float sun=through*sunbeam(P+vec3(0.,.06,0.),vec3(0.,1.,0.)), side_, calm=quiet(P,side_);
   // It lies in the same patches as the grass it stands in, and behind him in the same quiet; a flower less than an ear, for it is there to be seen.
   sun*=mix(mix(1.,patchy(patched(at,gusts(at),d)),whose.x<.5?.35:.9),whose.x<.5?.72:.26,calm);
+  if(discNight.w>.02) sun*=1.-GRASS_DUSK*.6*afterglow-moonlight*(1.-GRASS_MOON.w);
   P_m=vec4(P,part);
   N_t=vec4(N,tint.a);
   // No two of a field are alike, and those that stand lower stand in the shade of the others: one even colour had been a cloth.

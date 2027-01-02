@@ -45,6 +45,8 @@ layout(std140) uniform Alp {
 };
 /** How much of a night it is by the moon: 0 until the red has gone (nightAt in alp/hours.ts). Whatever a program does for the night hangs on it. */
 #define moonlight alpNight.x
+/** And how much of the dusk, from the last five degrees of the sun until the moon is up: then a green thing has no light of its own any more. */
+#define afterglow (smoothstep(.02,.12,discNight.w)*(1.-moonlight))
 ${LAMPS}const vec4 ALP_SEA=vec4(${SEA.level}.,${SEA.swing}.,1./${SEA.tile}.,0.);
 /** How far inland a point is, and below nothing how far out over the clouds: near enough for a mist. */
 float alpEdge(vec2 p, out float along){
