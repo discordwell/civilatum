@@ -300,6 +300,8 @@ export function step(r: Rules, s: State, w: World): void {
 }
 /** From where one sees him wake and the hut beside him: the hut lies as far to the one side of the picture as he does to the other, and nothing with an edge is behind his head. So far off, so high, and that many radians from there: with more than that the hut is out of the picture. */
 const WAKES = { beside: 0.72, nose: 1.3, far: [8, 6.6, 9.6], up: [2.5, 3.6], turns: [0, 0.16, -0.2, -0.4] } as const
+/** What one is to see of the hut. */
+const ROOF: V3 = [0, 74, 20]
 function wakesTo(s: State, w: World): Shot | null {
   const { at, yaw } = s.ride, way = pilots.get(s)!.way(), ways = [4, 9, 15].map((d) => on(way, d)), hut = Math.atan2(-at[2], -at[0]), see = sightOf(w, s), meets = meetsFor(w, s, true)
   let best: { k: Shot; dear: number } | null = null
@@ -308,10 +310,13 @@ function wakesTo(s: State, w: World): Shot | null {
     if (!room(w, o) || !sees(w, see, o, at)) continue
     // He rolls on, and it goes along with him: through no bank and behind no trunk.
     const hid = ways.filter((p) => { const q = add(p, off); return !room(w, q) || !sees(w, see, q, p) }).length
+    // The hut is in it and not behind a hill or an anthill, and no leaves are before it nor before him, now and nine metres on.
+    const k: Shot = { kind: 'stands', tick: s.tick, long: STANDS[side]!.long, side, way: [at, at], u: 0, hid: 0, off }
+    const lost = [at, ways[1]!].reduce((n, p) => { const l = seenBy({ ...s, ride: { ...s.ride, at: p } } as State, k), q = add(p, off), roof = w.solid.ray(q, ROOF); return n + +(!!roof && Math.hypot(roof.at[0], roof.at[2]) > 62) + +hidden(w, l, add(p, [0, 2.6, 0])) + 0.5 * +hidden(w, l, mix3(q, ROOF, 0.15)) }, 0)
     // Three quarters round from his nose, on the side to which that points: nearer to it he has the hut behind him, and from the other side one sees the back of his head while he looks home.
     const nose = Math.acos(clamp(-(Math.cos(yaw) * Math.cos(a) - Math.sin(yaw) * Math.sin(a)), -1, 1))
-    const dear = 0.4 * hid + 0.5 * Math.abs(nose - WAKES.nose) + Math.abs(turn) + 0.6 * bars(s, meets, o, [0, 0, 0]) + 0.08 * (up - WAKES.up[0]) + 0.05 * Math.abs(far - WAKES.far[0])
-    if (!best || dear < best.dear) best = { dear, k: { kind: 'stands', tick: s.tick, long: STANDS[side]!.long, side, way: [at, at], u: 0, hid: 0, off } }
+    const dear = 0.4 * hid + 0.7 * lost + 0.25 * Math.abs(nose - WAKES.nose) + Math.abs(turn) + 0.6 * bars(s, meets, o, [0, 0, 0]) + 0.08 * (up - WAKES.up[0]) + 0.05 * Math.abs(far - WAKES.far[0])
+    if (!best || dear < best.dear) best = { dear, k }
   }
   return best?.k ?? null
 }
