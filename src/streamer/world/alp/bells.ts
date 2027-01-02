@@ -1,7 +1,7 @@
 import { add, atIn, ball, cross, hex, mix3, mul, Sink, smooth, stamp, sub, tube, turned, unit, type Frame, type RGB, type Ring, type V3 } from '../../deadwatch/ending/mesh'
 import { hides } from '../draw/way'
-import { star } from '../hero/glint'
-import { say } from '../ride/moments'
+import { soft } from '../fx/memory'
+import { lastSaid, say } from '../ride/moments'
 import type { Actor, Many, Prop, Shot, Site, State, World } from '../types'
 import { rang, told, wireFree } from './now'
 import { ALP } from './stuff'
@@ -241,16 +241,36 @@ const wide0 = 0.13
 const TIES = 2
 const seedOf = (id: string): number => [...id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7)
 
-/** One that has not rung catches the sun once in a while: a white glint, short, that one sees from a hundred metres and farther (the lead, 2027-01-01). Seconds from one to the next, and how long it is; how large, for each metre one is away from it, and at the most. */
-const CATCHES = { every: 6.5, long: 0.7, far: 0.024, most: 4.6 } as const
-const SUN: RGB = [9, 9, 8.6]
-function catches(b: Bell, sink: Sink, s: State, o: V3, size: number, far: number, eye: V3): void {
-  if (rang(s, b.id) || (b.id === GREAT && !wireFree(s)) || (s.night ?? 0) > 0.5) return
-  const t = (s.tick / 60 + seedOf(b.id) * 0.37) % CATCHES.every, u = t / CATCHES.long
-  if (u >= 1) return
-  const d = unit(sub(eye, o)), k = Math.sin(Math.PI * u ** 0.7)
-  // On its shoulder, outside of the brass.
-  star(sink, [o[0] + d[0] * 0.5 * size, o[1] - 0.3 * size, o[2] + d[2] * 0.5 * size], eye, k * Math.min(CATCHES.most, Math.max(0.3 * size, far * CATCHES.far)), 0.5 * u, SUN, 0.2)
+/** Light on brass, soft and without an edge (fx/memory.ts, `shine`); above white, so that it runs over a little on the film. */
+const SHINE: RGB = [3.6, 2.35, 0.8]
+/**
+ * One that has not rung is half as bright again as what is round it, and that breathes, a breath in four seconds: one finds it from a hundred metres and farther. Stars with four points had been stuck on all of them (two art directors, 2027-01-01).
+ * How large the light is, for each metre one is away from it; and how much of it there is right before one, where one sees the bell itself, and from so many metres on. In the middle of each breath its shoulder catches the sun: small, so far as `sun` says, and
+ * as hot as that.
+ */
+const BREATHES = { seconds: 4, far: 0.021, near: 0.1, most: 0.62, from: 12, upto: 75, sun: 0.009, hot: [11, 7.2, 2.6] } as const
+function breathes(b: Bell, s: State, o: V3, size: number, far: number, eye: V3): void {
+  const night = s.night ?? 0, said = lastSaid(s, 'bell-answers', b.id), since = said ? (s.tick - said.tick) / 60 : ANSWERS
+  // One that answers from the other side of the clouds lights up, by night too: one sees which it was.
+  const answers = since < ANSWERS ? Math.min(1, since * 6) * smooth((ANSWERS - since) / 1.2) : 0
+  const calls = rang(s, b.id) || (b.id === GREAT && !wireFree(s)) ? 0 : Math.max(0, 1 - 2 * night)
+  if (!answers && !calls) return
+  const u = 0.5 - 0.5 * Math.cos((s.tick / 60 / BREATHES.seconds + seedOf(b.id) * 0.37) * 2 * Math.PI), much = BREATHES.near + (BREATHES.most - BREATHES.near) * smooth((far - BREATHES.from) / (BREATHES.upto - BREATHES.from))
+  const d = unit(sub(eye, o)), share = (much - BREATHES.near) / (BREATHES.most - BREATHES.near)
+  soft({ at: add([o[0], o[1] - 0.5 * size, o[2]], d, 0.6 * size), size: Math.max(0.95 * size, far * BREATHES.far) * (1 + 0.6 * answers), tint: SHINE, thick: Math.max(much * (0.15 + 0.85 * u) * calls, 0.85 * answers), odd: 0, kind: 'shine' })
+  soft({ at: add([o[0] - d[2] * 0.16 * size, o[1] - 0.28 * size, o[2] + d[0] * 0.16 * size], d, 0.62 * size), size: Math.max(0.36 * size, far * BREATHES.sun), tint: BREATHES.hot, thick: 0.95 * Math.max(share * u ** 3 * calls, answers), odd: 0, kind: 'shine' })
+}
+/** So many seconds it lights up when it answers. */
+const ANSWERS = 1.5
+/** And as it swings a light runs across it from one side to the other, on the curve that looks at us, in the third of a second in which it goes through its middle: so wide, a share of its height, and from how quick a swing on. */
+const RUNS_OVER = { wide: 0.19, from: 0.35, all: 2 } as const
+function runsOver(me: BellMe, s: State, { o, y }: Frame, size: number, eye: V3): void {
+  const quick = smooth((Math.abs(me.v) - RUNS_OVER.from) / (RUNS_OVER.all - RUNS_OVER.from))
+  if (quick <= 0) return
+  // How far on its way from one side to the other it is, by where it swings just now and how far it swings at all.
+  const u = Math.max(-1, Math.min(1, me.swing / Math.max(0.04, Math.hypot(me.swing, me.v / Math.sqrt((70 * 2.2) / size)))))
+  const d = unit([eye[0] - o[0], 0, eye[2] - o[2]]), side: V3 = [-d[2], 0, d[0]], a = u * 1.25, r = waist(0.62) * size, out = add(mul(d, Math.cos(a)), side, Math.sin(a))
+  soft({ at: add(add(o, y, -(0.62 - 0.1 * u) * size), out, r * 1.02), size: RUNS_OVER.wide * 2 * size, tint: SHINE, thick: 0.85 * quick * Math.cos(a) * (1 - (s.night ?? 0) * 0.75), odd: 0, kind: 'shine' })
 }
 
 /** Its ribbon would fly before him: on the cairn it had lain across his face for two seconds of the finest picture there is (the lead, 2027-01-01). */
@@ -267,7 +287,8 @@ function hangs(b: Bell, me: BellMe, sink: Sink, s: State, shot: Shot): void {
   // The yoke lies along x, and all of it turns about that.
   const still = turned(o, yaw), f = turned(o, yaw, me.swing), low: Frame = { ...f, o: add(o, f.y, -0.03 * size) }
   if (b.on) stamp(sink, body(seedOf(b.id), near), low, size)
-  catches(b, sink, s, low.o, size, far, shot.at)
+  breathes(b, s, low.o, size, far, shot.at)
+  if (far < 60 * size) runsOver(me, s, low, size, shot.at)
   // The clapper hangs on a strap inside of it and comes after.
   if (b.on && near < 2) clapper(sink, turned(atIn(low, [0, -0.14 * size, 0]), yaw, me.swing + me.clap), size)
   if (me.tied) {

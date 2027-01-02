@@ -272,8 +272,8 @@ export function wheel(m: Sink, s: State, r: Wheel, w: World, shot: Shot, frames?
   }
   const begins = m.n
   const lid = mouse(m, s, foot, p, r.danger ? -Math.sign(r.lean || 1) : Math.sign(eye) || -1, shot, frames, undefined, acts ? undefined : cap ?? slipped(s, r, eye), level && !planted ? (foot) => onRind(p, foot, r.air || r.ring ? null : { at: hub, radius: r.radius }) : undefined)
-  glint(m, lid, cocked(s), shot.at)
-  if (star && !acts) glint(m, { ...his, o: add(atIn(his, star.at), his.y, -0.1) }, star.since, shot.at, 0)
+  glint(m, lid, cocked(s), shot.at, undefined, s.map === 'alp')
+  if (star && !acts) glint(m, { ...his, o: add(atIn(his, star.at), his.y, -0.1) }, star.since, shot.at, 0, s.map === 'alp')
   if (!has('mouseGiant')) return lid
   giant(m, begins, foot.o, GIANT)
   const larger = (f: Frame): Frame => ({ ...scale(f, GIANT), o: add(foot.o, sub(f.o, foot.o), GIANT) })

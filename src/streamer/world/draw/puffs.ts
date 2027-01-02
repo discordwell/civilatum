@@ -15,9 +15,9 @@ import { LIGHT } from './shade'
 
 /** What it is stands in its own number, two and two: a cloud or the wind, water, a flake, light in the air, rain. */
 const KINDS = `
-const int WATER=1, FLAKE=2, SHAFT=3, RAIN=4, DUST=5;
+const int WATER=1, FLAKE=2, SHAFT=3, RAIN=4, DUST=5, SHINE=6;
 `
-const KIND = { water: 2, flake: 4, shaft: 6, rain: 8, dust: 10 } as const
+const KIND = { water: 2, flake: 4, shaft: 6, rain: 8, dust: 10, shine: 12 } as const
 
 const VERTEX = `
 ${AIR}
@@ -133,6 +133,14 @@ void shaft(float world){
   vec3 c=tint.rgb/max(max(tint.r,tint.g),max(tint.b,.01));
   color=vec4(packed(c*c*min(1.9,.5+max(tint.r,tint.b)*.7)),min(a,.9));
 }
+/** Light on something: round, and nobody finds where it ends. What stands before it covers it, what it lies on does not. It is added to what is there (\`draw\`, below): laid over it, as dust is, it had been a grey spot on the brass. */
+void shine(float world){
+  float r=dot(q,q);
+  if(r>=1.) discard;
+  float a=tint.a*exp(-r*4.2)*(1.-r)*smoothstep(-big,0.,world-deep);
+  if(a<.004) discard;
+  color=vec4(packed(tint.rgb)*min(a,1.),1.);
+}
 void blown_(){
   float world=${NEAR}/max(1.-texture(depth,gl_FragCoord.xy/size).r,1e-6);
   int kind=int(odd*.5+.001); // what is handed from corner to corner is a hair less now and then
@@ -140,6 +148,7 @@ void blown_(){
   if(kind==FLAKE) { flake(world); return; }
   if(kind==SHAFT) { shaft(world); return; }
   if(kind==RAIN) { rain(world); return; }
+  if(kind==SHINE) { shine(world); return; }
   if(rushes>0.){
     // Whoever wants no sweeps (calm) gets none of it.
     color=vec4(packed((glow*.55+shade)*lin(tint.rgb)),smoothstep(.2,.6,keyWind.w)*tint.a*(1.-abs(q.y))*(1.-smoothstep(.2,1.,abs(q.x)))*step(deep,world));
@@ -217,8 +226,8 @@ void main(){
 
 /** How many numbers one of each takes. */
 const SOFT = 12, FLOOR = 9
-/** So many at most in a picture. */
-const MOST = 480
+/** So many at most in a picture, and so many that are light and nothing else. */
+const MOST = 480, SHINES = 32
 /** Wind: so many specks round him, in a box so wide, from which speed on one sees them and at which they are all there. */
 const WIND = { n: 60, box: 15, from: 9, to: 16 }
 
@@ -256,7 +265,7 @@ export function puffs(gl: GL) {
     return { frame: gl.createFramebuffer(), four, air, floor, melt, below: below(gl), soft: lay(SOFT, [[4, 0], [4, 4], [4, 8]], 1), flat: lay(FLOOR, [[4, 0], [4, 4], [1, 8]], 0),
       run: lay(MELTS, [[4, 0], [4, 4], [4, 8], [2, 12]], 0) }
   }
-  const d = new Float32Array(SOFT * MOST), g = new Float32Array(MELTS * 6 * 170)
+  const d = new Float32Array(SOFT * MOST), lit = new Float32Array(SOFT * SHINES), g = new Float32Array(MELTS * 6 * 170)
 
   /** All that is in the air, the farthest first. */
   function gather(fx: Fx, s: State, view: View, cones: readonly Cone[], dry: boolean): number {
@@ -276,7 +285,7 @@ export function puffs(gl: GL) {
       const thin = rises ? Math.min(1, Math.max(0.28, (k - 5) / 24)) : 1
       if (air * clear > 0.02) put(mid, r * (rises ? 1.5 : 1.12), hue, air * clear * thin, [0, high / 2, 0], KIND.shaft + (rises ? 1 : sunny ? 0.25 : 0))
     }
-    const list = [...fx.puffs, ...(dry ? softNow().filter((p) => p.kind !== 'water') : softNow())].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
+    const list = [...fx.puffs, ...(dry ? softNow().filter((p) => p.kind !== 'water' && p.kind !== 'shine') : softNow().filter((p) => p.kind !== 'shine'))].map((p) => [far(p.at), p] as const).filter(([k]) => k > 0.4).sort((a, b) => b[0] - a[0])
     for (const [k, p] of list) {
       if (!('born' in p)) {
         // Large and thick, and so it gives way only where it would lie on his face.
@@ -303,6 +312,17 @@ export function puffs(gl: GL) {
         // Over the clouds of the alp they had looked like rain.
         put(at, 0.014 + 0.007 * k ** 0.5, [1, 1, 0.96], much * (dry ? 0.16 : 0.72) * Math.min(1, Math.max(0, (k - 1.5) / 3)), way, 0)
       }
+    }
+    return n
+  }
+
+  /** The lights on things. Before his face there is next to nothing of one. */
+  function shines(s: State, view: View): number {
+    const far = (p: readonly number[]): number => (p[0]! - view.at[0]) * view.ahead[0] + (p[1]! - view.at[1]) * view.ahead[1] + (p[2]! - view.at[2]) * view.ahead[2], his = far(s.ride.at)
+    let n = 0
+    for (const { kind, at, size, tint, thick } of softNow()) if (kind === 'shine' && n < SHINES && thick > 0.005 && far(at) > 0.4) {
+      const k = far(at), beside = k < his ? Math.hypot(...[0, 1, 2].map((a) => at[a]! - view.at[a]! - ((s.ride.at[a]! + (a === 1 ? 2.7 : 0) - view.at[a]!) * k) / Math.max(his, 0.1))) : 9
+      lit.set([...at, size, ...tint, thick * Math.min(1, Math.max(0.12, beside - size * 0.6)), 0, 0, 0, KIND.shine], n++ * SOFT)
     }
     return n
   }
@@ -388,13 +408,22 @@ export function puffs(gl: GL) {
         const { lands, much } = fx.now
         if (lands?.over) k.below.draw(lies(lands, much), view, screen, 0, LEARNS)
       }
-      const n = fx ? gather(fx, s, view, cones, dry) : 0
-      if (n) {
+      const n = fx ? gather(fx, s, view, cones, dry) : 0, many = fx ? shines(s, view) : 0
+      if (n || many) {
         begin(k.air)
         bindTexture(gl, 3, from.sharp.depth)
         k.air.int('nearShade', 3)
         for (const what of ['right', 'up', 'ahead'] as const) gl.uniform3fv(k.air.at(what), view[what])
         gl.uniform1f(k.air.at('flits'), 0)
+      }
+      if (many) {
+        // The less of it the brighter it is there already, or it would burn holes.
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR)
+        send(k.soft, lit, many * SOFT)
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, many)
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+      }
+      if (n) {
         send(k.soft, d, n * SOFT)
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)
         if (flits) {
