@@ -17,6 +17,7 @@ import { waterAt } from '../../ride/water'
 import { heightAt } from '../../solid/land'
 import type { Eye, Input, Prop, State, V3, Wheel, World } from '../../types'
 import { game, type Rules } from '.'
+import { T } from './bed'
 import { hands, stand } from './hands'
 import { VIEWS } from './views'
 
@@ -51,8 +52,8 @@ it('the cheese he rides is whole, and as he gets up it stands on the stones of t
     const { o, x, y } = cheeseOf(m)!
     if (was) expect(dot(unit(x), was), `at tick ${t} it has jumped`).toBeGreaterThan(Math.cos(0.3))
     was = unit(x)
-    if (t < 345 || t > 530) continue
     expect(s.ride).toMatchObject({ whole: true, tab: true })
+    if (t < T.down + 24 || t > T.goes) continue
     const low = Math.min(...Array.from({ length: 60 }, (_, i) => (i - 30) * 0.105).map((a) => o[1] + x[1] * Math.sin(a) - y[1] * Math.cos(a)))
     expect(Math.abs(low - w.solid.under(o[0], o[1], o[2])!.y), `at tick ${t} it stands on nothing`).toBeLessThan(0.1)
   }

@@ -1,12 +1,14 @@
-import { add, clamp, dice, mix3, mul, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
+import { add, atIn, clamp, dice, mix3, mul, turned, type Frame, type RGB, type Sink, type V3 } from '../../../../deadwatch/ending/mesh'
 import { hills, rise } from '../../../land/noise'
 import type { Prop, Site } from '../../../types'
 import { ALP } from '../../stuff'
 import { cord, lathe, skin, stone } from './form'
+import { label, side } from './label'
 import { piece, thing } from './lay'
 import { FLOOR, ROOM } from './stone'
 
-// The cheeses, and whoever turns and rubs them has left his things there. On both sides of the aisle, up to the vault; the youngest stand by the door, and the farther in the older they are.
+// The cheeses, and whoever turns and rubs them has left his things there. On both sides of the aisle, up to the vault. Most are the small round ones, in red wax or in paper, with THE LAUGHING MOUSE on both sides (user, 2027-01-02), and those
+// at the height of his eyes stand in a row with that to the front, for in that row he sleeps (games/alp/wake.ts). Between them lie large old ones without any wax: the youngest by the door, and the farther in the older they are.
 
 const SPRUCE: RGB = [0.5, 0.39, 0.26], OLD: RGB = [0.36, 0.3, 0.23], RINGS: RGB = [0.36, 0.28, 0.19]
 /** Half a year, a year, two, and one that somebody has forgotten. All of them pale, for the light in there is that of a low sun: painted as yellow as a rind is by day they had been rusty iron, and coals where it fell on them (two art directors, 2027-01-01). */
@@ -43,6 +45,47 @@ const CHEESES: readonly (readonly Prop[])[] = RINDS.map((_, kind) => [1, 2, 3, 4
   id: `alp.cheese.${kind}.${n}`, draw: (s) => wheel(s, kind, n + kind * 10, true), between: { upto: 44, draw: (s) => wheel(s, kind, n + kind * 10, false, 30) }, far: (s) => wheel(s, kind, n + kind * 10, false), plain: 17, seen: 95,
 })))
 
+/** A small round one, as he rides one: 1 from its middle to its tread, and half as thick as `HALF`. From the middle of a side out over its shoulder to the middle of the tread, where the strip to pull runs round it. */
+const HALF = 0.485, ROUND: readonly (readonly [wide: number, along: number])[] = [[0.02, 0.476], [0.6, 0.474], [0.78, 0.466], [0.87, 0.445], [0.935, 0.4], [0.975, 0.34], [0.996, 0.26], [1, 0.1], [1.014, 0.085], [1.014, 0]]
+const WAX: RGB = [0.56, 0.028, 0.045], DARKER: RGB = [0.3, 0.012, 0.022], PULP: RGB = [0.86, 0.75, 0.5], FOLDED: RGB = [0.74, 0.7, 0.58]
+/** What it is in: wax; wax of which somebody has begun to pull the strip, so that one sees what is in it; or paper. */
+type Coat = 'wax' | 'begun' | 'paper'
+/** So far those on show lean back against the rail behind them, in radians. */
+export const LEANS = 0.11
+/** Its middle, as it leans there: z out of the side that is to the front, which is along x. */
+export const standsSo = (o: V3, lean = LEANS): Frame => { const f = turned([0, 0, 0], Math.PI / 2, -lean); return { ...f, o: add(add(add(o, [-HALF, 0, 0]), f.y, 1), f.z, HALF) } }
+function small(s: Sink, f: Frame, coat: Coat, n: number, fine: 0 | 1 | 2): void {
+  const rows = [...ROUND, ...ROUND.slice(0, -1).reverse().map(([w, h]) => [w, -h] as const)].filter((_, i) => fine > 1 || (fine ? i % 9 !== 1 && i % 9 !== 4 : [0, 3, 6, 12, 15, 18].includes(i))), segs = [12, 26, 52][fine]!
+  // Where the strip is gone: from here on, and about a fifth of the way round.
+  const from = n * 1.9, gone = (a: number): boolean => { const u = ((a - from) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI); return coat === 'begun' && u < 2.3 }
+  const at = (u: number, v: number): V3 => {
+    const a = (u === 1 ? 0 : u) * 2 * Math.PI, [w, h] = rows[Math.round(v * (rows.length - 1))]!, [c, d] = [Math.cos(a), Math.sin(a)]
+    // Cast in a mould and then thrown about: a dent here and there; and paper lies in folds over the shoulder.
+    const k = coat === 'paper' ? 1 + (w > 0.7 && w < 0.99 ? 0.011 * Math.sin(a * 23 + n) : 0) : 1 - (fine > 1 && w > 0.9 ? 0.02 * rise(0.45, 0.9, hills(c * 1.9 + n * 5, d * 1.9 + h, n)) : 0), deep = w > 0.99 && Math.abs(h) < 0.24 && gone(a) ? 0.02 : 0
+    return atIn(f, [c * (w * k - deep), d * (w * k - deep), h])
+  }
+  skin(s, segs, rows.length - 1, at, { stuff: ALP.wax, c: (u, v) => {
+    const a = u * 2 * Math.PI, [w, h] = rows[Math.round(v * (rows.length - 1))]!, [c, d] = [Math.cos(a), Math.sin(a)], big = hills(c * w * 1.6 + n * 3, d * w * 1.6 + h * 2, n + 4)
+    if (coat === 'paper') return mul(FOLDED, 0.94 + 0.07 * big + (w > 0.7 ? 0.07 * Math.sin(a * 23 + n + 1.4) : 0))
+    if (w > 0.99 && Math.abs(h) < 0.24 && gone(a)) return mul(PULP, 0.96 + 0.05 * big)
+    // Thinner on its shoulder and on the strip, where hands have been; a bloom of dust on whatever looks up.
+    return mix3(mix3(WAX, DARKER, clamp(0.3 - 0.45 * big)), [0.5, 0.2, 0.16], 0.1 * rise(0.2, 0.8, hills(c * 3 + n, d * 3, n + 9)))
+  } })
+  for (const k of [1, -1]) label(s, side(atIn(f, [0, 0, k * (HALF - 0.007)]), mul(f.z, k), (dice(n * 7 + k) - 0.5) * 0.5), fine)
+}
+/** One way a small one is there, in three sizes of corners. */
+const kept = (id: string, how: (n: number) => Frame, coat: Coat, more: number, also?: (s: Sink, n: number) => void): Prop[] => Array.from({ length: more }, (_, i): Prop => {
+  const n = i + 1 + id.length, draws = (fine: 0 | 1 | 2) => (s: Sink): void => { small(s, how(n), coat, n, fine); if (fine) also?.(s, n) }
+  return { id: `alp.small.${id}.${n}`, draw: draws(2), between: { upto: 30, draw: draws(1) }, far: draws(0), plain: 11, seen: 95 }
+})
+const FRONT = (): Frame => standsSo([0, 0, 0]), FLAT = (): Frame => turned([0, HALF, 0], 0, -Math.PI / 2)
+/** What has been pulled off it lies before it and curls. */
+function curl(s: Sink, n: number): void {
+  const on = (u: number, v: number): V3 => { const a = u * 5.2 + n, r = 0.16 + 0.17 * u; return [0.72 + Math.cos(a) * r, 0.03 + (v - 0.5) * 0.02 + 0.24 * v * (1 - 0.35 * u), 0.25 + Math.sin(a) * r] }
+  for (const flip of [false, true]) skin(s, 22, 2, on, { c: flip ? WAX : mul(WAX, 0.8), stuff: ALP.wax, flip })
+}
+const SMALL = { front: kept('front', FRONT, 'wax', 4), paper: kept('paper', FRONT, 'paper', 2), begun: kept('begun', FRONT, 'begun', 1, curl), flat: kept('flat', FLAT, 'wax', 2), pressed: kept('pressed', FLAT, 'paper', 1) } as const
+
 /** Metres from one post to the next, how high the shelves lie over the floor, and how deep they are. */
 const BAY = 10.9, SHELVES = [1.15, 4.35, 7.55, 10.75, 13.95] as const, DEEP = 1.45
 /** His own place: which bay of the western rack, from the back, and which of the four there. */
@@ -66,13 +109,21 @@ function rack(site: Site, x: number, from: number, bays: number, front: 1 | -1, 
     const z = from + b * BAY
     // Two boards, each with a sag and a colour of its own, and between them a gap for the air.
     for (const k of near ? [-0.76, 0.76] : [0]) piece(site, [x + k, FLOOR + y, z - 0.35], [x + k + 0.05 * (roll(b, j, 5) - 0.5), FLOOR + y, z + BAY + 0.35], { high: 0.15, wide: near ? 0.7 : 1.4, c: SPRUCE, end: RINGS, stuff: ALP.board, cut: ALP.cut, n: 5 + ((b + j + (k > 0 ? 1 : 0)) % 4), bow: 0.05, rough: 0.2, square: 9, floor: 'wood', solid: j === 0 && near, seen: 110 })
+    // The rail the small ones lean on.
+    if (near && j < 3) for (const k of j ? [-1, 1] : [1]) piece(site, [x - k * 0.78, FLOOR + y + 1.95, z - 0.1], [x - k * 0.78, FLOOR + y + 1.95, z + BAY + 0.1], { high: 0.13, wide: 0.16, c: SPRUCE, end: RINGS, stuff: ALP.board, cut: ALP.cut, n: 3, bow: 0.03, rough: 0.2, square: 9, solid: false, seen: 60 })
     for (let i = 0; i < 4; i++) {
-      const at: V3 = [x + 0.1 * (roll(b, j, i) - 0.5), FLOOR + y + 0.15, z + 1.55 + i * 2.6 + 0.12 * (roll(b, j, i + 20) - 0.5)]
+      // In his row they stand with their picture to the front, one beside the other.
+      const row = near && !j, at: V3 = [x + (row ? 0 : 0.1 * (roll(b, j, i) - 0.5)), FLOOR + y + 0.15, z + 1.35 + i * 2.55 + (row ? 0.05 : 0.12) * (roll(b, j, i + 20) - 0.5)]
       // The gap: that was his.
-      if (near && !j && Math.hypot(at[0] - HIS.x, at[2] - HIS.z) < 1.4) continue
-      if (roll(b, j, i + 40) < 0.035) continue
+      if (row && Math.hypot(at[0] - HIS.x, at[2] - HIS.z) < 1.2) continue
+      if (!row && roll(b, j, i + 40) < 0.035) continue
+      const v = 0.84 + 0.26 * roll(b, j, i + 90), tint: RGB = [v, v, v], kind = row && b < 1 && seed === 3 ? 0 : roll(b, j, i + 130), high = { y: at[1], abs: true, tint } as const
+      // Whoever lies among them lies flat; those that stand look into the aisle, some of them not quite.
+      const shows = (of: readonly Prop[], turn: number): void => void site.put(of[(i + b * 3 + j + (row ? 0 : seed)) % of.length]!, at[0] + front * 0.1, at[2], { ...high, yaw: (front > 0 ? 0 : Math.PI) + turn })
+      if (row || kind < 0.42) { shows(kind < 0.58 ? SMALL.front : kind < 0.86 ? SMALL.paper : SMALL.begun, row && kind < 0.8 ? 0 : (roll(b, j, i + 140) - 0.5) * 1.5); continue }
+      if (kind < 0.68) { site.put((kind < 0.58 ? SMALL.flat : SMALL.pressed)[i % (kind < 0.58 ? 2 : 1)]!, at[0], at[2], { ...high, yaw: roll(b, j, i + 80) * 6.28 }); continue }
       const age = clamp((bays - b - 0.5) / bays * 3.6 + (roll(b, j, 50) - 0.5) * 1.6 + (roll(b, j, i + 60) - 0.5) * 0.5, 0, 3.49)
-      site.put(CHEESES[Math.floor(age)]![(i + b * 2 + j + Math.floor(seed / 2)) % 4]!, at[0], at[2], { y: at[1], abs: true, yaw: roll(b, j, i + 80) * 6.28, size: 0.95 + 0.09 * roll(b, j, i + 100), tint: ((v: number): RGB => [v, v, v])(0.84 + 0.26 * roll(b, j, i + 90)) })
+      site.put(CHEESES[Math.floor(age)]![(i + b * 2 + j + Math.floor(seed / 2)) % 4]!, at[0], at[2], { ...high, yaw: roll(b, j, i + 80) * 6.28, size: 0.95 + 0.09 * roll(b, j, i + 100) })
     }
   }
 }
