@@ -118,7 +118,7 @@ vec3 tawny(vec3 r,int b,float own,float cream,float along){
   if(K==Ear) brown=mix(brown,vec3(.52,.3,.17),.5);
   if(K==Brow) brown=mix(vec3(.045,.021,.011),vec3(.12,.06,.028),own);
   // Down the tail it is pale, and only light shows it: as dark as his coat it was stubble.
-  if(K==Cord) brown=mix(brown,mix(vec3(.2,.1,.07),vec3(.66,.43,.33),smoothstep(3.,4.6,along)),mix(.5,.85,smoothstep(3.,4.6,along)));
+  if(K==Cord) brown=mix(brown,vec3(.66,.43,.33),.85*smoothstep(4.2,6.6,along));
   return mix(brown,mix(vec3(.78,.71,.6),vec3(.86,.82,.74),own),cream);
 }
 `
@@ -139,7 +139,7 @@ export function grown(kind: number, _bone: number, x: number, y: number, z: numb
   // Inside an ear is skin. At its root and on its rim there is some.
   if (kind === c.Ear) return over > 0.5 && along < 0.96 ? 0 : much
   // Along the back of his tail it is short and fine, down to the tip.
-  if (kind === c.Cord) return along < 3.6 ? much * 2.6 : Math.cos(over * 2 * Math.PI) > 0.25 ? much * 1.3 : 0
+  if (kind === c.Cord) return along < 4 ? much * 2.8 : along < 6.6 ? much * (2.8 - 0.9 * (along - 4)) : Math.cos(over * 2 * Math.PI) > 0.25 ? much * 1.3 : 0
   if (kind === c.Coat) return y > 0.46 ? 0 : much
   return much
 }
@@ -175,8 +175,9 @@ const BARE = `
   }
   if(K==Cord){
     // A tail of skin and no cord of three strands: round, and much thinner towards its tip.
-    float v=data.x/18., strands=1.+.056*cos(3.*(data.y+v*5.5)*6.2831853);
-    q.yz*=mix(1.,.6,smoothstep(.22,1.,v))*(1.+.05*sin(data.x*1.9+2.*sin(data.x*.7)))/strands;
+    // (And half as thick where it comes out of him as it was there: as thick as his arm it had been a plug in his hip. Two art directors, 2027-01-02. \`was_\` is how body.ts has cut it.)
+    float v=data.x/18., strands=1.+.056*cos(3.*(data.y+v*5.5)*6.2831853), was_=.108-.081*v+.05*exp(-sq((data.x-2.4)/1.7));
+    q.yz*=(mix(.064,.0165,pow(v,.8))+.012*exp(-sq((data.x-2.9)/1.3)))/was_*(1.+.04*sin(data.x*1.9+2.*sin(data.x*.7)))/strands;
     n=vec3(0.,cos(data.y*6.2831853),sin(data.y*6.2831853));
   }
   // The strap lies in a furrow of his coat, and what grows before it falls over it.

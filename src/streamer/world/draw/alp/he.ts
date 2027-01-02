@@ -388,8 +388,9 @@ void main(){
   float inner=0., bald=0., lash_=0.;
   if(!lock_){
     vec3 rest_=K==Face?detail.xyz:Q;
-    if(K==Ear) inner=(1.-smoothstep(.9,.985,detail.x))*smoothstep(.47,.52,detail.y);
-    if(K==Cord) bald=smoothstep(1.6,4.,detail.x);
+    // (Its rolled rim has down on it, and skin begins where that goes down into the hollow.)
+    if(K==Ear) inner=(1.-smoothstep(.84,.93,detail.x+.05*(texture(pelt,Q.yz*2.3,again.w).r-.4)))*smoothstep(.47,.52,detail.y);
+    if(K==Cord) bald=smoothstep(3.1,5.6,detail.x+1.6*(texture(pelt,vec2(detail.y*3.,Q.x*.9),again.w).r-.45));
     if(K==Paw||K==Finger) bald=1.;
     hairy=K==Face||K==Coat||K==Collar||K==Wool||K==Brow||K==Lid||K==Ear||K==Cord;
     if(hairy){
@@ -478,9 +479,10 @@ void main(){
     }else if(K==Cord){
       // Small folds, shallow, none as far from the next as that from the one after it, and here and there one runs out before it is round; darker above.
       vec4 far_=texture(pelt,vec2(detail.y,Q.x*.83+.21),again.w);
-      float ringed=fract(Q.x*15.+2.3*texture(pelt,vec2(.37,Q.x*.29),again.w).b+.9*(far_.b-.5)+.2*sin(detail.y*6.2832+Q.x*2.)), scale_=(1.-smoothstep(.0,.26,ringed)*(1.-smoothstep(.72,1.,ringed)))*smoothstep(.3,.62,far_.b+.3*(blot.b-.5)), many_=1.-smoothstep(.18,.5,px*17.);
-      skin_=mix(vec3(.6,.29,.215),vec3(.42,.2,.15),.6*smoothstep(-.4,.7,dot(n,vec3(0.,1.,0.))));
-      skin_*=1.-.17*scale_*many_;
+      float ringed=fract(Q.x*14.+1.5*texture(pelt,vec2(.37,Q.x*.29),again.w).b+.45*(far_.b-.5)+.2*sin(detail.y*6.2832+Q.x*2.)), scale_=(1.-smoothstep(.0,.26,ringed)*(1.-smoothstep(.72,1.,ringed)))*smoothstep(.16,.5,far_.b+.3*(blot.b-.5)), many_=1.-smoothstep(.18,.5,px*17.);
+      // A dusty rose where it comes out of him, and paler to its tip.
+      skin_=mix(vec3(.6,.25,.195),vec3(.74,.4,.32),smoothstep(4.,17.,detail.x))*(1.-.2*smoothstep(-.4,.7,n.y));
+      skin_*=1.-.24*scale_*many_;
       bump.x+=(ringed-.5)*.2*scale_*many_;
       skin_*=.9+.25*cells.a*fine;
       rough=.4;

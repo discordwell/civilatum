@@ -157,7 +157,7 @@ export const kneesOf = (p: Pose, foot: Frame, body: Frame): V3[] => sides.map((d
 })
 
 /** Ticks after his hips: where it grows out of him, and at its tip. But never so far behind, in radians, that it comes before his face while the eye goes round him. */
-const TAIL = { root: 3, tip: 10, most: 0.4 } as const
+const TAIL = { root: 3, tip: 10, most: 0.4, /** And so far it curls at the least, and sways, in radians. */ curls: 0.26, sways: 0.3 } as const
 
 /** In order, palms, soles, sleeves and trousers. All starts and ends are in chest space. */
 export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame, p: Pose,
@@ -244,18 +244,19 @@ export function dressed(m: Sink, s: State, foot: Frame, body: Frame, head: Frame
   out = clamp(out, chest - 1.15, chest + 1.15)
   const yaw = slowly(m, s, 'tail', out, 0.15, true)
   // On the alp it ends each correction after his hips do, its tip last of all.
-  const was = s.map === 'alp' && wheel ? ago(m, s, yaw) : null
+  const was = own && wheel ? ago(m, s, 'tail', yaw) : null, rose = was && ago(m, s, 'tail up', a), up = a
   let back: V3 = [-cos(yaw), 0, sin(yaw)]
   let across: V3 = [-sin(yaw), 0, -cos(yaw)]
   for (let i = 0; i <= 18; i++) {
     const t = i / 18
     if (was) {
-      const then = yaw + clamp(was(TAIL.root + (TAIL.tip - TAIL.root) * t) - yaw, -TAIL.most, TAIL.most)
+      // And it is never straight: a slow wave goes out along it, to the side as well (an art director, 2027-01-02: "a stick").
+      const late = TAIL.root + (TAIL.tip - TAIL.root) * t, then = yaw + clamp(was(late) - yaw, -TAIL.most, TAIL.most) + TAIL.sways * clamp(t * 2.2) * sin(s.tick / 34 - t * 4.4)
       back = [-cos(then), 0, sin(then)]
       across = [-sin(then), 0, -cos(then)]
     }
-    a += 0.024 + p.curl * 0.43 * clamp((t - 0.36) * 4) + p.wag * t * sin(s.tick / 6 - t * 5) * 0.085
-    const dir = add(mul(back, cos(a)), WORLD.y, sin(a))
+    a += 0.024 + (own ? Math.max(p.curl, TAIL.curls) : p.curl) * 0.43 * clamp((t - 0.36) * 4) + p.wag * t * sin(s.tick / 6 - t * 5) * 0.085
+    const high = a + (rose ? clamp(rose(TAIL.root + (TAIL.tip - TAIL.root) * t) - up, -TAIL.most, TAIL.most) : 0), dir = add(mul(back, cos(high)), WORLD.y, sin(high))
     bone(m, within(foot, section(q, dir, across)))
     q = add(q, dir, 0.117)
   }
