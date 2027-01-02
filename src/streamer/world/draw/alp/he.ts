@@ -296,7 +296,6 @@ ${PORTS}
 uniform sampler2D pelt;
 uniform float his;
 uniform float fewer;      // how many of his locks lie on him (coat.ts): where there are none his skin is painted as hair
-uniform float strands;    // how many hairs are on each
 uniform highp mat4 pose[40];
 ${MIEN.replace('uniform vec4', 'uniform highp vec4').replace(/colour|extra/g, 'vec4(0.)')}
 out vec4 color;
@@ -345,20 +344,17 @@ void main(){
     lit=glow*(.3+.7*strand.a)*(3.*spot((o-vec2(.3,.35))*4.)+.6*spot((o+vec2(.3,.4))*2.2));
   }else if(lock_){
     // A few hairs that come together at its tip, no two of them as long, dark at the root and lighter the farther they are out.
-    float t=fluff.z, x=(fluff.y*.5+.5)*strands, i=min(floor(x),ceil(strands)-1.);
+    float t=fluff.z, x=(fluff.y*.5+.5)*${STRANDS}., i=min(floor(x),${STRANDS - 1}.);
     own=fract(sin((i+detail.y*57.)*12.9898)*43758.5453);
     float soft=detail.x*(1.+t), ends=.66+.34*own, thick=mix(.5,.2,t)*(1.-smoothstep(ends-.5,ends,t));
     float one=1.-smoothstep(thick-soft*.6,thick+soft*.6,abs(fract(x)-.5)), many=min(thick*1.9,1.);
     alpha=mix(one,many,smoothstep(.45,1.1,soft))*(1.-.35*t)*clamp((fluff.x-1.6)*2.5,.12,1.);
     // From farther off the down on the edge of an ear is no row of dots: it is not seen at all.
     if(K==Ear) alpha*=1.-smoothstep(1.3,2.8,detail.x);
-    // A broad one begins softly: its dark end was a dot on his forehead.
-    float broad_=clamp((strands/${STRANDS}.-1.)/.6,0.,1.);
-    alpha*=mix(1.,smoothstep(0.,.2,t),broad_);
     if(alpha<(K==Ear||K==Cord?.07:.24)) discard;
     run=safe(comb+cross(n,comb)*(own-.5)*.3);
     c=strand.rgb*(.72+.56*own);
-    float root=mix(.6+.12*broad_,1.,smoothstep(.0,.6,t));
+    float root=mix(.6,1.,smoothstep(.0,.6,t));
     c*=mix(vec3(root,root*.92,root*.86),vec3(1.08),smoothstep(.3,1.,t))*mix(1.,.5,upon.x);
     c=mix(c,vec3(.36,.265,.175),upon.y*.55*smoothstep(.2,.8,own)*(1.-smoothstep(-.5,.3,n.y+.4)));
     snow_=upon.w*step(.5,own)*smoothstep(.0,.6,n.y+.35)*smoothstep(.3,.8,t);

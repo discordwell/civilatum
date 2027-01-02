@@ -1,4 +1,4 @@
-import { grown, STRANDS } from './alp/coat'
+import { grown } from './alp/coat'
 import { pelt } from './alp/pelt'
 import type { Worn } from './alp/worn'
 import { down, tufted } from './down'
@@ -107,8 +107,8 @@ const WENT = { he: 0.05, cheese: 0.015, half: 0.6, close: [0.05, 0.05], least: 1
 const SMEAR = { from: 5, all: 7, half: Math.PI / 18 }
 
 /** His coat in the finished game (alp/coat.ts): so many locks at the most, from how large he is in the picture on all of them lie on him, how many fewer there are where he is smaller, and what part of that at each quality.
- * `fewer`: up to so many points (he rides at 300) only such a part of those, each as much broader and with as many more hairs, and without the joint in its middle, and from so many on all of them: he had been 145,000 triangles, and most of his hairs were thinner than a point. At half of them dots come up on his forehead (2027-01-01). */
-const LOCKS = { most: 56000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1], fewer: { from: 390, to: 600, part: 0.62 } } as const
+ * `bends`: where he is smaller than so many points (he rides at 300) each goes straight from its root to its tip, for its joint is off that by less than a point, and from so many on it bends as it does in a portrait: he had been 145,000 triangles. To leave out locks instead was worth a little more, and whoever laid the two pictures over each other found it (2027-01-02). */
+const LOCKS = { most: 56000, all: 620, power: 1.25, least: 0.05, level: [1, 0.5, 0.22, 0.1], bends: [390, 600] } as const
 
 export function skin(gl: GL) {
   const stock: (ReturnType<typeof cut> extends Generator<void, infer T> ? T : never)[] = []
@@ -216,8 +216,8 @@ export function skin(gl: GL) {
     if (locks && coat) {
       p.int('locks', 1)
       gl.bindVertexArray(coat.locks.vao)
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, bends ? 6 : 4, locks)
-      cost.triangles += locks * (bends ? 4 : 2)
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, joints ? 6 : 4, locks)
+      cost.triangles += locks * (joints ? 4 : 2)
       cost.calls++
       p.int('locks', 0)
     } else for (const those of [soft > 1 && fibres, f.kind !== 'ears' && tufts]) {
@@ -286,19 +286,16 @@ export function skin(gl: GL) {
     hears = { ...sewn(gl, e), spans }
     coat = { fur, locks: yield* down(gl, m, LOCKS.most, grown) }
   }
-  /** How many locks lie on him, so large and at such a quality, and in how many pieces each; and tells the program. */
+  /** How many locks lie on him, so large and at such a quality, and how straight they are; and tells the program. */
   function combed(p: Pass, px: number, level: number): number {
-    const part = Math.max(LOCKS.least, Math.min(1, (px / LOCKS.all) ** LOCKS.power)) * LOCKS.level[level as 0]!
-    // (On a weaker machine there are few enough.)
-    const { from, to, part: less } = LOCKS.fewer, u = level ? 1 : Math.min(1, Math.max(0, (px - from) / (to - from))), few = less + (1 - less) * u * u * (3 - 2 * u)
-    bends = u > 0
+    const part = Math.max(LOCKS.least, Math.min(1, (px / LOCKS.all) ** LOCKS.power)) * LOCKS.level[level as 0]!, u = Math.min(1, Math.max(0, (px - LOCKS.bends[0]) / (LOCKS.bends[1] - LOCKS.bends[0])))
+    joints = u > 0
     gl.uniform1f(p.at('fewer'), part)
-    gl.uniform1f(p.at('strands'), STRANDS / few)
-    gl.uniform1f(p.at('joint'), bends ? 0.5 : 1)
-    return Math.round(LOCKS.most * part * few)
+    gl.uniform1f(p.at('stiff'), 1 - u * u * (3 - 2 * u))
+    return Math.round(LOCKS.most * part)
   }
   /** Whether a lock has a joint in its middle in this picture. */
-  let bends = true
+  let joints = true
   return {
     /** The brushed wool, for whoever is made of some too (troupe.ts). */
     yarn: () => yarn,
