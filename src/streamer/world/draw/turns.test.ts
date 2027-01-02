@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import type { Target } from './gpu'
 import type { Part } from './still'
+import { PARTS } from './shadows'
 import { byTurns, type Turn } from './turns'
 
 interface Drawn extends Target { has: string[] }
@@ -42,4 +43,22 @@ it('leaves a picture to whoever had his turn first', () => {
   a.plan({ at: 'there' }, 2, turn)
   b.plan({ at: 'there' }, 2, turn)
   expect([a.busy, b.busy]).toEqual([true, false])
+})
+
+// The wide shadow, the world from above and the cover of the grass were due in one picture now and then, and on a good machine all three were drawn in it: that one came late, and one saw it (2027-01-01).
+it('draws no more than a part of one of them in a picture of the alp, however good the machine is', () => {
+  for (const { wide, above, cover } of PARTS) {
+    const all = [kept(), kept(), kept()], parts = [wide, above, cover]
+    all.forEach((k) => picture(k, 'here', 1))
+    for (let i = 0; i < 20 && all.some((k) => k.of!.at === 'here'); i++) {
+      const turn: Turn = { who: all.find((k) => k.busy) ?? null }, drawn: (Part | undefined)[] = []
+      all.forEach((k, n) => {
+        k.plan(k.of!.at === 'here' ? { at: 'there' } : null, parts[n]!, turn)
+        k.draw(() => {}, (_, part) => drawn.push(part))
+      })
+      expect(drawn.length).toBeLessThan(2)
+      for (const part of drawn) expect(part?.of).toBeGreaterThan(1)
+    }
+    expect(all.map((k) => k.of!.at)).toEqual(['there', 'there', 'there'])
+  }
 })
