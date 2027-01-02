@@ -35,11 +35,15 @@ function blade(s: Sink, near: 0 | 1 | 2, { at, turn, long, out, up, over, roll, 
 
 /** Its leaves, from its foot to its end: how far up each sits, how long it is and how long its stalk, in metres. The lowest are old and torn, those at the top have hardly unfolded. */
 const LEAVES: readonly { at: number; size: number; out: number; eaten?: Blade['eaten']; lies?: readonly [up: number, over: number] }[] = [
+  { at: 0.16, size: 0.62, out: 0.2 },
   { at: 0.27, size: 1.05, out: 0.24, eaten: [[0.5, 0.16, 0.86, 1], [0.74, 0.1, 0.7, 1], [0.66, 0.09, 0.5, -1]] },
-  { at: 0.39, size: 1.3, out: 0.3 },
-  { at: 0.5, size: 0.72, out: 0.2 },
+  { at: 0.34, size: 0.8, out: 0.24 },
+  { at: 0.4, size: 1.3, out: 0.3 },
+  { at: 0.48, size: 0.94, out: 0.26 },
+  { at: 0.54, size: 0.7, out: 0.2 },
   { at: 0.6, size: 1.16, out: 0.3, eaten: [[0.84, 0.3, 0.97, -1], [0.95, 0.2, 0.97, 1]] },
-  { at: 0.7, size: 0.86, out: 0.24 },
+  { at: 0.67, size: 0.86, out: 0.24 },
+  { at: 0.74, size: 1.08, out: 0.26 },
   { at: 0.8, size: 0.98, out: 0.22, lies: [30, -30] },
   { at: 0.89, size: 0.6, out: 0.14 },
   { at: 0.96, size: 0.36, out: 0.07, lies: [58, 20] },
