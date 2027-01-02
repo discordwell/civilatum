@@ -871,7 +871,6 @@ export function copies(gl: GL, list: readonly Copies[], stays = false, axes?: Ma
               for (let h = g; h >= 0 && !less; h--) less = k.once[i - k.from]![q]?.[h] ?? null
               if (less) {
                 flat.push({ ...less, place: frames[i * 16 + 15]! })
-                some--
                 continue
               }
             }
