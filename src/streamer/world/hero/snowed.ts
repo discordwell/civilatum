@@ -99,11 +99,11 @@ export function snowOn(s: State): Coat | null {
   const past = s.tick - it.tick
   if (!past) return there(it)
   const grows = snow > it.snow, falls = snow < it.snow
-  // As long as he rolls through it, it sticks where he touches it.
-  if (r && grows) {
+  // As long as he rolls through it, it sticks where he touches it, also when it gets no thicker.
+  if (r && snow && (grows || (r.floor === 'snow' && !r.air))) {
     const [a, b] = [Math.min(it.turn, turn), Math.max(it.turn, turn)]
     for (let at = a - TOUCHES; at <= Math.min(b, a + 2 * Math.PI) + TOUCHES; at += EACH) if (PIECE[place(at)]! >= 0) it.on[place(at)] = 1
-    it.most = snow
+    if (grows) it.most = snow
   }
   it.thaws = clamp(it.thaws + (grows ? -past / TAKES.fresh : falls ? past / TAKES.thaws : 0))
   // There are as many pieces left as there is snow. (When the ride takes all of it off him at once, as it does where he falls, that is every one of them.)
