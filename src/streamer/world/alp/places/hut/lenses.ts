@@ -71,7 +71,7 @@ function rides(site: Site): void {
     },
   })
 }
-/** In the wood the eye goes in the lane itself, behind him and over the pole at its side: farther out that pole and the ends of the logs had been before him, large and soft. */
+/** In the wood the eye goes in the lane itself, behind him and well over his head, and looks down onto the lit steps: farther out the pole at its side had been before him, and as low as he is the ends of the logs and the stones fill the picture from both sides, and nobody knows where he is (a stranger, 2027-01-02). */
 function inWood(site: Site): void {
   const { wall, out, nest, turn, from } = LANES, mid = (wall + out) / 2
   site.lens({
@@ -81,8 +81,10 @@ function inWood(site: Site): void {
       if (r.kind !== 'wheel' || s.fall || s.held) return null
       // Which of the two he is in; at the nest they are one.
       const upper = Math.abs(y - laneOn(z)) < Math.abs(y - laneUp(z)) && z > turn, lane = z < turn + 2 ? clamp(x, out, wall) : upper ? out : wall, floor = (at: number): number => (at < turn ? nest : upper ? laneOn(at) : laneUp(at))
-      const go = Math.sin(r.yaw) >= 0 ? -1 : 1, ez = clamp(z - go * 6.4, PILE.north + 2.6, from - 0.6), near = Math.abs(ez - z)
-      return { ...own, at: [lane + (lane > mid ? 0.45 : -0.3), Math.max(floor(ez), y - 1.2) + 3.1 + Math.max(0, 5 - near) * 0.5, ez], aim: [x * 0.7 + lane * 0.3, y + 1.9, z + go * 3], wide: 1.08 }
+      const go = Math.sin(r.yaw) >= 0 ? -1 : 1, ez = clamp(z - go * 6.2, PILE.north + 2.6, from - 0.6), near = Math.abs(ez - z)
+      // Where the two are one it stands in the middle, or the nearest stone is half of the picture.
+      const ex = lane + (mid - lane) * (ez < turn ? 0.6 : -0.1)
+      return { ...own, at: [ex, Math.max(floor(ez), y - 1.6) + 5.6 + Math.max(0, 5 - near) * 0.4, ez], aim: [x * 0.7 + lane * 0.3, y + 1.7, z + go * 1.6], wide: 0.92 }
     },
   })
 }
