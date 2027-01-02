@@ -6,6 +6,7 @@ import { bones, directs } from '../../world/alp/folk/greg'
 import type { GregPose } from '../../world/alp/folk/shapes/ox'
 import { HOURS, lightAt } from '../../world/alp/hours'
 import { GREG } from '../../world/alp/places/meadow/plan'
+import { UPRIGHT } from '../../world/hero/rolls'
 import { diceOf } from '../../world/ride/dice'
 import { heightAt } from '../../world/solid'
 import type { Act, Eye, Look, MapDef, State, Style, World } from '../../world/types'
@@ -83,7 +84,7 @@ function near(w: World): Scene {
       // The lens goes a hand's breadth aside, no more: what is near moves before what is far.
       const from = add(ground(...BELLS, 0.8), towards(130, 0), glides(t, launch.over, launch.rides - launch.over, 0.35, -0.25))
       return {
-        at, round: COMES.round, v: COMES.v, turn: 4.4 + along,
+        at, round: COMES.round, v: COMES.v, turn: UPRIGHT + along,
         eye: { at: from, aim: add(from, towards(shape < TALL ? 50 : 46, 7), 20), up: UP, wide: shape < TALL ? 1.1 : 0.75, soft: 1.6, on: add(from, towards(42, 6), 3.8) },
       }
     },
@@ -146,7 +147,7 @@ function both(w: World): Scene {
         ? { round: 68, up: 4, far: 21 + nears, wide: 0.56 + 0.18 * slim, x: 0.47 + 0.06 * slim, y: 0.35 + 0.07 * slim }
         : { round: 80, up: 4.8, far: 19.5 + nears, wide: 0.44, x: Math.max(0.675, 0.065 + 1.06 / shape), y: 0.616 + 0.03 * smooth((BROAD - shape) / 0.2) }
       return {
-        at, round: 125, v: 0, turn: 4.6, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),
+        at, round: 125, v: 0, turn: UPRIGHT, ...(t < TURNS ? { act: looks, acting: { seen: looks, from: null, tick: -900 } } : { act: turns, acting: { seen: turns, from: looks, tick: turns.tick } }),
         eye: { ...sees(add(at, [0, 2, 0]), view, shape), soft: 1.2, on: add(at, [0, 2.2, 0]) },
       }
     },
