@@ -91,9 +91,9 @@ const HALF: V3 = [0.9, 1.75, 0.9]
 /** How thick a flame is at each part of its height: a drop that runs out into a point. And how bright: dark and red at the wick, where it drinks, and white from its middle on. */
 const thick = (y: number): number => 0.155 * Math.sin(Math.PI * Math.min(1, 0.06 + y * 1.25) ** 0.7) * (1 - y) ** 0.35 + 0.012 * (1 - y), white = (y: number): number => 0.42 + 0.58 * Math.min(1, y / 0.42) ** 1.3
 const flame = (sink: Sink, o: V3, k: number, much: number, t: number, seed: number, far = 0): void => {
-  // (A tube has one colour from ring to ring: with five of them there had been a line across it, as on a bulb. Who is far away sees none.)
+  // (A tube has one colour from ring to ring: with five of them there had been a line across it, as on a bulb. Who is far away sees one colour: with a red foot and a yellow head it was a pill.)
   const lick = 0.06 * Math.sin(t * 7 + seed) + 0.03 * Math.sin(t * 13 + seed * 2), N = far > 45 ? 5 : far > 14 ? 14 : 36
-  tube(sink, Array.from({ length: N + 1 }, (_, i): Ring => { const y = i / N, h = white(y + 0.5 / N), r = thick(y) * k * much; return { o: [o[0] + lick * y * y * 1.3 * k, o[1] + y * 0.88 * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.4 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c: [5 * h * much, 3.75 * h * h * much, 1.05 * h ** 4 * much] } }), { c: [5, 3.6, 1], stuff: ALP.glow, segs: far > 45 ? 6 : 12 })
+  tube(sink, Array.from({ length: N + 1 }, (_, i): Ring => { const y = i / N, h = far > 45 ? 0.8 : white(y + 0.5 / N), r = thick(y) * k * much; return { o: [o[0] + lick * y * y * 1.3 * k, o[1] + y * 0.88 * k * (0.7 + 0.3 * much), o[2] + lick * y * 0.4 * k], x: [1, 0, 0], z: [0, 0, 1], rx: r, rz: r, c: [5 * h * much, 3.75 * h * h * much, 1.05 * h ** 4 * much] } }), { c: [5, 3.6, 1], stuff: ALP.glow, segs: far > 45 ? 6 : 12 })
 }
 
 /** Where glow-worms sit (worms.ts): a number of their own, and how many of them shine now, 0 to 1. Between the lanterns of one row low in the grass, as soon as the two burn; and under the spruces, where the moon does not get to, along both edges of the round, where the moss begins, closer than anywhere: that is how one
