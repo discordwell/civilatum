@@ -250,7 +250,7 @@ void his(vec3 by_){
   }
   // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
   lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.7;
-  if(!plain&&!glows) lit=turnedAway(lit,n,to,r,.8)+edgeOfLight(lies,to,sun,7.);
+  if(!plain&&!glows) lit=turnedAway(lit,n,to,r,.8)+edgeOfLight(lies,to,sun,7.)+skyOver(e,lies,to,sun);
   if(said) lit=mix(lit,byTheLight(c),.58);
   else if(plain||glows) lit=c/film.x*(glows?1.9:1.);
   // What of him is in the water looks like it, with a white line round him where it begins.

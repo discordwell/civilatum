@@ -709,6 +709,9 @@ void main(){
   // The sky at his edges; and the side he turns from the sun, and the edge of light he has from it (shade.ts).
   lit+=(c*1.1+vec3(.05,.03,.012))*pow(1.-e,2.6)*(glow*(.18+.75*max(dot(way,key),0.)*(1.-worn_()))+shade*.6)*(.55+.45*n.y)*.7;
   if(K!=FLAT&&K!=GLOW&&!screen_) lit=turnedAway(lit,n,to,r,.8)+(ghost>0.?vec3(0.):edgeOfLight(lies,to,sun,7.));
+#if AS_ALP
+  if(K!=FLAT&&K!=GLOW&&!screen_&&ghost<=0.) lit+=skyOver(e,lies,to,sun);
+#endif
 #endif
 #endif
 #if defined(LIVE) && !defined(HERO) && !AS_OLD

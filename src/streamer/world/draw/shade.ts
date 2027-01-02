@@ -497,6 +497,11 @@ float sunOn(vec3 to, float round_){
 vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
   float much=to.y*sunOn(to,lies.y)*worn_(), night=discNight.w;
   if(much<=0.) return vec3(0.);
+#if AS_ALP
+  // (By day and at dusk there is the other one.)
+  much*=smoothstep(.25,.7,night);
+  if(much<=0.) return vec3(0.);
+#endif
   // In a picture as small as a tile it is two pixels all the same, and something as thin as his tail has it on half of its side.
   float px=min(max(wide*2.*tan(film.w*.5)/(sizes.z*900.),1.7)*mix(1.,.75,night),.65*lies.y);
   float in_=1.-smoothstep(.35,1.,lies.x/max(px,.01));
@@ -508,6 +513,24 @@ vec3 edgeOfLight(vec2 lies, vec3 to, float sun, float wide){
   // In the shade of a house too: somebody who lights a film holds it there.
   return hue*in_*much*mix(.7,1.,sun)*mix(1.5,1.05,night)*(1.-.5*deepIn(foot.xyz))/film.x;
 }
+#if AS_ALP
+/**
+ * The same as long as there is no moon: what stands behind him, the sky or the last of the sun in it, runs over his edge, in the colour it has. It is strongest at the very edge and fades inwards as the form turns to us, \`e\`, how straight one looks at it
+ * where no fibre has bent that. White, as hard as a stroke and as wide as the net just was there, it had been chalk on hat and snail (two art directors, 2027-01-01).
+ */
+vec3 skyOver(float e, vec2 lies, vec3 to, float sun){
+  float much=to.y*sunOn(to,lies.y)*worn_()*(1.-smoothstep(.25,.7,discNight.w)), turns=clamp(1.-e*2.1,0.,1.);
+  // What is flat has no edge, however much from the side one sees it: a brim.
+  much*=turns*turns*(1.-smoothstep(12.,30.,lies.x))*smoothstep(2.,9.,lies.y);
+  if(much<=0.) return vec3(0.);
+  vec3 d=foot.xyz+vec3(0.,3.,0.)-eye;
+  d/=max(length(d),.01);
+  vec3 behind_=alpSky(normalize(vec3(d.x,max(d.y,0.)+.1,d.z)));
+  // Right beside the sun that is brighter than anything he has on.
+  behind_*=min(1.,1.5/(max(behind_.r,max(behind_.g,behind_.b))*film.x+.001));
+  return (behind_*.95+glow*.3*sun)*much*(1.-.5*deepIn(foot.xyz));
+}
+#endif
 #endif
 /** What the one lamp throws on it (Look.lamp). */
 vec3 lamped(vec3 c, vec3 p, vec3 n){
