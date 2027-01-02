@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest'
+import { FLOATS, Sink } from '../../../../deadwatch/ending/mesh'
 import { buildNow } from '../../../land/build'
 import { MAPS } from '../../../maps'
 import { create, step } from '../../../ride'
@@ -71,5 +72,21 @@ describe('the hut', () => {
     for (let i = 0; i < 420; i++) step(w, s, { drive: 1, lean: -1 })
     expect(s.ride.at[1]).toBeLessThan(40)
     expect(s.fall).toBeNull()
+  })
+
+  it('has its shingles look at the sky, from near as from far: lit from below the roof was black in the sun', () => {
+    const roofs = w.copies.map((c) => c.prop).filter((p) => p.id.startsWith('hut.shingles.'))
+    expect(roofs.length).toBeGreaterThan(20)
+    for (const { id, draw, far } of roofs) for (const [name, make] of Object.entries({ draw, far: far! })) {
+      const s = new Sink()
+      make(s)
+      // What of it looks up lies over what looks down: its thickness, if its normals are right, and less than nothing if they look into the house.
+      let thick = 0
+      for (let i = 0; i < s.n; i += FLOATS * 3) {
+        const at = (k: number, j: number): number => s.data[i + k * FLOATS + j]!, [a, b] = [1, 2].map((k) => [0, 1, 2].map((j) => at(k, j) - at(0, j))) as [number[], number[]]
+        thick += Math.abs(a[2]! * b[0]! - a[0]! * b[2]!) * Math.sign(at(0, 4) + at(1, 4) + at(2, 4)) * (at(0, 1) + at(1, 1) + at(2, 1))
+      }
+      expect(thick, `${id} ${name}`).toBeGreaterThan(0)
+    }
   })
 })
