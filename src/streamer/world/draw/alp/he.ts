@@ -400,15 +400,11 @@ void main(){
       else if(K==Ear){ vec3 v=Q-vec3(0.,-.36,0.); turn_=atan(v.z,v.y)*.15915; along_=length(v); many=vec2(12.,2.4); }
       else { turn_=atan(Q.z,Q.x)*.15915; along_=-Q.y; }
       if(K!=Face) turn_+=(texture(pelt,rest_.zy*.55+rest_.x*.3,again.w).b-.5)*.015;
-      vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,vec2(floor(many.x*.36+.5),many.y));
+      vec4 hair=round_about(turn_,along_,many), locks_=round_about(turn_,along_*.4,K==Face?vec2(4.,.8):vec2(floor(many.x*.36+.5),many.y));
       float j=(hair.g-.4)*.8, h=hair.r*.8+locks_.g*(K==Face?mix(.12,.45,(1.-smoothstep(-.14,.08,rest_.y))*(1.-smoothstep(.42,.72,rest_.x))):.3)+.08, under_=smoothstep(.05,.55,fewer);
       // Smaller, the strokes beside each other are one grey, and what was left of them was how each changes along its way: rings round his nose, and from below his jaw a ribbed plate (two art directors, 2027-01-02). There it has broad strokes, a tuft each, that run as far as the hair does.
       float jaw_=K==Face?1.-smoothstep(-.14,.08,rest_.y):0., even_=jaw_*smoothstep(.005,.0105,px);
-      // (Asked for all of his face and not only where it counts: between a point that asks and one beside it that does not, a picture's slope is no number.)
-      if(K==Face){
-        vec4 broad_=round_about(turn_,along_,vec2(4.,.3));
-        h=mix(h,.5+2.1*(broad_.r-.45),even_); j*=1.-.7*even_; hair=mix(hair,broad_,even_);
-      }
+      h=mix(h,.5+2.1*(locks_.r-.45),even_); j*=1.-.7*even_; hair=mix(hair,locks_,even_);
       Fur f=furAt(rest_,n,detail.x,detail.xy,K==Ear?2:K==Coat||K==Collar?4:0,j);
       c=tawny(rest_,K==Face?0:1,sat(h*.9),smoothstep(.3,.7,f.cream),detail.x);
       // And in tufts, as the locks over it, where he is so small that one sees no single hair: small, or at night, he had been of smooth clay (a stranger, 2027-01-02). From near they would be a marbling, and smaller still a tuft is but a few points, and he would be blotched.
