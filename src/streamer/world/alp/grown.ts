@@ -12,7 +12,7 @@ import { ALP } from './stuff'
 export const KINDS = {
   lettuce: [2.6, 2.6], cabbage: [4.6, 4.6], pumpkin: [5, 5], bean: [1.5, 1.9], jagged: [1.2, 1.4], broad: [2.8, 3.6], feather: [0.3, 0.5], blade: [0.24, 4],
   petal: [0.8, 2.4], blossom: [0.4, 0.4], trumpet: [2, 2.6],
-  stalk: [1, 6], berry: [1.8, 0.7], gourd: [16, 9], root: [2.2, 1.2], heart: [3, 1.6], pod: [0.5, 3], drop: [1, 1], husk: [1, 1], earth: [8, 8], felt: [8, 8], sacking: [4, 4], plume: [0.8, 3], tin: [9, 7], vane: [0.6, 1.3],
+  stalk: [1, 6], berry: [1.8, 0.7], gourd: [16, 9], root: [2.2, 1.2], heart: [3, 1.6], pod: [0.5, 3], drop: [1, 1], husk: [1, 1], earth: [8, 8], felt: [8, 8], sacking: [4, 4], plume: [0.8, 3], tin: [9, 7], vane: [0.6, 1.3], bur: [6, 6],
 } as const satisfies Readonly<Record<string, readonly [number, number]>>
 export type Kind = keyof typeof KINDS
 const NUMBER = Object.fromEntries(Object.keys(KINDS).map((k, i) => [k, i])) as Readonly<Record<Kind, number>>
