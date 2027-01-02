@@ -278,6 +278,8 @@ void main(){
     // Nor is a blue one a lamp.
     if(m==6.) gone=mix(gone,vec3(bright(gone)),.22)*.8;
   }
+  vec3 own=l, through=gone*thin;
+  flamesAt(P);
   vec3 lit=leafed(l,gone,n,way,Q_s.w,C_a.a,thin,wax);
   if(m==4.){
     // Hairs and spikelets: against the sun they burn, whatever way they lie.
@@ -296,8 +298,8 @@ void main(){
     float pale=dot(lit,vec3(.048,.82,.096));
     vec3 blue=pale*vec3(.61,.84,1.23);
     if(petal_) blue+=lit.r*vec3(.064,.004,.007);
-    lit=mix(lit,blue,moonlight);
+    lit=mix(lit,blue,moonlight*(1.-.7*colours_));
   }
-  if(alpCandles[0].w>0.) lit+=candleOn(l,P,n,thin);
+  if(lamps_>0.) lit+=lanterned(own,through,n)*(.4+.6*C_a.a);
   color=vec4(packed(hazy(lit,far,way,P.y)),SWAYS);
 }`

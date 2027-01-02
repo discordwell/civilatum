@@ -198,6 +198,7 @@ void main(){
     sheen=water_*water_;
   }
   c=lin(c);
+  flamesAt(P);
   // Grass throws its shadow far over the path, for the sun stands low.
   float sun=sunbeam(P,n)*beam*stemmy(P,flecks(P.xz,through_(P.xz,.05,b.xy)))*beamA;
   vec4 r=about(P,n);

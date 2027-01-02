@@ -86,6 +86,7 @@ vec3 sward(vec3 own, float id, vec3 earth, vec2 p, float far, float px, vec3 big
 vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g, vec2 p){
   // The tufts stand in each other's light: near by one looks down between them, from afar at what of them is uppermost.
   float high=min(g.x,1.05), low_=1.-smoothstep(1.2,2.4,g.x);
+  c=moonseen(c,MOON_TAKES);
   if(film.y>1.5&&low_>0.&&far<160.) sun*=mix(1.,between_(p,mix(.04,rises(tufty(p))*high,smoothstep(65.,140.,far)),high),low_*(1.-smoothstep(85.,160.,far)));
   // And in the same patches of light as what grows on it, and the same quiet behind him.
   float side_, calm=quiet(eye+way*far,side_);

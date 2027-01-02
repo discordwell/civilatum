@@ -7,6 +7,7 @@ import { cans } from './cans'
 import { HIS, store } from './cheeses'
 import { DARK } from './dark'
 import { door } from './door'
+import { isHome } from './home'
 import { wash } from './wash'
 import { hangs } from './lamp'
 import { leads } from './leads'
@@ -58,6 +59,7 @@ export const yard: Place = {
     yield* walls(site)
     yield* stones(site)
     site.actor(door)
+    isHome(site)
     site.spot('gate', 14, 56, S)
     site.spot('view', 14, 56, S)
     // What the first minute asks for (games/alp/wake.ts): where he sleeps and to which side his cheese shows its face, where he stands then, and where he is out; and whoever only holds W finds the door.
