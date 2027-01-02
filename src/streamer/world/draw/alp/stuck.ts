@@ -16,12 +16,12 @@ const KINDS = Object.keys(MANY) as Kind[]
 const ALL = KINDS.reduce((n, k) => n + MANY[k], 0)
 /** From here on in the list they are blades and petals. */
 export const LONG = MANY.crumb + MANY.grit
-/** Metres rolled on a lawn until most of what can stick there does, and until most of it has gone somewhere else; and how many of its turns something takes to come off, or on. */
-const SOON = { on: 0.16, off: 0.05 } as const
+/** How likely something is to stick when its place comes round to the ground, and to come off again; of a blade or a petal, which hold by one end, that is a turn or two (an art director, 2027-01-02). */
+const SOON = { on: 0.16, off: 0.05, long: 0.3 } as const
 /** Where his cheese is smaller than so many points the largest crumb is twelve wide, and most of them three: 128 triangles each had been 25,000 on every picture (2027-01-01). */
 const PLAIN = 600
 /** Blades and petals at once, and how many of those are petals: with more of them it was a print on the cheese and nothing that sticks to it (an art director, 2027-01-01). */
-const MOST = { long: 3, petal: 1 } as const
+const MOST = { long: 2, petal: 1 } as const
 /** A landing or a knock so hard has all of them off (ride/moments.ts, `power`). */
 const SHAKEN = 0.12
 
@@ -46,7 +46,7 @@ void main(){
     q=o-up*.003+(e+up*at.z*.72)*own.x; n=e+up*at.z;
   }else{
     // It sticks by a third of it; from there it curls up, the blade until it stands, and along its middle it is folded.
-    float l=at.x, petal=step(2.5,kind), wide=mix(.085,.6,petal), rise=max(l+.45,0.), curl=mix(.5+.35*own.z,.26+.3*own.z,petal), high=.005+own.x*(curl*rise*rise*.8+mix(.05,.16,petal)*abs(at.y)*(.3+.7*smoothstep(-1.,0.,l))), bend=.22*(own.w-.5)*l*l;
+    float l=at.x, petal=step(2.5,kind), wide=mix(.135,.6,petal), rise=max(l+.45,0.), curl=mix(.72+.3*own.z,.26+.3*own.z,petal), high=.005+own.x*(curl*rise*rise*.8+mix(.05,.16,petal)*abs(at.y)*(.3+.7*smoothstep(-1.,0.,l))), bend=.22*(own.w-.5)*l*l;
     // (As long as before: what goes up does not go along.)
     vec2 x=vec2(l-curl*curl*.4*rise*rise*rise,at.y*wide+bend)*own.x;
     vec3 way=u*c+v*s, side=v*c-u*s;
@@ -102,7 +102,8 @@ void main(){
   vec3 c;
   if(kind<.5){ c=mix(vec3(.7,.47,.17),vec3(.8,.65,.36),it.y); soft=.8; }
   else if(kind<1.5) c=mix(vec3(.1,.06,.03),vec3(.3,.2,.11),it.y);
-  else if(kind<2.5){ c=mix(vec3(.06,.115,.026),vec3(.21,.2,.06),it.y*it.y); c*=(.8+.3*smoothstep(-1.,.6,L.x))*(1.+.5*(1.-smoothstep(.02,.16,abs(L.y)))+.12*sin(L.y*19.)); }
+  else if(kind<2.5){ // (A cutting, pale and half dry. As dark as it had grown it was the stroke of a pen on the red: two art directors, 2027-01-02.)
+    c=mix(vec3(.2,.27,.07),vec3(.46,.4,.17),it.y); c*=(.8+.3*smoothstep(-1.,.6,L.x))*(1.+.5*(1.-smoothstep(.02,.16,abs(L.y)))+.12*sin(L.y*19.)); }
   else{
     c=it.z<.5?vec3(.66,.64,.6):it.z<.8?vec3(.66,.4,.03):vec3(.29,.2,.5);
     // Drawn out into fine lines from where it grew, and a little bruised.
@@ -203,8 +204,8 @@ export function sticks(s: Pick<State, 'tick' | 'moments'>, ride: Pick<Wheel, 'tu
     if (from === now) continue
     const luck = Math.abs(Math.sin((i * 12.9898 + now * 78.233)) * 43758.5453) % 1, kind = at[i * 8 + 3]!
     const takes = kind === 1 ? ride.floor === 'dirt' || ride.floor === 'sand' : ride.floor === 'grass'
-    if (it.to[i]) it.to[i] = +(luck > SOON.off * (takes ? 1 : 2.5))
-    else if (takes && !(i >= LONG && full(it.to, kind))) it.to[i] = +(luck < SOON.on * (kind === 3 ? 0.35 : 1))
+    if (it.to[i]) it.to[i] = +(luck > (i >= LONG ? SOON.long : SOON.off) * (takes ? 1 : 2.5))
+    else if (takes && !(i >= LONG && full(it.to, kind))) it.to[i] = +(luck < SOON.on * (kind === 3 ? 0.35 : kind === 2 ? 0.5 : 1))
   }
   it.turn = ride.turn
   for (let i = MANY.crumb; i < ALL; i++) { const to = it.to[i]!, now = it.here[i]!; if (to !== now) it.here[i] = past > 20 ? to : now + Math.max(-past / 8, Math.min(past / 8, to - now)) }

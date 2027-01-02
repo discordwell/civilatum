@@ -9,6 +9,8 @@ vec3 printed(vec3 x){
   return foot_*w0+x*w1+long_*w2;
 }
 vec3 developed(vec3 c, float night){
+  // What is as red as wax or a poppy: below it gets no blue for being in the shade, or it is aubergine there (two art directors, 2027-01-02).
+  float red_=smoothstep(.72,.88,1.-max(c.g,c.b)/max(c.r,1e-4));
   // In the light of the moon an eye sees hardly any colour, and what it sees is blue.
   float dim_=bright(c);
   float blue=.5*night*(1.-smoothstep(.04,.5,dim_));
@@ -38,6 +40,7 @@ vec3 developed(vec3 c, float night){
   c=mix(c,vec3(mix(c.r,c.g,.22),mix(c.g,c.r,.16),max(c.b,blue_)),leaf_);
   // When the sun has gone the sky over the meadow is violet, and that is all the light it has: as green as at noon it had been lit from somewhere else (an art director, twice, 2027-01-01).
   c=mix(c,bright(c)*vec3(.72,.85,.88),leaf_*.48*smoothstep(.02,.12,night)*(1.-.7*smoothstep(.3,.9,night)));
+  c.b=mix(c.b,min(c.b,.048*c.r+.002),red_);
   return dis(min(c,1.));
 }
 `

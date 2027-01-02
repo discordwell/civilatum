@@ -304,7 +304,7 @@ ${own.lean ? '' : `  if(behind>0.&&b<9&&K!=Cheese&&K!=Wax&&K!=Crumb){
   }
 `}${own.lean ? `  if(K==Wax&&data.w>.5){
     // Bend the pull tab along a circular arc. In contact it follows the tread, otherwise it curls away.
-    float lift=mien[0].y, start=.245*lift, bend=q.x*mix(-.49,.68,lift);
+    float lift=mien[0].y, start=.245*lift, bend=q.x*mix(-.49,1.2,lift);
     float twist=.43*lift*data.x*data.x;
     mat2 curl=mat2(cos(twist),sin(twist),-sin(twist),cos(twist));
     q.yz=curl*q.yz;

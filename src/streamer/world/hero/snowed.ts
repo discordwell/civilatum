@@ -26,8 +26,8 @@ export const PIECES = LOBES.length
 const EDGE = 0.0975, ROUNDS = 0.2, WAIST = { thin: 0.5, narrow: [0.03, 0.27], wide: 0.15 } as const
 /** While it comes on it is so much narrower at first, and as it thaws it draws back by so much. */
 const COMES = 0.3, DRAWS = 0.055
-/** As it thaws it gets thinner by such a part, and then the last of it falls off. */
-const LEFT_OVER = 0.55
+/** As it thaws it gets thinner by such a part, and then the last of it falls off. What hangs over a side goes first, and so far in from the edge it ends then: the last pieces had stood on both sides of his cheese like white slippers (two art directors, 2027-01-02). */
+const LEFT_OVER = 0.45, ENDS = 0.07
 /** In ticks: until there is all of it where he has touched it; until it has become thawing snow, and until it is fresh again; and until the rind is dry where a piece has gone. */
 const TAKES = { on: 12, thaws: 70, fresh: 30, dries: 330 } as const
 /** Metres it may grow or shrink in a tick: what one sees goes after what the ride says. */
@@ -138,17 +138,17 @@ function comesOff(it: Coat, n: number, tick: number): void {
 /** Radians from each place to the nearest one where there is none. */
 const bare = new Float32Array(ROUND)
 /** `only`: that piece, as if there were no other. */
-function lay({ on, here, damp, thick, thaws }: Coat, data: Float32Array, only = -1): void {
+function lay({ on, here, damp, thick, most, thaws }: Coat, data: Float32Array, only = -1): void {
   const is = (i: number): boolean => !!on[i] && (only < 0 || PIECE[i] === only)
   bare.fill(9)
   for (let k = 0, d = 9; k < ROUND * 2; k++) bare[k % ROUND] = d = is(k % ROUND) ? Math.min(d + EACH, bare[k % ROUND]!) : 0
   for (let k = ROUND * 2 - 1, d = 9; k >= 0; k--) bare[k % ROUND] = d = is(k % ROUND) ? Math.min(d + EACH, bare[k % ROUND]!) : 0
-  const draws = COMES * (1 - ease(thick / THICKEST / 0.8)) * (1 - ease(thaws)) + DRAWS * ease(thaws), wide = 0.05 + 0.9 * thick
+  const draws = COMES * (1 - ease(thick / THICKEST / 0.8)) * (1 - ease(thaws)) + DRAWS * ease(thaws), wide = 0.05 + 0.9 * thick, slips = ease(((most - thick) / (most * (1 - LEFT_OVER) || 1)) * 2.2) * ease(thaws)
   for (let i = 0, k = 0; i < ROUND; i++, k += OF) {
     // Where it ends it is as round as it is thick, from above too. (Thin at its beginning it was crumpled paper.)
     const near = 1 - Math.min(1, bare[i]! / wide)
     data[k] = is(i) ? thick * here[i]! * HIGH[i]! * (1 - near * near) ** 1.1 : 0
-    for (const j of [0, 1] as const) data[k + 1 + j] = clamp(SIDES[j]![i]! - draws - ROUNDS * near ** 2, -HALF + 0.04, HALF)
+    for (const j of [0, 1] as const) data[k + 1 + j] = clamp(mix(SIDES[j]![i]!, Math.min(SIDES[j]![i]!, -ENDS), slips) - draws - ROUNDS * near ** 2, -HALF + 0.04, HALF)
     data[k + 3] = is(i) ? ease(thaws) : damp[i]!
   }
 }
