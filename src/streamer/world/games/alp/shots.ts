@@ -87,11 +87,11 @@ const HOMEWARD: Part = [[1, 0.06, 0.88, 30], [1.6, 0.16, 0.76, 20], [2.2, 0.3, 0
 /** She has one no more often than that, in ticks, and none before the one at sunrise; not by night, for she is black; so long after one sees her come he sees her too, a quarter of a second; and no softer may be what lies behind him, or one does not see her bill. */
 const DAW = { again: 60 * 40, first: 60 * 30, until: 0.8, seen: 0.45, sees: 0.25, soft: 0.45 } as const
 /** And where somebody has put one and it stands still: he comes to `him`, no farther off than `near` and that way, and from there on one sees him from `at`. These know what he rides on there, narrow or not. `falls`: it sees him come down there, from so high up to so low. `rail`: it goes along with him on that one, and `at` is from him; so it is where it `goes` with him anyhow. */
-const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; yaw: number; near: number; at: V3; falls?: readonly [from: number, to: number]; rail?: string; goes?: true; daw?: Part; /** A trout leaps in the free part of the picture, and he sees her. */ trout?: true; /** It comes at once, as soon as somebody else gives the picture back. */ now?: true; /** As he wakes: to which side of the picture the hut lies; where the lens is then it looks for itself (`wakesTo`). */ dawn?: 1 | -1 })[] = [
+const STANDS: readonly (Omit<Stand, 'ahead' | 'aside' | 'up' | 'along'> & { him: V3; yaw: number; near: number; at: V3; falls?: readonly [from: number, to: number]; /** He and his wheel take so much of the picture's height all the way down: it opens as he comes nearer, and never farther than `wide`. */ tall?: number; rail?: string; goes?: true; daw?: Part; /** A trout leaps in the free part of the picture, and he sees her. */ trout?: true; /** It comes at once, as soon as somebody else gives the picture back. */ now?: true; /** As he wakes: to which side of the picture the hut lies; where the lens is then it looks for itself (`wakesTo`). */ dawn?: 1 | -1 })[] = [
   // Up with the winch, as the hut has it too (alp/places/hut/lenses.ts); but there one goes over to it softly, and through the washing.
   { him: [46, 23, 67], yaw: 0, near: 9, rail: 'hut.hoist', at: [-7.7, 3, 1.7], wide: 0.94, left: 0.1, long: 60 * 9, takes: 0, soft: 1 },
   // Off the end of the ridge, past the geraniums and all the hearts of the balcony, and so high up that one sees him come down behind the gutter as well.
-  { him: [0, 60, 63], yaw: 0, near: 9, falls: [88, 23], at: [0.5, 56, 85.4], wide: 0.66, left: 0.08, low: 0.55, long: 260, takes: 0, soft: 0.3 },
+  { him: [0, 60, 63], yaw: 0, near: 9, falls: [88, 23], tall: 0.34, at: [0.5, 56, 85.4], wide: 0.66, left: 0.08, low: 0.55, long: 260, takes: 0, soft: 0.3 },
   // Up from the boards onto the trunk he turns round: behind him the sun comes up, and before him lies all of the ridge.
   { him: [1, 89.6, -47], yaw: 2.3, near: 2.6, at: [-7.5, 92.1, -57.5], wide: 0.98, left: 0.2, low: 0.66, long: 200, takes: 0, soft: 0.4, daw: MISSES },
   // He has come down from there, and rolls out along the trough into the morning.
@@ -389,12 +389,14 @@ export function eye(r: Rules, s: State, own: Eye, shape: number): Eye | null {
 }
 /** What one sees of him in that view. */
 function from(k: Shot, s: State, own: Eye, shape: number): Eye {
-  const v = standOf(k), at = where(k, s), wide = fit(v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, take: k.tick, soft: k.daw ? Math.min(v.soft, DAW.soft) : v.soft }
+  const v = standOf(k), at = where(k, s), tall = k.kind === 'stands' ? STANDS[k.side]!.tall : undefined, off = sub(s.fall?.him.at ?? s.ride.at, at), wide = fit(tall ? Math.min(v.wide, 2 * Math.atan(HIGH / (2 * tall * Math.hypot(...off)))) : v.wide, shape), him = himOf(s, 0, [0, 1, 0]), base = { ...own, at, up: [0, 1, 0] as V3, wide, both: true, near: undefined, on: add(s.ride.at, [0, 2, 0]), takes: v.takes, take: k.tick, soft: k.daw ? Math.min(v.soft, DAW.soft) : v.soft }
   const looks = ({ yaw, tilt, wide }: { yaw: number; tilt: number; wide: number }): Eye => ({ ...base, wide, aim: [at[0] + Math.cos(yaw) * 10, at[1] + Math.tan(tilt) * 10, at[2] + Math.sin(yaw) * 10] })
   // His face is most of it, with both his hands, what he stands on and all of whoever sits on him. The rest of him is out of it.
   if (k.kind === 'face') return { ...looks(portrait(at, him, shape, v.left, STANDS_ON)), part: true }
   // Falling he is not where his cheese would have him.
   return looks(s.fall ? { wide, ...composes(at, him, wide, shape, v.left) } : holdsAll(at, him, wide, shape, v.left, v.low))
 }
+/** He on his wheel, in metres, as he falls: with arms and legs away from him. */
+const HIGH = 4.4
 /** A portrait begins so high over the ground: a third of his cheese is in it. */
 const STANDS_ON = 1.25
