@@ -288,6 +288,8 @@ function begin(w: World, s: State, calm: boolean): Cam {
     up: stand.up, high: stand.up, much, stand, goal: stand, gaze: 0, grade: 0, winds: 0, bent: 0, down: s.fall ? 1 : 0, peek: 0, blind: false, shape: 1.78, nod: 0, nodV: 0, rush: 0, lift: 0, drop: 0, wide: stand.wide, lens: null, roll: 0, shake: 0, sky: 0, over: 1, out: 0, narrow: 0, low: 99, gate: null, push: [0, 0, 0], clear: [0, 0, 0],
     dodge: [0, 0, 0], tall: towerHigh(s), left: stand.left, seen: s.tick, level: level ? unclouded() : null, roof: 0, climb: 0, lag: 0, stance: [0, 1, 0], descends: 0, snowy: 0, line: -0.2, side: { i: 0, more: 0, bad: 0, soft: 0, n: 0, next: 1, best: null } }
 }
+/** Down from a roof it goes with him, a tenth of a second behind: it had stayed up there, and was with him again four tenths late (two art directors, 2027-01-02). From so many metres a second on, all of it so many more, and by how much it hurries then. */
+const DIVES = { from: 6, over: 5, more: 8 } as const
 /** How much of the slope it goes along with. */
 const steep = ({ grade, level }: Cam): number => grade * (level ? (grade > 0 ? 0 : SLOPES.down) : grade > 0 ? VIEW.uphill : VIEW.slopes)
 /** How steep it goes up before him, for one along; and how fast he turns to the left for his lean, in radians a second. */
@@ -420,7 +422,7 @@ function follow(c: Cam, w: World, s: State, see: Sight, dt: number, calm: boolea
   const off = m[1] - c.at[1]
   // His own jump one sees from below: it stays where he left the ground, and looks up after him. Whoever is thrown goes up three times as fast, and high over his cheese: a blanket had thrown his head out of the picture.
   const after = (r.air < VIEW.stays ? 0 : 0.4 + 0.12 * off) + 1.1 * Math.max(0, off - 3)
-  const rise = rail || falls ? 9 : !r.air ? 7 : c.level ? (off < 0 ? 4.5 + Math.abs(off) : 0.5 + 4 * Math.max(0, off - 1.3)) : off < 0 ? 4.5 + Math.abs(off) : r.leapt ? after : Math.max(after, 1.2 + 0.35 * off + 30 * Math.max(0, off - 0.5))
+  const rise = rail || falls ? 9 : !r.air ? 7 : c.level ? (off < 0 ? 4.5 + Math.abs(off) + DIVES.more * clamp((-r.vy - DIVES.from) / DIVES.over) : 0.5 + 4 * Math.max(0, off - 1.3)) : off < 0 ? 4.5 + Math.abs(off) : r.leapt ? after : Math.max(after, 1.2 + 0.35 * off + 30 * Math.max(0, off - 0.5))
   if (c.level) c.climb = r.air || falls ? 0 : ease(c.climb, clamp((Math.cos(r.yaw) * r.up[0] - Math.sin(r.yaw) * r.up[2]) / -Math.max(0.5, r.up[1]), -0.7, 0.7) * r.v, 6)
   c.at = [ease(c.at[0], m[0], flat), ease(c.at[1] + c.climb * dt, m[1], rise), ease(c.at[2], m[2], flat)]
   c.lag = c.at[1] - m[1]

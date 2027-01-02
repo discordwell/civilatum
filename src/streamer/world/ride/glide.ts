@@ -96,6 +96,8 @@ function room(w: World, s: State, p: V3, over: boolean): boolean {
 const bad = (p: V3, him: V3): boolean => { const d = sub(p, him), flat = Math.hypot(d[0], d[2]); return Math.atan2(d[1] - 2, flat) > LANDS.steep || flat < LANDS.near }
 /** So much less it goes than he does, and it stands. */
 const STANDS = 0.25
+/** Nearer to his middle than that, in metres and across, nobody looks at him. */
+const THROUGH = 2.2
 /** Farther than that in one look, beside how far he has gone himself, and it is a cut. */
 const JUMPS = 1.6
 export function glides(w: World, s: State, e: Eye, shape: number): Eye {
@@ -111,12 +113,12 @@ export function glides(w: World, s: State, e: Eye, shape: number): Eye {
     const went = sub(r.at, g.him), flew = sub(sub(e.at, g.at), went), jumps = Math.hypot(...flew) > JUMPS
     if ((r as Wheel).air > LANDS.air) g.air = s.tick
     g.y += (r.at[1] - g.y) * (1 - Math.exp((-DROPS * gone) / 60))
-    const see = sightOf(w, s), full = filled(w, s), k = (SOON * 60) / gone, by = mul(went, k), now = full(e.at, 0.2) ? 1 : hiddenFrom(s, see, e.at), since = s.tick - g.cut, may = since >= APART && s.tick - g.air > LANDS.after
+    const see = sightOf(w, s), full = filled(w, s), k = (SOON * 60) / gone, by = mul(went, k), /** On its way back from somewhere it would go through him. */ through = Math.hypot(e.at[0] - r.at[0], e.at[2] - r.at[2]) < THROUGH && Math.abs(e.at[1] - r.at[1] - 2) < 3.5, now = through || full(e.at, 0.2) ? 1 : hiddenFrom(s, see, e.at), since = s.tick - g.cut, may = since >= APART && s.tick - g.air > LANDS.after
     const hold = (held: Held & { in: boolean }, cuts = held.in): void => void Object.assign(g, { held, since: s.tick, hid: 0, clear: 0, back: -1, waits: 0, y: r.at[1], ...(cuts && { cut: s.tick }) })
     if (!g.held) {
       // (Nor to where one does not see him.)
       const then = jumps && may ? 0.9 * hiddenFrom(s, see, add(e.at, mul(went, 24 / gone)), mul(went, 24 / gone)) : 0
-      if (jumps && (!may || Math.max(now, then) > HID) && g.shown !== e && hiddenFrom(s, see, add(g.shown.at, went)) < HID) hold({ at: sub(g.shown.at, g.him), aim: sub(g.shown.aim, g.him), eye: g.shown, in: false, ...(g.flies < STANDS && { stands: g.shown.at }) })
+      if (((jumps && (!may || Math.max(now, then) > HID)) || (through && !inStone(w, s, g.shown.at, 0.2))) && g.shown !== e && hiddenFrom(s, see, add(g.shown.at, went)) < HID) hold({ at: sub(g.shown.at, g.him), aim: sub(g.shown.aim, g.him), eye: g.shown, in: false, ...(g.flies < STANDS && { stands: g.shown.at }) })
       else if (jumps) Object.assign(g, { cut: s.tick, hid: 0 })
       else {
         g.hid = now > HID ? g.hid + gone : 0
