@@ -129,7 +129,10 @@ void main(){
   vec3 seen=sight(at);
   vec4 st=stirred(at);
   vec2 b2=textureLod(bed,((at+lay.x)/lay.y+.5)/lay.z,0.).xy;
-  tall*=smoothstep(.62,.74,sqrt(max(1.-dot(b2,b2),0.)));
+  float up_=sqrt(max(1.-dot(b2,b2),0.));
+  // Where the ground is so steep that it is rock (land.ts, bare_ there: the same sum) none of it stands but along the hem: it had gone on there for five degrees more, as cut slivers on what looked like concrete (an art director, 2027-01-01).
+  if(up_<.86&&.775-up_+.22*(textureLod(marks,vec3(at/17.,${BLOTS}.),0.).r-.5)+.12*(textureLod(marks,vec3(at/71.,${BLOTS}.),0.).b-.5)>.012) { none(); return; }
+  tall*=mix(.55,1.,smoothstep(.62,.74,up_));
 #ifdef HIGH
   // On the line to him a blade is gone or lies there whole, one in twenty-five, and one in ten where his wheel has just been: cut down to a stub it had been a small leaf printed on the ground (an art director, 2027-01-01).
   float die_=fract(k.z*37.1+k.y*11.7), share_=.04+.06*clamp(st.z,0.,1.), lies_=1.-smoothstep(share_-.008,share_,die_), down_=lies_*smoothstep(.15,.7,seen.z);
@@ -137,7 +140,8 @@ void main(){
 #else
   tall*=mix(1.,.6,seen.z);
 #endif
-  if(tall<.05||room(at,y)<min(tall,.8)*1.1) { none(); return; }
+  // (As much room as it is high, up to three metres: asked for no more than one of them, all that is taller had come up through the top of every boulder and stood there on bare stone. What hangs higher than that is a rail or a bough, and it grows on under those.)
+  if(tall<.05||room(at,y)<min(tall,3.)*1.1) { none(); return; }
   // A tuft bends one way, and the tuft beside it nearly so; one in eight goes its own.
   float own_way=step(.87,fract(k.y*7.7+r.w*3.3)), turn=small.b*12.57+big.g*6.28+(k.y-.5)*mix(1.5,6.28,own_way), up=blade.y, side=blade.x;
   vec2 way=vec2(cos(turn),sin(turn));

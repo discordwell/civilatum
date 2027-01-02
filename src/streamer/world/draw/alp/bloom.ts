@@ -65,7 +65,7 @@ void main(){
   if(whose.x<.5&&g.x>2.) tall=max(tall,min(g.x*mix(.9,1.12,k.w),tall*2.));
   if(whose.x>.5&&whose.x<1.5) tall*=clamp(g.x/7.2,.55,1.3);
   float full=tall;
-  if(room(at,y)<min(least_,1.2)) { none(); return; }
+  if(room(at,y)<min(least_,3.)) { none(); return; }
   // (An ear goes altogether, here and before the lens: what was left of it lay on the floor under him as small leaves.)
   bool ear_=whose.x>.5&&whose.x<1.5;
   size*=ear_?1.-smoothstep(.1,.7,seen.z):mix(1.,whose.x>1.5?.8:.24,seen.z);
