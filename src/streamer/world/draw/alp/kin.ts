@@ -30,10 +30,10 @@ vec3 woodLight(vec3 even, vec3 n, vec4 r, float open_, float sun, float much){
   float day=1.-moonlight, b=max(bright(sky),1e-4), down=.5-.5*even.y;
   sky=mix(sky,b*mix(vec3(1.),glow/max(bright(glow),1e-4)*vec3(1.08,1.,.74),.9),(.55+.25*down)*day*much);
   // (What is darker than its surroundings stays so: it is lifted most where there was least, and never to one tone.)
-  float least=mix((.26*bright(shade)+.54*bright(glow))*(1.-.35*smoothstep(.02,.1,discNight.w)),.13,moonlight)*much, k=b/least;
+  float least=mix((.23*bright(shade)+.475*bright(glow))*(1.-.35*smoothstep(.02,.1,discNight.w)),.13,moonlight)*much, k=b/least;
   // Stone in an ordinary shade stays as it was.
   if(much<1.) sun=max(sun,smoothstep(.5,1.1,k));
-  sky*=max(1.,mix(.78,1.,smoothstep(0.,1.,k))/max(k,1e-3));
+  sky*=max(1.,mix(.88,1.,smoothstep(0.,1.,k))/max(k,1e-3));
   return mix(sky*mix(1.,open_,.7)*(1.+1.3*clamp(dot(n-even,normalize(vec3(key.x,.3,key.z))),-.45,.6)),was,sun);
 }
 /** What stands round a point (\`r\`), as \`painted\` wants it, for what is not lit there as everything else is: old wood in the shade, and in the evening stone. */

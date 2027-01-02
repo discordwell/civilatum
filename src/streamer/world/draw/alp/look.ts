@@ -271,8 +271,9 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
   vec2 sunq=runs(key-n*dot(key,n),n,qx,qy,px,py)/max(dot(n,key),.1), dq=runs(vec3(0.,-1.,0.),n,qx,qy,px,py);
   // Wood has a near and a far: its lines are a third as black as they were, for the light from the side shows how deep they are; every fourth piece is a quiet one; and from six wheels on only its tone is left. Several hundred black
   // lines, as strong at the ridge as before the lens, had been louder than he (two art directors, 2027-01-02).
+  // (A wall keeps more of them than a roof or a floor: there are ten boards of it and not a hundred, and without a grain it was blurred paint beside sharp grass: a stranger, 2027-01-02.)
   // (Not in the cellar: there nobody is lost among them, and in its half light a board without them was painted iron; nor does the rain get in there, so nothing of it is silver.)
-  float told_=1.-smoothstep(7.,17.,far), loud_=(id.z>.74?.45:1.)*mix(k==A_SHINGLE?.14:.48,1.,told_), cellar_=0.;
+  float told_=1.-smoothstep(7.,17.,far), loud_=(id.z>.74?.45:1.)*mix(k==A_SHINGLE?.14:mix(.82,.48,smoothstep(.3,.7,abs(N0.y))),1.,told_), cellar_=0.;
   if(MAY_TIMBER&&k<=A_SHINGLE){
     cellar_=${cellarAt('p')};
     loud_=mix(loud_,1.,.9*cellar_);
@@ -427,7 +428,8 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
       col*=1.+.2*(1.-smoothstep(.0,.16,edge))*(k==A_SHINGLE?0.:1.);
     }
     // Black where the water stands, green where it never dries.
-    float wetness=clamp(damp*1.15+.35*north+.55*(big.r-.5)+.5*(mid.g-.5)-.12,0.,1.)*(1.-dry_);
+    // (High up it is the sky that wets a board, all of it alike: in clouds as large as a door it was a wall somebody had wiped with a dirty cloth.)
+    float wetness=clamp(damp*1.15+.35*north+(.55*(big.r-.5)+.5*(mid.g-.5))*mix(.35,1.,smoothstep(0.,.5,max(damp,up_)))-.12,0.,1.)*(1.-dry_);
     col=mix(col,col*vec3(.5,.49,.45),smoothstep(.25,.95,wetness)*.8);
     // It begins in the joints and at the edges, and goes down from there as the water does; high up on the sunny side there is none.
     float drip_=blots(vec2((p.x+p.z*.8)/3.1,p.y/21.)).g, joint_=1.-smoothstep(0.,side_?.55*min(1.,size.y*.3):.55,min(edge,seam_));
@@ -449,8 +451,9 @@ void alpineLook(int k, vec3 q3, vec3 m3, vec4 on, float own, vec3 p, vec3 way, f
     vec3 air_=blots(q/39.+own*3.);
     float cool=smoothstep(.35,.83,t.a+.3*(air_.g-.5)+.2*(mid.g-.5));
     vec3 col=mix(c*vec3(.79,.83,.89),vec3(.95,.97,1.)*(bright_+.05),cool);
-    col*=max(.09,1.06+1.53*(t.b-.5)+.99*fine)*(.95+.3*(air_.g-.5));
-    open_*=mix(.4,1.,smoothstep(.12,.42,t.b));
+    // (Its cracks are dark brown and not black: a line of ink round every scale was the skin of a lizard, a stranger, 2027-01-02.)
+    col*=max(.34,1.06+1.18*(t.b-.5)+.99*fine)*(.95+.3*(air_.g-.5));
+    open_*=mix(.58,1.,smoothstep(.12,.42,t.b));
     vec4 l=alps(T_LICHEN,q*.9+stretch,qx,qy,.9);
     float r_=0.;
     // On bark it is thin: one sees every ridge through it.
