@@ -22,7 +22,7 @@ function near(from: V3, to: V3): V3 {
   const by = TIPS * Math.tanh(a / TIPS)
   return add(mul(from, Math.cos(by)), aside, Math.sin(by) / far)
 }
-/** Which way is up for the one called `who`, in this picture, where that is `below` for what it stands on and `sways` is how far over it hangs by itself, as a way in the world. */
+/** Which way is up for the one called `who` (a hat is `hat <id>`: one of them is called as a passenger is, snail), in this picture, where that is `below` for what it stands on and `sways` is how far over it hangs by itself, as a way in the world. */
 export function lags(s: State, who: string, below: V3, sways: V3): V3 {
   let mine = all.get(s)
   if (!mine) all.set(s, (mine = new Map()))

@@ -25,7 +25,7 @@ const REACH = 0.26
 function closest(crown: Profile): Round {
   const wide = (d: number): number => { const i = crown.findIndex(([far]) => far >= d); if (i < 1) return crown[i < 0 ? crown.length - 1 : 0]![1]; const [[a, r], [b, q]] = [crown[i - 1]!, crown[i]!]; return r + ((q - r) * (d - a)) / (b - a || 1) }
   let best: Round = { wide: LEAST, high: LEAST, low: 0 }, least = Infinity
-  for (let low = 0; low <= POINT; low += 0.01) for (let high = 0.1; high <= 0.5; high += 0.02) for (let across = LEAST; across <= 0.56; across += 0.01) {
+  for (let low = 0; low <= POINT; low += 0.01) for (let high = 0.1; high <= 0.5; high += 0.02) for (let across = LEAST; across <= 0.56; across += 0.02) {
     let off = 0
     for (let d = low; d <= low + REACH; d += 0.02) off += (across * Math.sqrt(Math.max(0, 1 - Math.max(0, 1 - (d - low) / high) ** 2)) - wide(d)) ** 2
     // The less of a point is in his belly the better.
