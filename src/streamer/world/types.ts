@@ -1419,7 +1419,9 @@ export interface Eye {
   /** Which take it is of a film: from one to another, and back to none, it is a cut, however near the two stand (ride/level.ts `steady`). games/alp/shots.ts */
   take?: number
   /** Other places for the same picture, the one before them the dearest: where the lens stands level it takes the one from which one sees him, and stays there as long as one does. ride/lent.ts */
-  or?: readonly Pick<Eye, 'at' | 'aim'>[]
+  or?: readonly (Pick<Eye, 'at' | 'aim'> & Partial<Pick<Eye, 'wide'>>)[]
+  /** A portrait: part of him is out of it on purpose, and nothing opens or turns for that (ride/compose.ts, `keepsAll`). */
+  part?: boolean
   /** A game's own (Game.eye): so many seconds one takes to get there, and from there; left out: as many as always (ride/lent.ts). games/alp/struck.ts */
   takes?: number
 }

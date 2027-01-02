@@ -27,6 +27,8 @@ export const WINDOW = { z: 81, half: 2.9, sill: 36.6, top: 44.2 } as const
 export const PERCH: readonly [V3, V3] = [[-153.5, HOUSE.floor + 0.35, WINDOW.z], [EAST + 0.4, WINDOW.sill + 0.1, WINDOW.z]]
 /** The little roof below it, on two posts: from the gable down to its edge. */
 export const LID = { x0: EAST, x1: EAST + 12, y0: 36.4, y1: 33, z0: 69.5, z1: 100.6 } as const
+/** Where its posts stand, along its edge. */
+export const LID_POSTS = { x: LID.x1 - 1.1, z: [LID.z0 + 1.5, LID.z1 - 1.5, 83.4] } as const
 export const lidAt = (x: number): number => LID.y0 + ((LID.y1 - LID.y0) * (x - LID.x0)) / (LID.x1 - LID.x0)
 
 /** Up to the ridge, for whoever wants to: a plank from the yard to the corner of the little roof, one from there to the eave, both left behind by whoever last mended the shingles; then over those. */

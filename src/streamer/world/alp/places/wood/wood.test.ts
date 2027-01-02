@@ -7,8 +7,10 @@ import type { V3 } from '../../../types'
 import { FLOATS, Sink } from '../../../../deadwatch/ending/mesh'
 import { CORNER, Plant } from '../../flora/leafage'
 import { footOf, girth, leanAt, trunk } from './bark'
+import { FOREST } from '../alp/forest'
 import { TRUNKS } from './plan'
-import { KINDS, WOODEN_PART } from './sprigs'
+import { KINDS } from './sprigs'
+import { WOODEN_PART } from './strips'
 
 /** From where, which way, and the key to the side, another one every 50 ticks. The first ten of four thousand who had got right into a trunk, the others of 262 who had stood in the foot of one. */
 const CAME: readonly (readonly [x: number, z: number, yaw: number, ...lean: number[]])[] = [
@@ -59,9 +61,27 @@ it('has the outer side of a twig outside', () => {
   let [out, inside] = [0, 0]
   for (let i = 0; i < p.data.length; i += CORNER) {
     const [x, y, z, , nx, , nz, part] = p.data.slice(i, i + 8) as [number, number, number, number, number, number, number, number]
-    // The foot of its stem: that stands upright over where the plant does.
-    if (part === WOODEN_PART.bark && y < 3) x * nx + z * nz > 0 ? out++ : inside++
+    // The foot of its stem: that stands upright over where the plant does. (Its lowest branches hang down beside it.)
+    if (part === WOODEN_PART.bark && y < 0 && Math.hypot(x, z) < 0.5) x * nx + z * nz > 0 ? out++ : inside++
   }
   expect(out).toBeGreaterThan(10)
   expect(inside).toBe(0)
+})
+
+// From below a crown had been a funnel on a pole: its lowest boughs were the shorter the lower they grew (two art directors, 2027-01-01).
+it('has crowns that are broadest where they begin', () => {
+  const w = buildNow(MAPS.alp!), work = w.map.places.find((p) => p.grove)!.grove!(w)
+  let made = work.next()
+  while (!made.done) made = work.next()
+  const boughs = made.value.standing.bough!, trees = [...TRUNKS, ...FOREST].map((t) => ({ t, all: [] as [y: number, long: number][] }))
+  for (let i = 0; i < boughs.length; i += 8) {
+    const [x, y, z, long] = boughs.subarray(i, i + 4) as unknown as [number, number, number, number], far = ({ t }: (typeof trees)[number]): number => Math.hypot(t.x - x, t.z - z)
+    trees.reduce((a, b) => (far(b) < far(a) ? b : a)).all.push([y, long])
+  }
+  for (const { t, all } of trees) {
+    const low = Math.min(...all.map(([y]) => y)), high = Math.max(...all.map(([y]) => y)), tenth = Array.from({ length: 10 }, () => [] as number[])
+    for (const [y, long] of all) tenth[Math.min(9, Math.floor(((y - low) / (high - low)) * 10))]!.push(long)
+    const broad = tenth.filter((longs) => longs.length).map((longs) => longs.reduce((a, b) => a + b, 0) / longs.length)
+    expect(broad[0], `the spruce at ${t.x}, ${t.z}`).toBeGreaterThan(0.93 * Math.max(...broad))
+  }
 })
