@@ -62,8 +62,10 @@ function stack(from: number, to: number, low: (z: number) => number, high: (z: n
   }
   return logs
 }
+/** The wall of wood itself, log by log; their inner ends look into the gap. */
+const MIDDLE = (PILE.x + PILE.inner) / 2, outer = (): Log[] => stack(PILE.north + 3, PILE.south - 3.4, () => PILE.foot, (z) => PILE.top - 0.8 + 0.6 * hills(z / 7, 3, 82), MIDDLE, PILE.inner - PILE.x, 1000)
 function* outside(site: Site): Generator<void, void, void> {
-  const mid = (PILE.x + PILE.inner) / 2, all = stack(PILE.north + 3, PILE.south - 3.4, () => PILE.foot, (z) => PILE.top - 0.8 + 0.6 * hills(z / 7, 3, 82), mid, PILE.inner - PILE.x, 1000)
+  const mid = MIDDLE, all = outer()
   yield
   const [A, B] = [4, 3]
   for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) {
@@ -242,12 +244,13 @@ function nest(site: Site): void {
 }
 function* resin(site: Site): Generator<void, void, void> {
   site.draw((s) => {
-    for (let i = 0; i < 34; i++) {
-      const up = i % 2 === 0, z = 0 + dice(i) * 42, y = (up ? laneOn(z) : laneUp(z)) + 1 + 3.4 * dice(i + 5), x = PILE.inner + 0.14, r = 0.05 + 0.08 * dice(i + 9)
-      if (free(z, y)) continue
+    // On the ends of the logs, each where that one ends: at one depth for all of them half had hung in the air (a stranger, 2027-01-02).
+    const logs = outer().filter(({ o: [, y, z] }) => z > -2 && z < 43 && [laneUp(z), laneOn(z)].some((low) => y > low + 0.9 && y < low + 4.6))
+    for (let i = 0; i < 30; i++) {
+      const { o, w, h, long } = logs[Math.floor(dice(i * 3 + 1) * logs.length)]!, x = o[0] + long / 2 + 0.02, y = o[1] + 0.5 * h * (dice(i + 5) - 0.6), z = o[2] + w * (dice(i + 7) - 0.5), r = 0.05 + 0.08 * dice(i + 9)
       // A drop that has run, and stopped.
-      stone(s, turned([x + 0.1, y, z], 0), [r * 0.8, r * 1.2, r], [0.42, 0.23, 0.05], i, { stuff: ALP.dew, fine: 8, flat: 0 })
-      stone(s, turned([x + 0.06, y + r * 2.2, z], 0), [r * 0.35, r * 2, r * 0.4], [0.4, 0.23, 0.06], i + 3, { stuff: ALP.dew, fine: 6, flat: 0 })
+      stone(s, turned([x, y, z], 0), [r * 0.7, r * 1.2, r], [0.5, 0.26, 0.05], i, { stuff: ALP.resin, fine: 12, flat: 0 })
+      stone(s, turned([x, y + r * 2.2, z], 0), [r * 0.3, r * 2, r * 0.4], [0.48, 0.26, 0.06], i + 3, { stuff: ALP.resin, fine: 8, flat: 0 })
     }
     // Cobwebs in two corners, old ones.
     for (const [x, y, z, k] of [[PILE.wall + 0.1, laneUp(33) + 4.6, 33, 1], [PILE.inner + 0.3, laneOn(12) + 4.4, 12, -1]] as const) for (let i = 0; i < 6; i++) { const a = (i / 5) * 1.5, b: V3 = [x - k * Math.cos(a) * 1.9, y + 0.3 - Math.sin(a) * 1.8, z], g = between([x, y + 0.4, z], b); if (g.half > 0.1) pole(s, g.f, { half: g.half, r: [0.012, 0.012], c: [0.7, 0.72, 0.75], seed: i, sides: 3, knots: 0, crook: 0, every: 9 }) }

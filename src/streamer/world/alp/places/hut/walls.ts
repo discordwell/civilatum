@@ -24,7 +24,7 @@ function face(s: Sink, f: Frame, w: number, h: number, c: RGB, seed: number, stu
 }
 /** The same as one sees it from a hand's breadth away, where a way goes along under it: round at its edges, with the blows of the hammer in its face. With ten corners each of them had been a hexagon of cement there. */
 function nearFace(s: Sink, f: Frame, w: number, h: number, c: RGB, seed: number, stuff: number): void {
-  const N = 20, out = 0.16 + 0.26 * dice(seed + 11), corner = 0.3 + 0.35 * dice(seed + 2), rows = [[-0.7, 1], [0.08 * out, 0.985], [0.6 * out, 0.93], [0.93 * out, 0.8], [1.07 * out, 0.42], [1.1 * out, 0.02]] as const
+  const N = 20, out = 0.16 + 0.26 * dice(seed + 11), corner = 0.3 + 0.35 * dice(seed + 2), rows = [[-0.7, 1], [0.08 * out, 0.985], [0.6 * out, 0.93], [0.93 * out, 0.8], [1.07 * out, 0.42], [1.1 * out, 0.003]] as const
   skin(s, rows.map(([z, k], j) => Array.from({ length: N }, (_, i): V3 => {
     const a = (i / N) * Math.PI * 2, [x, y] = [Math.cos(a), Math.sin(a)], p = 2.6 + 5 * corner, r = (Math.abs(x) ** p + Math.abs(y) ** p) ** (-1 / p) * (1 + 0.035 * hills(x * 1.7 + seed, y * 1.7, 41) + 0.02 * hills(x * 4.1, y * 4.1 + seed, 42)), [u, v] = [Math.max(-1.01, Math.min(1.01, x * r)) * k, Math.max(-1.01, Math.min(1.01, y * r)) * k]
     return place(f, [u * w, v * h, z + (j > 0 ? 0.07 * hills(u * w * 0.9 + seed * 1.3, v * h * 0.9, 43) + 0.03 * hills(u * w * 2.6, v * h * 2.6 + seed, 44) : 0)])
