@@ -34,11 +34,13 @@ const FINGERS = [[0.84, 2.62], [1.0, 2.78], [1.17, 2.84], [1.34, 2.74], [1.52, 2
 const DARK = ['black', 'black', 'gloss'] as const, UP: V3 = [0, 1, 0]
 /** Small feathers that lie so close that one sees none of them; and over so many metres her slate neck runs into her breast. */
 const CLOSE = (): number => 0.34
+/** On an arm they grow only on top, for its front edge and its lower side are smooth; and only between its joints, where the next piece of it lies over this one they had been black knots. */
+const ontop = (from: number, to: number) => ([, y, z]: V3): number => (y > 3.06 && z > from && z < to ? 1 : 0)
 const wing: Part[] = [
-  // Arm and hand under small feathers so close that they are one surface; over the roots of the flight feathers two rows of larger ones, each over the next, as tiles lie: so one sees a wing, and not boards on an arm (two art directors, 2027-01-01).
-  { stuff: 'plume', paint: DARK, seam: CLOSE, bone: 'w1R', pair: true, table: 'wing', soft: 0.16, cell: 1.2, lumps: [{ at: WING[0]!, to: WING[1]!, r: 0.28, thin: 0.19 }, { at: [0.2, 3.0, 1.28], r: [0.66, 0.085, 0.82] }], hair: { many: 170, long: 0.34, wide: 0.26, stands: 0.03, wild: 0.05, form: 'feather', way: () => [-1, 0, 0.12] } },
-  { stuff: 'plume', paint: DARK, seam: CLOSE, bone: 'w2R', pair: true, table: 'wing', soft: 0.14, cell: 1.2, lumps: [{ at: WING[1]!, to: WING[2]!, r: 0.19, thin: 0.13 }, { at: [0.36, 3.0, 2.62], r: [0.56, 0.07, 0.92], turn: [0, 0.34, 0] }], hair: { many: 180, long: 0.34, wide: 0.24, stands: 0.028, wild: 0.05, form: 'feather', way: () => [-1, 0, 0.16] } },
-  { stuff: 'plume', paint: DARK, seam: CLOSE, bone: 'w3R', pair: true, table: 'wing', soft: 0.1, cell: 1.1, lumps: [{ at: WING[2]!, to: [0.62, 3.0, 4.3], r: 0.13, thin: 0.06 }, { at: [0.52, 3.0, 3.86], r: [0.48, 0.05, 0.62] }], hair: { many: 110, long: 0.34, wide: 0.2, stands: 0.025, wild: 0.05, form: 'feather', way: () => [-0.9, 0, 0.5] } },
+  // Arm and hand under small feathers so close that they are one surface; over the roots of the flight feathers two rows of larger ones, each over the next, as tiles lie: so one sees a wing, and not boards on an arm (two art directors, 2027-01-01). The small ones are there from near only: in the coarser net they had been stumps.
+  { stuff: 'plume', paint: DARK, seam: CLOSE, bone: 'w1R', pair: true, table: 'wing', soft: 0.16, cell: 1.2, lumps: [{ at: WING[0]!, to: WING[1]!, r: 0.28, thin: 0.19 }, { at: [0.2, 3.0, 1.28], r: [0.66, 0.085, 0.82] }], hair: { sheer: true, many: 110, dense: ontop(0.9, 1.6), long: 0.34, wide: 0.26, stands: 0.03, wild: 0.05, form: 'feather', way: () => [-1, 0, 0.12] } },
+  { stuff: 'plume', paint: DARK, seam: CLOSE, bone: 'w2R', pair: true, table: 'wing', soft: 0.14, cell: 1.2, lumps: [{ at: WING[1]!, to: WING[2]!, r: 0.19, thin: 0.13 }, { at: [0.36, 3.0, 2.62], r: [0.56, 0.07, 0.92], turn: [0, 0.34, 0] }], hair: { sheer: true, many: 110, dense: ontop(2.3, 3.05), long: 0.34, wide: 0.24, stands: 0.028, wild: 0.05, form: 'feather', way: () => [-1, 0, 0.16] } },
+  { stuff: 'plume', paint: DARK, seam: CLOSE, bone: 'w3R', pair: true, table: 'wing', soft: 0.1, cell: 1.1, lumps: [{ at: WING[2]!, to: [0.62, 3.0, 4.3], r: 0.13, thin: 0.06 }, { at: [0.52, 3.0, 3.86], r: [0.48, 0.05, 0.62] }], hair: { sheer: true, many: 60, dense: ontop(3.6, 9), long: 0.34, wide: 0.2, stands: 0.025, wild: 0.05, form: 'feather', way: () => [-0.9, 0, 0.5] } },
   { stuff: 'plume', paint: DARK, bone: 'w1R', pair: true, table: 'wing', vanes: [
     ...row(6, [0.3, 2.955, 0.62], [0.3, 2.955, 1.9], [-1, 0, 0], [-1, 0, 0.1], () => 1.75, 0.5, UP, 0.05, { ends: 0.88 }),
     ...row(7, [0.16, 3.05, 0.56], [0.18, 3.05, 1.92], [-1, -0.04, 0.01], [-1, -0.04, 0.1], () => 0.92, 0.4, UP, 0.03, { ends: 0.8 }), ...row(7, [0.34, 3.1, 0.64], [0.36, 3.09, 1.96], [-1, -0.05, 0.02], [-1, -0.05, 0.12], () => 0.66, 0.36, UP, 0.03),
@@ -65,7 +67,7 @@ const JACKDAW = figure({
   id: 'alp.jackdaw', cell: 0.13, reach: 5.6, stays: true,
   bones: { body: [0, 0, 0], neck: [0.95, 3.02, 0], head: HEAD, bill: [2.0, 3.48, 0], eyeR: EYE, eyeL: [EYE[0], EYE[1], -EYE[2]], tail: [-1.55, 2.0, 0], foldR: [0.75, 2.9, 0.6], foldL: [0.75, 2.9, -0.6],
     rootR: WING[0]!, rootL: left(WING[0]!), w1R: WING[0]!, w1L: left(WING[0]!), w2R: WING[1]!, w2L: left(WING[1]!), w3R: WING[2]!, w3L: left(WING[2]!), thighR: [0, 0, 0], thighL: [0, 0, 0], shankR: [0, 0, 0], shankL: [0, 0, 0], footR: [0, 0, 0], footL: [0, 0, 0] },
-  paints: { black: 0x2c2938, grey: 0x52648a, gloss: 0x42567c, horn: 0x26252c, pale: 0xdbe5ee, pupil: 0x08080a, lid: 0x454954, gape: 0x8a4a4a },
+  paints: { black: 0x2c2938, grey: 0x5f7299, gloss: 0x42567c, horn: 0x26252c, pale: 0xdbe5ee, pupil: 0x08080a, lid: 0x454954, gape: 0x8a4a4a },
   skins: [
     { stuff: 'plume', paint: ['black', 'grey', 'gloss'], seam: CLOSE, soft: 0.3, lumps: BODY, hair: { ...lie, dense: (p) => 1 + 1.2 * clamp((p[0] - 0.9) * 1.6) },
       // The grey goes from behind her eye over the nape, and stops where the back begins.
