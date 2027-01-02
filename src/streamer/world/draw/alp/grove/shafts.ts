@@ -91,9 +91,9 @@ void main(){
   // It comes out of the mist and goes into it again.
   much*=smoothstep(1.,9.,t1)*(1.-.35*smoothstep(60.,150.,t0));
   float cover=(1.-exp(-much))*(thick_>1.?.62:1.);
-  // (By the moon it is silver, and there is less of it.)
-  vec3 lit=glow*mix(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46),vec3(.42,.46,.5),moonlight)+shade*.05;
-  color=vec4(packed(lit),cover*(1.-.45*moonlight));
+  // (By the moon it is silver.)
+  vec3 lit=glow*mix(thick_>1.?vec3(.7,.56,.36):vec3(.62,.58,.46),vec3(.5,.55,.6),moonlight)+shade*.05;
+  color=vec4(packed(lit),cover);
 }`
 
 export const DUST_VERTEX = `
