@@ -58,7 +58,7 @@ export function reaches(p: Pose, at: number, r: Wheel, mine: number, dips: numbe
   p.fore += (beside * 0.9 * r.radius * Math.sin(corner)) / mine
   p.up -= (beside * r.radius * (1 - Math.cos(corner))) / mine
   // (There he stretches his legs, or his belly lies before them for whoever looks up at him.)
-  p.up += 0.12 * beside
+  p.up += 0.28 * beside
   // The hips go down and he gets longer by as much: so the head stays level.
   p.up -= 0.17 * wide + (0.05 / mine) * gives
   p.coil = mix(p.coil, Math.min(p.coil, 0) - 0.3, wide) + 0.08 * gives
