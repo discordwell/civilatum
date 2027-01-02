@@ -1,16 +1,16 @@
-// After the show. First Streamr.tv, where everybody plays his game, until a key; then the picture he posts: the finished game, running, with his name and his
+// After the show. First Streamr.tv, where everybody plays his game, until a key; then the picture he posts: the finished game, with its name, his name and his
 // face on it, and the receipt of the run. From there he goes on with the stream (user, 2026-12-31: "Anyhow, you can continue playing"), or begins a new run. A
 // reload comes back to the page until he has done one of the two.
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BUILDS, PIVOT, TIERS } from '../../builds'
-import type { Cover, PlaytestReport } from '../../builds'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { FINISHED_TIER, PIVOT } from '../../builds'
+import type { Cover } from '../../builds'
 import { BuildView } from '../../builds/BuildView'
 import { drawsGl } from '../../builds/drawsGl'
-import { Logo } from '../../builds/titles/Logo'
-import { ENDINGS } from '../../content/screens'
+import { still, TitleCard } from '../../builds/titles'
+import { ENDINGS, FINISHED_TEXT } from '../../content/screens'
 import type { EndingText, EndingWhen } from '../../content/screens'
 import { useChannel } from '../../identity/record'
-import { AllPlaying, DrawnGame, EndingCard } from '../../launch'
+import { AllPlaying, EndingCard } from '../../launch'
 import type { RunReceipt } from '../../launch'
 import { carried } from '../../sim/systems/build'
 import { clockLabel, paceOf, scoreValue } from '../../sim/systems/clock'
@@ -20,6 +20,7 @@ import type { GameState } from '../../sim/types'
 import { gameOut } from '../audio/engine'
 import { FACE_WIDE } from '../desk/grid'
 import { fmtInt, fmtMoney } from '../format'
+import { FINISHED_BUILD } from '../panes'
 import { readBest, sensesClass } from '../save'
 import { act, useGame } from '../store'
 import { NewRunAsk, startOver } from './RunMenu'
@@ -113,90 +114,55 @@ function Playing({ s, onNext }: { s: GameState; onNext: () => void }) {
   )
 }
 
-/** The card's picture opens here, so many seconds later: on the road that plays the tune, on his way to the prairie. An even seed goes
- * there (world/isle/tour.ts). */
-const OPENS = { at: { at: [-26, 4.2, 169], yaw: Math.PI }, after: 5.4 } as const
-const FINISHED = TIERS.length - 1
-
-/** What else is on the card's picture: your face (.ln-author) in its corner, and between that and the title the room for him and all his hats. */
-function useRoom() {
+/** Your face (.ln-author) in the corner of the picture, as large as it is there: he is never led behind it. */
+function useFace() {
   const picture = useRef<HTMLDivElement>(null)
-  const [room, setRoom] = useState<{ face: Cover; spot: { x: number; foot: number; top: number } } | null>(null)
+  const [face, setFace] = useState<Cover | null>(null)
   useLayoutEffect(() => {
     const el = picture.current!
     const measure = (): void => {
       const { clientWidth: w, clientHeight: h } = el
       const wide = Math.min(0.347 * h, 0.1 * w + 0.17 * h)
       const high = wide / FACE_WIDE
-      // As .sm-finished-title has it (ending.css): on the right, or in a tall picture over him.
-      const tall = w / h < 1.2
-      const title = tall ? Math.min(0.54 * h, 0.92 * w) : Math.min(0.78 * h, 0.177 * w + 0.47 * h, 0.92 * w)
-      const spot = tall ? { x: (wide + w) / 2, foot: 0.93 * h, top: 0.07 * h + 0.73 * title } : { x: (wide + 0.985 * w - title) / 2, foot: 0.88 * h, top: 0.09 * h }
-      setRoom({ face: { x: 0, y: h - high, w: wide, h: high }, spot })
+      setFace({ x: 0, y: h - high, w: wide, h: high })
     }
     measure()
     const watch = new ResizeObserver(measure)
     watch.observe(el)
     return () => watch.disconnect()
   }, [])
-  return { picture, room }
+  return { picture, face }
 }
 
 /** What moves him, in the finished game too. */
 const MOVES = /^(?:[wasd ]|Arrow\w+)$/i
 
 /**
- * The finished game on autopilot, in the middle of it and with the hats he found, and its title: past the game's own, for the
- * card has one. Drawn small and shown large: it is the only thing that costs here.
+ * The finished game: he on the ox in the last sun, and its name (builds/titles/Alp.tsx).
  *
- * And it is his: the first key that moves him takes it over from where it is, and Esc gives it back. "That is the moment I wanted to play most", and W and D did nothing
- * (a stranger, 2026-12-29).
+ * And it is his: the first key that moves him begins it, in the same picture, and Esc gives that back. "That is the moment I wanted to play most", and W and D did nothing
+ * (a stranger, 2026-12-29). Until then none of it is fetched, and nothing here costs anything.
  */
-function Finished({ s, seed, mine, onMine }: { s: GameState; seed: number; mine: boolean; onMine: (mine: boolean) => void }) {
-  const id = useId()
-  const { picture, room } = useRoom()
-  const [run, setRun] = useState(0)
+function Finished({ s, mine, onMine }: { s: GameState; mine: boolean; onMine: (mine: boolean) => void }) {
+  const { picture, face } = useFace()
   const [gl] = useState(drawsGl)
-  /** Whoever has it to the end, or gives it back, begins again: he at the title, the autopilot out on the road. */
-  const [fromTitle, setFromTitle] = useState(false)
-  const input = useMemo(() => {
-    const { tier } = TIERS[FINISHED]!
-    return { tier, seed: seed + run * 7919, bugs: [], ...carried(s, tier), at: fromTitle ? null : OPENS.at }
-  }, [s, seed, run])
-  const pressed = useRef<string | null>(null)
+  const input = useMemo(() => ({ tier: FINISHED_TIER, seed: Math.abs(s.seed), bugs: [], ...carried(s, FINISHED_TIER), at: null }), [s.seed])
   useEffect(() => {
     if (!gl || mine) return
     const onKey = (e: KeyboardEvent): void => {
       if (e.altKey || e.ctrlKey || e.metaKey || !MOVES.test(e.key)) return
       e.preventDefault()
-      pressed.current = e.key
       onMine(true)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [gl, mine])
-  // The game listens from now on, and has not heard the key that began it.
-  useEffect(() => {
-    if (mine && pressed.current) window.dispatchEvent(new KeyboardEvent('keydown', { key: pressed.current }))
-    pressed.current = null
-  }, [mine])
-  const over = ({ endReason }: PlaytestReport): void => {
-    const goesOn = mine && endReason !== 'quit'
-    setFromTitle(goesOn || (!mine && run > 0))
-    if (!goesOn) onMine(false)
-    setRun((r) => r + 1)
-  }
   return (
     <>
-      <div className="sm-finished" data-mine={mine || undefined} ref={picture}>
-        {gl
-          ? <BuildView key={run} input={input} underWay={fromTitle ? 0 : OPENS.after} bot={!mine} demo={!mine} keys={mine} cover={room?.face} spot={mine ? undefined : room?.spot} sound={mine ? gameOut : undefined} onReport={over} />
-          : room && <DrawnGame spot={room.spot} />}
+      <div className="sm-finished" ref={picture}>
+        {mine ? <BuildView input={input} finished keys cover={face} sound={gameOut} onReport={() => onMine(false)} /> : <TitleCard build={FINISHED_BUILD} at={still} />}
       </div>
-      {gl && <p className="sm-finished-keys">{mine ? <><kbd>Esc</kbd>Let it roll</> : <><kbd>W</kbd>Play it</>}</p>}
-      <svg className="sm-finished-title" data-mine={mine || undefined} viewBox="-30 -30 660 480" role="img" aria-label={BUILDS.bigCheese.title}>
-        <Logo id={id} at={9} beta={false} narrow={false} />
-      </svg>
+      {gl && <p className="sm-finished-keys">{mine ? <><kbd>Esc</kbd>{FINISHED_TEXT.leave}</> : <><kbd>W</kbd>Play it</>}</p>}
     </>
   )
 }
@@ -213,7 +179,7 @@ function Card({ s }: { s: GameState }) {
   const receipt = runReceipt(s)
   return (
     <EndingCard
-      game={<Finished s={s} seed={2 + 2 * (Math.abs(s.seed) % 500)} mine={mine} onMine={setMine} />}
+      game={<Finished s={s} mine={mine} onMine={setMine} />}
       busy={mine}
       name={name}
       ending={pickEnding(s, receipt)}

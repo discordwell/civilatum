@@ -108,9 +108,6 @@
   position: absolute;
   inset: 0;
 }
-.bv-wait.bare {
-  background: linear-gradient(#4fa6ee, #cbeaf8 70%);
-}
 .bv-wait p {
   position: absolute;
   left: calc(var(--face-l, 0px) + 22px);
