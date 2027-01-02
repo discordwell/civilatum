@@ -102,9 +102,13 @@ const BEDS: readonly number[] = (() => { const b = [0.55]; for (let j = 0; b[j]!
 const LAST = BEDS.findIndex((d) => d > FINE)
 /** How far a bed stands out, `s` metres along the rim: it has broken into blocks, and each of them has come forward or gone back. `own`: other dice, for something else that each block has. */
 function juts(j: number, s: number, own = 0): number {
-  const wide = 2.1 + 3.4 * hash(j, 5, 72) + 0.16 * BEDS[j]!, u = s / wide + 7.3 * hash(j, 6, 73), i = Math.floor(u), soft = rise(0.86, 1, u - i)
+  const u = blocks(j, s), i = Math.floor(u), soft = rise(0.86, 1, u - i)
   return mix(hash(i, j, 74 + own), hash(i + 1, j, 74 + own), soft)
 }
+/** In blocks of that bed, counted from the beginning of the rim. */
+const blocks = (j: number, s: number): number => s / (2.1 + 3.4 * hash(j, 5, 72) + 0.16 * BEDS[j]!) + 7.3 * hash(j, 6, 73)
+/** How much of a joint there is between one block and the next, 1 in the middle of it: deep, and dark. */
+const gapes = (j: number, s: number): number => { const u = blocks(j, s), i = Math.floor(u); return Math.exp(-(((u - i - 0.93) * (2.1 + 3.4 * hash(j, 5, 72)) / 0.42) ** 2)) * rise(0.25, 0.7, hash(i, j, 99)) }
 const standsAt = ({ stands }: Column, deep: number): number => { const k = clamp(rowOf(deep), 0, stands.length - 1.001), i = Math.floor(k); return mix(stands[i]!, stands[i + 1]!, k - i) }
 /** Every fourth bed has held for longer than those over it: a bench, here a step wide and there only a hand. So far all of them down to this one have come forward. */
 function benches(j: number, s: number): number {
@@ -114,10 +118,11 @@ function benches(j: number, s: number): number {
 }
 function point(c: Column, j: number, u: number, inset: number): V3 {
   const d0 = BEDS[j]!, d1 = BEDS[j + 1]!, deep = mix(d0, d1, u), free = rise(0.5, 7, deep) * (1 - 0.8 * c.wet)
-  const y = mix(c.top, c.even, rise(2, 12, deep)) - deep + 0.5 * free * (lump(c.s / 9, j * 0.13, 0.5, 75) - 0.5) * Math.min(2, 0.3 * (d1 - d0) + 0.6)
+  // (No block lies quite as high as the next one, and its edge is chipped: ruled through they were sheets of paper, one over the other. A stranger, 2027-01-02.)
+  const y = mix(c.top, c.even, rise(2, 12, deep)) - deep + free * Math.min(0.55, 0.3 * (d1 - d0)) * (juts(j, c.s, 40) - 0.5) + 0.16 * free * hills(c.s / 1.3, j * 2.7, 89) + 0.5 * free * (lump(c.s / 9, j * 0.13, 0.5, 75) - 0.5) * Math.min(2, 0.3 * (d1 - d0) + 0.6)
   // Ribs and gullies run through all the beds, ledges through one; and not every joint has opened.
   const rib = 1 - Math.abs(2 * lump(c.s / 17, y / 50, 0.5, 76) - 1), ribs = 3.4 * (rib * rib - 0.25) * free, held = hash(j, 11, 85) < 0.3 ? 1.7 : 1, block = (0.16 + 1.15 * held * free * Math.min(1, 0.55 + 0.06 * (d1 - d0))) * juts(j, c.s), open = 0.2 + 1.3 * juts(j, c.s, 20)
-  const r = standsAt(c, c.top - y) + 0.3 + Math.max(0, ribs) + block + free * benches(j, c.s) - inset * (0.25 + 0.75 * free) * open, p: V3 = [c.x + c.out[0] * r, y, c.z + c.out[1] * r], n = 0.3 * (0.35 + 0.65 * free) * lumps(p, 2.3, 77)
+  const r = standsAt(c, c.top - y) + Math.max(0.22, 0.3 + Math.max(0, ribs) + block + free * benches(j, c.s) - inset * (0.25 + 0.75 * free) * open - 0.75 * free * gapes(j, c.s)), p: V3 = [c.x + c.out[0] * r, y, c.z + c.out[1] * r], n = 0.3 * (0.35 + 0.65 * free) * lumps(p, 2.3, 77)
   return [p[0] + c.out[0] * n, p[1] + 0.35 * n, p[2] + c.out[1] * n]
 }
 
@@ -140,7 +145,7 @@ function beds(s: Sink, o: V3, all: readonly Column[], rows: readonly (readonly [
 function soil(s: Sink, o: V3, all: readonly Column[]): void {
   const points: V3[] = []
   for (const [deep, off] of [[0.1, -0.75], [0.16, 0.12], [0.34, 0.24], [0.66, 0.32], [0.9, 0.42]] as const) for (const c of all) {
-    const k = deep * (0.75 + 0.5 * hills(c.s / 3.1, 0.5, 81)) + 0.05, r = off < 0 ? off : standsAt(c, k) + off + 0.08 * hills(c.s / 1.7, deep * 3, 82)
+    const thick = 0.5 + 1.1 * lump(c.s / 2.7, 0.5, 0.5, 81) + 0.25 * hills(c.s / 1.1, 0.5, 90), k = deep * thick + 0.05, r = off < 0 ? off : standsAt(c, k) + off * (0.5 + 0.9 * thick) + 0.16 * hills(c.s / 1.7, deep * 3, 82) * deep
     points.push([c.x + c.out[0] * r - o[0], c.top - k - o[1], c.z + c.out[1] * r - o[2]])
   }
   skin(s, points, all.length, (p) => mul(LOAM, 0.8 + 0.35 * lump(p[0] * 0.9, p[1] * 2, p[2] * 0.9, 83)) as unknown as RGB, ALP.soil)
@@ -149,7 +154,7 @@ function soil(s: Sink, o: V3, all: readonly Column[]): void {
 function roots(s: Sink, o: V3, all: readonly Column[]): void {
   for (const c of all) for (let k = 0; k < 2; k++) {
     const h = (n: number): number => hash(Math.round(c.s / STEP) * 3 + k, n, 84)
-    if (h(1) > 0.46 * (1 - c.wet)) continue
+    if (h(1) > 0.6 * (1 - c.wet)) continue
     const long = 0.5 + 1.5 * h(2) ** 2, side: V3 = [-c.out[1], 0, c.out[0]], out: V3 = [c.out[0], 0, c.out[1]], sway = 0.7 * (h(3) - 0.5), from = add(add([c.x - o[0], c.top - 0.22 - 0.35 * h(4) - o[1], c.z - o[2]], out, standsAt(c, 0.5)), side, STEP * (h(5) - 0.5))
     const line = [0, 0.2, 0.5, 1].map((u) => add(add(add(from, out, 0.36 * Math.sin(Math.min(1, u * 2.2) * 1.57) * (0.6 + 0.6 * h(6))), [0, 1, 0], -long * u * u - 0.1 * u), side, sway * u + 0.1 * Math.sin(u * 7 + 9 * h(7))))
     tube(s, along(line, (u) => 0.055 * (0.6 + 0.8 * h(8)) * (1 - 0.8 * u), unit(side)), { c: mul(ROOT, 0.8 + 0.5 * h(9)) as unknown as RGB, stuff: ALP.stalk, segs: 4 })
