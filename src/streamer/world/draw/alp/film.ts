@@ -47,7 +47,8 @@ vec3 developed(vec3 c, float night){
   // When the sun has gone the sky over the meadow is violet, and that is all the light it has: as green as at noon it had been lit from somewhere else (an art director, twice, 2027-01-01).
   // (And it is slate by then, and darker than he is: meadow, apple tree and firs are all of them green things in the last light. Two art directors, 2027-01-02.)
   c=mix(c,bright(c)*vec3(.58,.73,.82),leaf_*.72*smoothstep(.02,.12,night)*(1.-.8*smoothstep(.3,.9,night)));
-  c.b=mix(c.b,min(c.b,.048*c.r+.002),red_);
+  // (Nor any less of it than that: in full sun the gold of the light had taken the last of its blue, and the cheese was orange on the bridge and crimson two turns on: an art director, 2027-01-02.)
+  c.b=mix(c.b,clamp(c.b,.02*c.r,.048*c.r+.002),red_);
   return dis(min(c,1.));
 }
 `
