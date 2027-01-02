@@ -28,7 +28,8 @@ vec3 woodLight(vec3 even, vec3 n, vec4 r, float open_, float sun, float much){
   sun*=smoothstep(-.1,.3,dot(n,key));
   if(sun>=1.) return was;
   float day=1.-moonlight, b=max(bright(sky),1e-4), down=.5-.5*even.y;
-  sky=mix(sky,b*mix(vec3(1.),glow/max(bright(glow),1e-4)*vec3(1.08,1.,.74),.9),(.55+.25*down)*day*much);
+  // (What looks up sees the sky, and his shadow on a deck stays blue: as warm as a wall it had been gone.)
+  sky=mix(sky,b*mix(vec3(1.),glow/max(bright(glow),1e-4)*vec3(1.08,1.,.74),.9),min(.18+.98*down,1.)*day*much);
   // (What is darker than its surroundings stays so: it is lifted most where there was least, and never to one tone.)
   float least=mix((.23*bright(shade)+.475*bright(glow))*(1.-.35*smoothstep(.02,.1,discNight.w)),.13,moonlight)*much, k=b/least;
   // Stone in an ordinary shade stays as it was.
