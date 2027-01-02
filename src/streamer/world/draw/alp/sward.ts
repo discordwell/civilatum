@@ -83,6 +83,8 @@ vec3 swardLit(vec3 c, vec3 n, vec3 way, float sun, vec4 r, float far, vec4 g, ve
   // And in the same patches of light as what grows on it, and the same quiet behind him.
   float side_, calm=quiet(eye+way*far,side_);
   sun*=mix(patchy(patched(p,gust_,far)),.5,calm);
+  // (As dark as the blades on it when the sun has gone: blades.ts.)
+  if(discNight.w>.02) sun*=1.-GRASS_DUSK*afterglow-moonlight*(1.-GRASS_MOON.z);
   float into=max(dot(way,key),0.), slip=slanted(-dot(way,n),3.), off=smoothstep(4.,34.,far);
   vec3 gone=pow(max(c,vec3(1e-4)),vec3(.72,.7,.95))*vec3(1.02,1.12,.5);
   vec3 lit=glow*sun*(c*(.3+.55*max(dot(n,key),0.))+gone*off*(.1+.5*into*into*into)*(.4+.6*slip));

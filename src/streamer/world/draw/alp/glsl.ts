@@ -72,11 +72,14 @@ float flecks(vec2 p, float lit){
  * tips. And behind him it is quiet. Whoever grows asks it, and the ground it stands on. Asks for AIR and COMMON before it.
  */
 export const PATCHES = `
+/** How much of its light the grass keeps when the sun has gone: less of it by so much at dusk; and by the moon a tuft, the one in five that still has silver on its tips, the ground under them, and a flower. So the meadow is dark, and not grey, and he is what one sees (two art directors, 2027-01-02: the tips of a bush had been as bright as his cheek). */
+const float GRASS_DUSK=.45;
+const vec4 GRASS_MOON=vec4(.31,.8,.38,.7);
 /** x: how much of its light the sun leaves there, 0 to 1; y: whether that is one of the clumps it shines through. \`gust\`: how much wind there is now, for what it lays over lies in another light; \`d\`: metres from the lens, for from the hill they would be army cloth. */
 vec2 patched(vec2 p, float gust, float d){
-  // (So it is as it was everywhere: from afar, and by night, which has a light of its own.)
+  // (So it is as it was everywhere, from afar. By the moon it lies in patches too, or every blade had the same pale edge and the bank outshone him: two art directors, 2027-01-02.)
   const vec2 FAR_=vec2(1.,.5);
-  float gone_=max(smoothstep(42.,110.,d),smoothstep(0.,.7,discNight.w));
+  float gone_=smoothstep(42.,110.,d);
   if(gone_>=1.) return FAR_;
   vec2 to=key.xz/max(length(key.xz),.05), q=p-vec2(.84,.54)*1.5*gust;
   // As if each were a cushion: lit where it falls towards the sun, and on its crown.
@@ -93,7 +96,7 @@ vec2 patched(vec2 p, float gust, float d){
  */
 float quiet(vec3 P, out float beside){
   beside=99.;
-  if(heart.w<.5||discNight.w>=.7) return 0.;
+  if(heart.w<.5) return 0.;
   vec3 u=heart.xyz-eye, v=P-eye;
   float t=dot(v,u)/max(dot(u,u),.01);
   if(t<.3) return 0.;
@@ -106,7 +109,7 @@ float quiet(vec3 P, out float beside){
   sunny_*=sunny_*sunny_;
   vec2 e=vec2((beside-1.1*nose)/(5.2+1.1*abs(nose)),(off.y-.3)/4.5)/(1.+.55*sunny_);
   // (Two thirds of it: since he rides on red wax he stands out of the green by his colour, and all of it took the sun out of a meadow that is there to be looked at.)
-  return .65*(1.-smoothstep(.45,1.,length(e)))*smoothstep(.3,.9,t)*(1.-.6*(1.-sunny_)*smoothstep(2.2,4.6,t))*(1.-smoothstep(0.,.7,discNight.w));
+  return .65*(1.-smoothstep(.45,1.,length(e)))*smoothstep(.3,.9,t)*(1.-.6*(1.-sunny_)*smoothstep(2.2,4.6,t));
 }
 /** And so much its stems lean away from his outline, which way: eighteen degrees at it, and none two wheels beside it. */
 vec2 parted(vec3 P, float beside){

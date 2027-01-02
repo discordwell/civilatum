@@ -362,7 +362,7 @@ it('hangs the bells of whoever moves as it hangs the others, cast and where he i
 it('a flame is in the picture as long as its lantern is, and no longer', () => {
   const { s, goes } = begins({ bells: [...TWELVE], hour: 0.76, eve: 'back', at: [62, 23, 78, 3.1] }), lanterns = w.actors.find((a) => a.id === 'alp.lanterns')!, sink = new Sink()
   goes({}, () => false, 30)
-  const [x, z] = [13, -142], y = heightAt(w.land, x, z), corners = (him: V3, at: V3): number => {
+  const [x, z] = [46, -102], y = heightAt(w.land, x, z), corners = (him: V3, at: V3): number => {
     sink.clear()
     lanterns.draw(s.cast['alp.lanterns'], sink, s, lens({ at, aim: him, up: [0, 1, 0], wide: 0.9, on: him }, 1280, 720), w)
     let n = 0

@@ -1,4 +1,4 @@
-import { add, atIn, cross, dice, mul, smooth, sub, turned, unit, type Frame, type V3 } from '../../deadwatch/ending/mesh'
+import { add, atIn, cross, dice, mix3, mul, smooth, sub, turned, unit, type Frame, type V3 } from '../../deadwatch/ending/mesh'
 import { FEAST, goalOf, liftsOf, meOf, type LiftActor } from '../isle/lift'
 import { pileOf } from '../isle/pile'
 import { heart } from '../ride/fall'
@@ -12,6 +12,8 @@ import { PLANT, yardAt } from './flora/stands'
 import { Soft } from './folk/kit'
 import { seenAt } from './folk/staged'
 import type { GuestActor } from './guest'
+import { flameAt } from './hours'
+import { told } from './now'
 import type { Want } from './slice'
 import { endOf, readies, sized, SLICE, STRING, TALL, TWIGS } from './twig'
 
@@ -114,10 +116,11 @@ export function welcomes(site: Site): void {
         me[a.id] = [from, from + side * ([2.4, 2.8, 2, 3.14, -2.8, -2.4, -2, 1.6].find((k) => free(from + side * k)) ?? 2.4)]
       }
     },
-    // The sun is on the two of them.
+    // The sun is on the two of them; and when that has gone, a candle: in the blue of the evening the dormouse had been as yellow as a lemon, and nothing was there to say why (two art directors, 2027-01-02).
     lights: (_me, s): Cone[] => (world ? those(world, s) : []).flatMap(({ a, t }) => {
       const k = Math.min(1, t * 1.6, (FEAST + 0.6 - t) * 1.1), home = k > 0 && goalOf(world!, a.lift, s)
-      return home ? [{ at: home, r: 3.4 + (a.lift.reach ?? 1) * 0.5, high: 15, hue: [2.6 * k, 2 * k, 1.2 * k], air: 0.34 * k, sunny: true }] : []
+      const c = mix3([2.6, 2, 1.2], [0.75, 0.42, 0.15], flameAt(told(s).hour ?? 0))
+      return home ? [{ at: home, r: 3.4 + (a.lift.reach ?? 1) * 0.5, high: 15, hue: [c[0] * k, c[1] * k, c[2] * k], air: 0.34 * k, sunny: true }] : []
     }),
     copies: (me) => shown.get(me) ?? [],
     draw(me, _sink, s, shot, w) {
